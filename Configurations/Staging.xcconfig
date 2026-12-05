@@ -8,11 +8,13 @@
 // 환경 차이는 아래 값(Info.plist 경유)으로만 낸다. 그래야 QA 가 본 바이너리와 배포 바이너리의 코드 경로가 같다.
 
 // MARK: - App identity
-// BUNDLE_ID_SUFFIX 덕분에 정식 앱·개발 빌드와 나란히 설치된다.
+// 지금은 Release 와 같은 번들 ID 를 쓴다. App ID·App Store Connect 앱·Firebase 앱을 Release 와 함께 쓰고,
+// Staging 빌드는 같은 앱의 내부 TestFlight 빌드로 올라간다. 기기에는 Release 와 나란히 설치되지 않는다.
+// 나누려면 BUNDLE_ID_SUFFIX = .stg 로 바꾸고 Configurations/Firebase/Staging/ 을 만든다(Firebase README).
 // APP_NAME 은 Tuist 설정(AppConstants.appName)에서 온다.
 
 APP_DISPLAY_NAME = $(APP_NAME) Stg
-BUNDLE_ID_SUFFIX = .stg
+BUNDLE_ID_SUFFIX =
 
 // MARK: - Versioning
 

@@ -172,7 +172,7 @@ Debug로 실행해 개발 서버 없이 목록을 불러오면 `보고:` 줄이 
 파일만 넣으면 다음 Release 빌드부터 켜진다.
 
 1. Firebase 콘솔에서 번들 ID `com.kyh.travelplanner`로 iOS 앱을 등록한다. App Check를 켜고 API 키 제한을 건다.
-2. `GoogleService-Info.plist`를 `App/Resources/`에 넣고 커밋한다.
+2. `GoogleService-Info.plist`를 `Configurations/Firebase/Release/`에 둔다(Staging도 같이 쓴다). 커밋하지 않고, 배포용은 저장소 시크릿 `GOOGLE_SERVICE_INFO_PLIST`에 넣는다(`Configurations/Firebase/README.md`).
 3. `./.claude/scripts/xcbuild.sh build -configuration Release`를 돌려 dSYM 업로드 스크립트가 실행되는지(경고가 사라지는지) 본다.
 4. Release 빌드를 디버거 없이 실행하고 보고 대상 실패를 일으킨다. 앱을 다시 실행한 뒤 대시보드의 비치명 에러와 로그 탭을 확인한다. 필요하면 `-FIRDebugEnabled` 실행 인자로 "Completed report submission"을 확인한다.
 5. 개인정보 처리방침과 App Store Connect App Privacy에 Crash Data와 기타 진단 데이터(사용자에 연결되지 않음, 추적 아님)를 선언한다.

@@ -3,7 +3,7 @@
 # 로직은 여기 두고 워크플로는 얇게 유지한다. 로컬에서도 같은 명령으로 재현할 수 있다.
 #
 #   Scripts/release.sh preflight                       # 배포 시크릿·Team ID 확인
-#   Scripts/release.sh write-secrets                   # p8 키(경로 출력)·ClientKeys.xcconfig 를 파일로 쓴다
+#   Scripts/release.sh write-secrets                   # p8 키(경로 출력)·ClientKeys.xcconfig·GoogleService-Info.plist 를 파일로 쓴다
 #   Scripts/release.sh archive <Release|Staging> [--unsigned]
 #   Scripts/release.sh upload <Release|Staging>        # 아카이브를 export 하면서 App Store Connect 에 올린다
 #   Scripts/release.sh version <Release|Staging>       # 해당 xcconfig 의 MARKETING_VERSION
@@ -12,6 +12,7 @@
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8   App Store Connect API 키(p8 은 PEM 원문). 셋 다 없으면 배포를 건너뛴다.
 #   ASC_KEY_PATH                            write-secrets 가 출력한 p8 경로. 서명 archive·upload 에 필요하다.
 #   CLIENT_KEYS_XCCONFIG                    Configurations/ClientKeys.xcconfig 내용(선택).
+#   GOOGLE_SERVICE_INFO_PLIST               Configurations/Firebase/Release/GoogleService-Info.plist 내용(선택).
 #   BUILD_NUMBER                            CURRENT_PROJECT_VERSION 을 덮어쓴다. 서명 archive 에는 필수.
 #   TEAM_ID                                 upload 의 teamID. 없으면 Signing.xcconfig 에서 읽는다.
 #   ARCHIVE_PATH                            기본값 ${RUNNER_TEMP:-$TMPDIR}/<앱 이름>-<구성>.xcarchive
@@ -24,6 +25,8 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 constants="Tuist/ProjectDescriptionHelpers/AppConstants.swift"
 signing="Configurations/Signing.xcconfig"
 client_keys="Configurations/ClientKeys.xcconfig"
+# Staging 은 Release 와 번들 ID 를 같이 쓰는 동안 이 파일을 함께 쓴다(Scripts/firebase-copy-config.sh).
+firebase_plist="Configurations/Firebase/Release/GoogleService-Info.plist"
 tmp_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 tmp_dir="${tmp_dir%/}"
 
@@ -145,6 +148,17 @@ cmd_write_secrets() {
         fi
     elif [[ ! -f "$client_keys" ]]; then
         warn "CLIENT_KEYS_XCCONFIG 가 없어 클라이언트 키 없이 빌드합니다."
+    fi
+
+    if [[ -n "${GOOGLE_SERVICE_INFO_PLIST:-}" ]]; then
+        if [[ -f "$firebase_plist" ]]; then
+            warn "$firebase_plist 가 이미 있어 GOOGLE_SERVICE_INFO_PLIST 로 덮어쓰지 않습니다."
+        else
+            mkdir -p "$(dirname "$firebase_plist")"
+            printf '%s\n' "$GOOGLE_SERVICE_INFO_PLIST" >"$firebase_plist"
+        fi
+    elif [[ ! -f "$firebase_plist" ]]; then
+        warn "GOOGLE_SERVICE_INFO_PLIST 가 없어 Firebase 없이 빌드합니다(Crashlytics·Analytics·Remote Config 꺼짐)."
     fi
 
     printf '%s\n' "$key_path"
