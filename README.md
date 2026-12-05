@@ -53,7 +53,7 @@ git diff --stat
 | 인자 | 규칙 | 예 | 결과 |
 | --- | --- | --- | --- |
 | `NewName` | 영문자로 시작하는 영숫자 | `MyApp` | 앱 타깃·워크스페이스·스킴 이름, URL 스킴(`myapp://`) |
-| `bundlePrefix` | 영숫자·`-` 를 `.` 로 이은 것 | `com.example` | 번들 ID `com.example.myapp`(Debug `.dev`, Staging `.stg`) |
+| `bundlePrefix` | 영숫자·`-` 를 `.` 로 이은 것 | `com.example` | 번들 ID `com.example.myapp`(Debug `.dev`. Staging 은 지금 Release 와 같다) |
 | `organizationName` | 생략하면 그대로 | `"Example Inc"` | 생성 프로젝트의 조직 이름 |
 
 - 옛 값은 `Tuist/ProjectDescriptionHelpers/AppConstants.swift` 에서 읽는다. 그래서 여러 번 실행해도 되고,
@@ -140,7 +140,7 @@ Home 피처를 통째로 지우는 것보다 첫 피처로 교체하는 편이 �
 
 - [ ] `Configurations/Signing.xcconfig` 의 `DEVELOPMENT_TEAM` 에 Team ID 를 적어 커밋한다. 비밀 값이 아니다.
       나만 다른 팀으로 돌려야 하면 `Configurations/Signing.local.xcconfig`(커밋하지 않음)에 적는다.
-- [ ] 개발자 계정에 번들 ID(`<bundlePrefix>.<앱 이름 소문자>`, Debug 는 뒤에 `.dev`, Staging 은 `.stg`)로 App ID 를 등록하고
+- [ ] 개발자 계정에 번들 ID(`<bundlePrefix>.<앱 이름 소문자>`, Debug 는 뒤에 `.dev`. Staging 은 지금 Release 와 같다)로 App ID 를 등록하고
       **Push Notifications** 기능을 켠다. 엔타이틀먼트에 `aps-environment` 가 있어서 꺼져 있으면 프로비저닝이 실패한다.
       자동 서명이면 Xcode 가 등록해 주지만 기능이 켜졌는지 확인한다.
 - [ ] 알림 익스텐션 번들 ID(`<앱 번들 ID>.notificationservice`)도 구성마다 같은 방식으로 등록된다.
@@ -149,8 +149,8 @@ Home 피처를 통째로 지우는 것보다 첫 피처로 교체하는 편이 �
 
 **Firebase 를 켜기 전**
 
-- [ ] Firebase 콘솔에서 Staging(`….stg`)·Release 번들 ID 로 앱을 등록하고, 받은 `GoogleService-Info.plist` 를
-      `Configurations/Firebase/<Staging|Release>/` 에 넣어 커밋한다(`Configurations/Firebase/README.md`).
+- [ ] Firebase 콘솔에서 Release 번들 ID 로 앱을 등록하고, 받은 `GoogleService-Info.plist` 를
+      `Configurations/Firebase/Release/` 에 넣어 커밋한다. Staging 도 이 파일을 쓴다(`Configurations/Firebase/README.md`).
       없으면 Crashlytics·Analytics·Remote Config 는 초기화를 건너뛰고 로그로만 동작한다(`FirebaseBootstrap`). Debug 는 쓰지 않는다.
 
 **푸시 알림을 실제로 보내기 전**
@@ -166,7 +166,7 @@ Home 피처를 통째로 지우는 것보다 첫 피처로 교체하는 편이 �
 **QA 배포(Staging)를 하기 전**
 
 - [ ] `Configurations/Staging.xcconfig` 의 `API_BASE_URL` 을 실제 스테이징 서버로 바꾼다.
-- [ ] App Store Connect 에 Staging 번들 ID(`….stg`)로 앱을 따로 만든다. Staging 빌드는 내부 TestFlight 전용이다.
+- [ ] Staging 은 Release 와 같은 App Store Connect 앱의 내부 TestFlight 빌드로 올라간다. 따로 만들 앱은 없다.
 - [ ] 아래 **배포를 켜기 전**을 마친 뒤 Actions > Deploy 를 Staging 으로 수동 실행한다.
 
 **배포를 켜기 전**
@@ -175,7 +175,7 @@ Home 피처를 통째로 지우는 것보다 첫 피처로 교체하는 편이 �
 
 - [ ] 위 **GitHub 저장소 설정**을 마친다.
 - [ ] `Configurations/Signing.xcconfig` 의 `DEVELOPMENT_TEAM` 에 Team ID 를 적어 커밋한다(`develop` 경유). 비어 있으면 `preflight` 가 실패한다.
-- [ ] App Store Connect 에 Release 번들 ID 로 앱을 만든다(Staging 을 쓰면 `….stg` 앱도). App ID 의 Push Notifications 기능을 확인한다.
+- [ ] App Store Connect 에 Release 번들 ID 로 앱을 만든다(Staging 도 이 앱을 쓴다). App ID 의 Push Notifications 기능을 확인한다.
 - [ ] App Store Connect > 사용자 및 액세스 > 통합 에서 API 키를 발급한다. 역할은 Admin 을 권장한다(cloud signing 에 필요한 최소 역할은 확인하지 않았다).
 - [ ] 저장소 시크릿을 등록한다: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`(내려받은 .p8 파일 원문), `CLIENT_KEYS_XCCONFIG`(선택. `ClientKeys.xcconfig` 내용. 없으면 경고 후 키 없이 빌드).
       세 ASC 시크릿 중 일부만 있으면 `preflight` 가 실패한다.
@@ -378,10 +378,11 @@ HomeViewModel ──→ FetchItemsUseCase (Domain, 프로토콜)
 | 구성 | 용도 | 최적화 | 번들 ID | 표시 이름 | 서버 | Firebase | APNs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Debug | 로컬 개발, 테스트 | 없음 | `….dev` | `<앱> Dev` | dev | 쓰지 않음 | development |
-| Staging | QA·내부 배포 | Release 와 같음 | `….stg` | `<앱> Stg` | staging | `Configurations/Firebase/Staging/` | production |
+| Staging | QA·내부 배포 | Release 와 같음 | 접미사 없음(Release 와 같음) | `<앱> Stg` | staging | `Release/` 를 같이 씀 | production |
 | Release | App Store | 최적화 | 접미사 없음 | `<앱>` | 운영 | `Configurations/Firebase/Release/` | production |
 
-- 값은 `Configurations/<구성>.xcconfig` 에 있다. 세 번들 ID 가 달라 한 기기에 나란히 설치된다.
+- 값은 `Configurations/<구성>.xcconfig` 에 있다. Debug 는 번들 ID 가 달라 나란히 설치되지만, Staging 은 지금
+  Release 와 번들 ID 를 같이 써서 서로 덮어쓴다. 나누는 법은 `Staging.xcconfig` 주석과 `Configurations/Firebase/README.md`.
 - Staging 은 컴파일 조건이 Release 와 같다. `#if STAGING` 같은 분기를 만들지 않고, 환경 차이는 xcconfig →
   Info.plist 값으로만 낸다. 그래야 QA 가 본 코드 경로와 배포되는 코드 경로가 같다.
 - Staging 으로 실행·아카이브하려면 `TravelPlanner-Staging` 스킴을 쓴다. 명령줄에서는
@@ -490,7 +491,7 @@ Networking 은 서버가 필요하고 미들웨어는 테스트가 덮는다. Di
 
 1. **버전 올리기**: `develop` 에서 `Configurations/Release.xcconfig` 의 `MARKETING_VERSION` 을 올리는 PR 을 머지한다.
    Staging 빌드도 같은 버전으로 보이게 하려면 `Staging.xcconfig` 도 함께 올린다.
-2. **QA(선택)**: Actions > Deploy 를 `develop` 에서 Staging 으로 수동 실행해 내부 TestFlight(`….stg` 앱)로 확인한다.
+2. **QA(선택)**: Actions > Deploy 를 `develop` 에서 Staging 으로 수동 실행해 내부 TestFlight(Release 와 같은 앱)로 확인한다.
 3. **출시 PR**: `develop` → `main` PR 을 연다. 일반 CI 에 더해 서명 없는 Release 아카이브(`release-archive`)가 돈다.
    통과하면 **merge commit** 으로 머지한다.
 4. **TestFlight 업로드**: `main` 푸시로 `deploy.yml` 이 Release 를 아카이브해 TestFlight 에 올리고
@@ -534,7 +535,7 @@ BUILD_NUMBER=1 Scripts/release.sh archive Release --unsigned
 - 같은 구성의 배포는 한 번에 하나만 돈다(preflight 를 포함한 워크플로 전체). 업로드 중에는 취소하지 않고, 기다리는 동안 새 `main` 푸시가 오면 대기 중이던
   실행은 새 것으로 대체된다(최신 `main` 만 올라간다). Release 는 ref 별로 줄을 서므로, `main` 밖에서 Release 를 수동 실행해
   (어차피 실패한다) `main` 의 대기 중인 배포가 밀려나지 않는다.
-  Staging 수동 실행은 브랜치와 상관없이 한 줄로 선다(같은 `.stg` 앱의 빌드 번호 순서). 대기 중인 것은 나중 실행으로
+  Staging 수동 실행은 브랜치와 상관없이 한 줄로 선다(빌드 번호 순서). 지금은 Staging 과 Release 가 같은 앱에 올라가므로 둘을 동시에 돌리지 않는다. 대기 중인 것은 나중 실행으로
   대체되므로, 취소됐으면 다시 실행한다.
 - **역머지 PR** 은 `GITHUB_TOKEN` 으로 만들어 CI 가 새로 돌지 않는다. head 가 `main` 의 커밋이라 `main` 푸시 때 돈 CI 결과가
   붙어 있다. required check 가 "대기 중"으로 남으면 Actions > CI 를 `main` 에서 수동 실행한다.
