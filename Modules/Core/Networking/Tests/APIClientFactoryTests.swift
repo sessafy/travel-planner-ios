@@ -13,8 +13,8 @@ import Testing
 struct APIClientFactoryTests {
     @Test("200 응답은 토큰으로 바뀐다")
     func refreshTokens_ok_returnsTokens() async throws {
-        let pair = Components.Schemas.TokenPair(accessToken: "new-access", refreshToken: "new-refresh")
-        let client = StubRefreshAPI(output: .ok(.init(body: .json(pair))))
+        let response = Components.Schemas.TokenResponse(accessToken: "new-access", refreshToken: "new-refresh")
+        let client = StubRefreshAPI(output: .ok(.init(body: .json(response))))
 
         let tokens = try await APIClientFactory.refreshTokens(using: client, refreshToken: "old-refresh")
 
@@ -41,7 +41,7 @@ private enum RejectedResponse: Sendable, CustomTestStringConvertible {
     case unauthorized
     case undocumented
 
-    var output: Operations.RefreshToken.Output {
+    var output: Operations.Refresh.Output {
         let error = Components.Schemas.ErrorResponse(code: "rejected", message: "")
         switch self {
         case .badRequest:
@@ -74,22 +74,45 @@ private enum RejectedResponse: Sendable, CustomTestStringConvertible {
     }
 }
 
-/// refreshToken 만 응답하는 `APIProtocol`. 나머지 operation 은 기록 후 실패한다.
+/// refresh 만 응답하는 `APIProtocol`. 나머지 operation 은 기록 후 실패한다.
 private struct StubRefreshAPI: APIProtocol {
-    let output: Operations.RefreshToken.Output
+    let output: Operations.Refresh.Output
 
-    func listItems(_: Operations.ListItems.Input) async throws -> Operations.ListItems.Output {
-        Issue.record("이 테스트는 listItems 를 호출하지 않아야 한다")
-        throw UnexpectedCall()
+    func refresh(_: Operations.Refresh.Input) async throws -> Operations.Refresh.Output {
+        output
     }
 
     func login(_: Operations.Login.Input) async throws -> Operations.Login.Output {
-        Issue.record("이 테스트는 login 을 호출하지 않아야 한다")
-        throw UnexpectedCall()
+        try unexpected("login")
     }
 
-    func refreshToken(_: Operations.RefreshToken.Input) async throws -> Operations.RefreshToken.Output {
-        output
+    func logout(_: Operations.Logout.Input) async throws -> Operations.Logout.Output {
+        try unexpected("logout")
+    }
+
+    func getMe(_: Operations.GetMe.Input) async throws -> Operations.GetMe.Output {
+        try unexpected("getMe")
+    }
+
+    func updateNickname(_: Operations.UpdateNickname.Input) async throws -> Operations.UpdateNickname.Output {
+        try unexpected("updateNickname")
+    }
+
+    func withdraw(_: Operations.Withdraw.Input) async throws -> Operations.Withdraw.Output {
+        try unexpected("withdraw")
+    }
+
+    func getTerms(_: Operations.GetTerms.Input) async throws -> Operations.GetTerms.Output {
+        try unexpected("getTerms")
+    }
+
+    func agree(_: Operations.Agree.Input) async throws -> Operations.Agree.Output {
+        try unexpected("agree")
+    }
+
+    private func unexpected<Output>(_ operationID: String) throws -> Output {
+        Issue.record("이 테스트는 \(operationID) 를 호출하지 않아야 한다")
+        throw UnexpectedCall()
     }
 }
 

@@ -1,8 +1,8 @@
 # Networking
 
-OpenAPI 명세(`OpenAPI/openapi.yaml`)에서 생성한 API 클라이언트와, 그 위에서 인증·재시도·로그를 처리하는 미들웨어를 제공한다.
+서버 OpenAPI 명세(`OpenAPI/server-openapi.json`)에서 생성한 API 클라이언트와, 그 위에서 인증·재시도·로그를 처리하는 미들웨어를 제공한다.
 
-> `openapi.yaml` 은 임시 명세다. 서버 명세가 확정되면 교체한다.
+> 원본 명세는 서버에서 받은 그대로 두고, 결함 보정은 생성 직전에 `OpenAPI/openapi-patch.jq` 가 한다.
 
 ## 특징
 
@@ -58,7 +58,7 @@ let client = APIClientFactory.make(
     logSubsystem: bundleIdentifier,
     activityObserver: breadcrumbAdapter            // 요청이 끝날 때마다 요약을 받는다
 )
-let repository = RemoteItemRepository(client: client, reporter: diagnosticReporter)
+let memberRepository = RemoteMemberRepository(client: client, reporter: diagnosticReporter)
 let authRepository = RemoteAuthRepository(client: client, session: authSession, reporter: diagnosticReporter)
 ```
 
@@ -67,33 +67,44 @@ let authRepository = RemoteAuthRepository(client: client, session: authSession, 
 생성된 메서드는 응답 상태별 case 를 가진 `Output` 을 돌려준다. 생성 타입은 Data 안에서 도메인 모델로 바꾸고 위로 올리지 않는다.
 
 ```swift
-public func fetchItems() async throws(ItemError) -> [Item] {
-    let output: Operations.ListItems.Output
+public func fetchMe() async throws(MemberError) -> Member {
+    let output: Operations.GetMe.Output
     do {
-        output = try await client.listItems()
+        output = try await client.getMe()
     } catch {
+        reporter.reportNetworkFailure(error)
         throw .unavailable          // 전송 실패, 디코딩 실패, 세션 만료
     }
     switch output {
     case let .ok(ok):
-        do {
-            return try ok.body.json.map { $0.toDomain() }
-        } catch {
-            throw .invalidData      // 본문이 JSON 이 아닐 때(지금 명세에서는 일어나지 않음)
+        guard let response = try? ok.body.json else {
+            throw .unavailable      // 본문이 JSON 이 아닐 때(지금 명세에서는 일어나지 않음)
         }
+        return response.toDomain()
+    case .forbidden:
+        throw .termsNotAgreed
     case .unauthorized, .undocumented:
-        throw .unavailable
+        throw .unavailable          // 서버가 돌려준 응답은 보고하지 않는다
     }
 }
 ```
 
-`client.listItems()` 가 던지는 에러는 `ClientError` 이고, 원래 원인은 `underlyingError` 에 들어 있다.
+견본은 `RemoteMemberRepository` 와 `Components.Schemas.MemberResponse+Domain.swift` 다.
+`client.getMe()` 가 던지는 에러는 `ClientError` 이고, 원래 원인은 `underlyingError` 에 들어 있다.
 예를 들어 `URLError` 나 `AuthenticationError.sessionExpired` 가 들어 있을 수 있다.
 
-### API 추가·수정
+### 명세 갱신
 
-1. `OpenAPI/openapi.yaml` 에 operation 과 schema 를 적는다. `operationId` 가 생성되는 메서드 이름이 된다.
-2. 저장소 루트에서 생성한다.
+서버 명세 원본(`OpenAPI/server-openapi.json`)은 받은 그대로 커밋하고 손으로 고치지 않는다.
+생성 직전에 `OpenAPI/openapi-patch.jq` 가 결함을 보정하고, 생성기는 그 결과를 입력으로 쓴다.
+
+1. 저장소 루트에서 서버 명세를 다시 받는다. 주소는 인자로 넘긴다(스크립트에 박지 않는다).
+
+   ```bash
+   Scripts/openapi-fetch.sh http://<host>/v3/api-docs
+   ```
+
+2. 생성한다. `operationId` 가 생성되는 메서드 이름이 된다.
 
    ```bash
    Scripts/openapi-generate.sh
@@ -105,10 +116,11 @@ public func fetchItems() async throws(ItemError) -> [Item] {
    mise exec -- tuist generate --no-open
    ```
 
-4. 토큰 없이 호출하는 operation(명세에 `security: []`)이면 `PublicOperation.ids` 에 `operationId` 를 넣는다.
-   빠지면 그 operation 의 401(예: 로그인 실패)이 토큰 갱신을 일으킨다.
-5. Data 에 매핑(`Components.Schemas.<Name>+Domain.swift`)과 Repository 호출을 추가한다.
-6. 명세와 `Sources/Generated/` 를 함께 커밋한다.
+4. 원본에서 `security` 가 없는 operation(토큰 없이 호출)이면 `PublicOperation.ids` 에 `operationId` 를 넣는다.
+   생성기는 `security` 를 해석하지 않는다. 빠지면 그 operation 의 401(예: 로그인 실패)이 토큰 갱신을 일으킨다.
+5. 실패 status 가 설명에만 있으면 `openapi-patch.jq` 의 operation 별 에러 응답에 더한다.
+6. Data 에 매핑(`Components.Schemas.<Name>+Domain.swift`)과 Repository 호출을 추가·수정한다.
+7. 원본·보정 필터·`Sources/Generated/` 를 함께 커밋한다.
 
 커밋된 생성물이 명세와 같은지는 다음 명령으로 확인한다. 다르면 exit 1 로 끝난다.
 
@@ -116,12 +128,26 @@ public func fetchItems() async throws(ItemError) -> [Item] {
 Scripts/openapi-generate.sh --check
 ```
 
-생성기 버전은 `mise.toml` 에 고정되어 있다. `mise install` 로 설치한다.
+생성기 버전은 `mise.toml` 에 고정되어 있다. `mise install` 로 설치한다. 보정에는 `jq`(macOS 기본 제공)를 쓴다.
+
+### 보정 규칙(`openapi-patch.jq`)
+
+서버 명세의 결함을 우리 쪽에서 메운다. 모든 보정은 원본에 이미 있는 값을 덮어쓰지 않으므로,
+서버가 같은 내용을 반영하면 해당 보정은 아무것도 바꾸지 않는다.
+
+| 보정 | 이유 |
+|---|---|
+| `servers` 를 비운다 | 원본에 임시 IP 가 박혀 있다. base URL 은 `API_BASE_URL` 로 런타임에 주입한다 |
+| 응답 content type `*/*` → `application/json` | 생성기는 `application/json` 만 Codable 로 만든다. `*/*` 는 원시 `HTTPBody` 가 된다 |
+| `ErrorResponse{code, message}` 스키마 추가 | 공통 규칙상 실패 응답 모양인데 원본에 스키마가 없다 |
+| operation 별 실패 status 추가 | 설명에만 적혀 있어 4xx 가 모두 `.undocumented` 로 떨어진다. 설명에 있는 status 만 넣고 `default` 는 쓰지 않는다(HTML 502 같은 응답까지 JSON 디코딩을 시도하게 된다) |
+| 응답 스키마 `required` 채움 | 없으면 생성 프로퍼티가 모두 Optional 이 된다. 서버가 필드를 빼면 디코딩 실패 → `.unavailable` 로 드러난다 |
+| `Agreement.agreed` required | 앱은 항상 보낸다. 요청 스키마를 응답과 같은 기준으로 맞춘다 |
 
 ### 테스트
 
-- Repository 테스트는 `APIProtocol` 을 채택한 스텁을 테스트 파일 안에 두고, 원하는 `Output` 을 돌려준다.
-  쓰지 않는 operation 은 `Issue.record` 후 에러를 던지게 둔다.
+- Repository 테스트는 `APIProtocol` 을 채택한 스텁(Data 테스트의 `StubAPI`)으로 원하는 `Output` 을 돌려준다.
+  쓰지 않는 operation 은 `Issue.record` 후 에러를 던지게 둔다. 요청 본문은 `StubAPI.recorder` 로 확인한다.
 - 토큰 저장소가 필요하면 `AuthTesting` 의 `InMemoryTokenStore` 를 쓴다. `saveCount`, `clearCount` 로 호출을 확인할 수 있다.
 - 요청 요약 알림을 확인하려면 `NetworkingTesting` 의 `RecordingNetworkActivityObserver` 를 쓴다. `records` 에 받은 순서대로 쌓인다.
 

@@ -5,7 +5,8 @@
 
 import Auth
 
-/// 저장·삭제를 실패시킬 수 있는 `TokenStore`. 저장은 처음 `saveFailures` 번만 실패하고, 삭제는 `failsClear` 면 늘 실패한다.
+/// 읽기·저장·삭제를 실패시킬 수 있는 `TokenStore`. 저장은 처음 `saveFailures` 번만 실패하고,
+/// 읽기는 `failsLoad`, 삭제는 `failsClear` 면 늘 실패한다.
 ///
 /// 실패는 `FailingTokenStore.Failure` 로 던진다. Auth 와 Data 테스트가 함께 쓴다.
 public actor FailingTokenStore: TokenStore {
@@ -17,15 +18,20 @@ public actor FailingTokenStore: TokenStore {
     public private(set) var tokens: AuthTokens?
     private var saveFailures: Int
     private let failsClear: Bool
+    private let failsLoad: Bool
 
-    public init(tokens: AuthTokens?, saveFailures: Int = 0, failsClear: Bool = false) {
+    public init(tokens: AuthTokens?, saveFailures: Int = 0, failsClear: Bool = false, failsLoad: Bool = false) {
         self.tokens = tokens
         self.saveFailures = saveFailures
         self.failsClear = failsClear
+        self.failsLoad = failsLoad
     }
 
     public func load() async throws -> AuthTokens? {
-        tokens
+        if failsLoad {
+            throw Failure()
+        }
+        return tokens
     }
 
     public func save(_ tokens: AuthTokens) async throws {

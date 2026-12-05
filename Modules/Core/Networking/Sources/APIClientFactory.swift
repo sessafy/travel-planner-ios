@@ -73,14 +73,14 @@ public enum APIClientFactory {
     /// 전송 실패는 그대로 던진다(토큰 유지). 서버가 거절(400/401)하면 `sessionExpired`(토큰 삭제),
     /// 명세에 없는 응답(5xx 등)이면 `refreshFailed`(토큰 유지). 이 구분이 로그아웃 여부를 정한다.
     static func refreshTokens(using client: any APIProtocol, refreshToken: String) async throws -> AuthTokens {
-        let output = try await client.refreshToken(body: .json(.init(refreshToken: refreshToken)))
+        let output = try await client.refresh(body: .json(.init(refreshToken: refreshToken)))
         switch output {
         case let .ok(ok):
             // 지금 명세의 본문은 JSON 하나뿐이라 던지지 않는다. 콘텐츠 타입이 늘면 JSON 이 아닌 본문이 여기로 온다.
-            guard let pair = try? ok.body.json else {
+            guard let response = try? ok.body.json else {
                 throw AuthenticationError.refreshFailed
             }
-            return AuthTokens(accessToken: pair.accessToken, refreshToken: pair.refreshToken)
+            return AuthTokens(accessToken: response.accessToken, refreshToken: response.refreshToken)
         case .unauthorized, .badRequest:
             throw AuthenticationError.sessionExpired
         case .undocumented:

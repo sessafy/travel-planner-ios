@@ -99,8 +99,8 @@ Claude Code 의 `PreToolUse` 훅은 Claude 가 `main` 에 직접 커밋하는 �
 
 | 샘플 | 위치 | 할 일 |
 | --- | --- | --- |
-| 임시 API 명세(`/items`, `/auth/login` …) | `Modules/Core/Networking/OpenAPI/openapi.yaml` | 실제 서버 명세로 바꾸고 `Scripts/openapi-generate.sh` 를 돌려 생성물을 함께 커밋한다. 토큰 없이 부르는 operation 은 `Networking/Sources/Middleware/PublicOperation.swift` 에도 적는다 |
-| 서버 주소 | `Configurations/{Debug,Staging,Release}.xcconfig` 의 `API_BASE_URL` | `*.example.com` 을 실제 주소로 바꾼다 |
+| 서버 API 명세 | `Modules/Core/Networking/OpenAPI/server-openapi.json` | `Scripts/openapi-fetch.sh <spec-url>` 로 다시 받고 `Scripts/openapi-generate.sh` 를 돌려 생성물을 함께 커밋한다. 토큰 없이 부르는 operation 은 `Networking/Sources/Middleware/PublicOperation.swift` 에도 적는다 |
+| 서버 주소 | `Configurations/{Debug,Staging,Release}.xcconfig` 의 `API_BASE_URL` | 지금은 임시 서버(HTTP IP)다. 도메인·HTTPS 가 정해지면 바꾸고 `App/Project.swift` 의 `NSAppTransportSecurity` 예외를 지운다. 예외는 Release 에도 들어가므로 배포 전에 반드시 되돌린다 |
 | 항목 목록 화면(Home) | `Modules/Features/Home`, Domain 의 `Item`·`FetchItemsUseCase`·`ItemRepository`, Data 의 구현 | Route·뷰모델·UseCase·Repository 의 견본이다. 첫 피처를 `Scripts/new-module.sh` 로 만들고 이 흐름을 옮긴 뒤 교체한다 |
 | "더보기" 탭 | `App/Sources/Navigation/AppTab.swift` 의 `.more` | 탭 전환을 보여 주는 자리표시자다. 실제 탭으로 바꾼다 |
 | 샘플 클라이언트 키(`ANALYTICS_APP_KEY`, `MAP_SDK_KEY`) | `AppConstants.clientKeys`, `Configurations/ClientKeys.xcconfig.example` | 쓰는 키로 바꾸고 안 쓰는 키는 두 곳에서 함께 지운다 |
@@ -159,7 +159,7 @@ Home 피처를 통째로 지우는 것보다 첫 피처로 교체하는 편이 �
 - [ ] 알림 권한 요청(`UNUserNotificationCenter.requestAuthorization`)을 제품이 정한 화면에 넣는다. 템플릿은 묻지 않는다.
       권한이 없으면 토큰은 발급되지만 배너·소리가 나오지 않는다.
 - [ ] 토큰을 서버로 보낸다. `AppDelegate.application(_:didRegisterForRemoteNotificationsWithDeviceToken:)` 은 지금
-      `PushToken.hexString` 으로 바꾼 값을 로그로만 남긴다. 서버 API 를 `openapi.yaml` 에 추가하고 Repository 를 거쳐 호출한다.
+      `PushToken.hexString` 으로 바꾼 값을 로그로만 남긴다. 서버 명세에 API 가 생기면 Repository 를 거쳐 호출한다.
 - [ ] 서버(또는 푸시 서비스)에 APNs 인증 키(.p8)를 등록한다. 키 파일은 저장소에 두지 않는다.
 - [ ] 알림 payload 의 키(이동 링크 `link`, 첨부 이미지 `image_url`)를 서버와 맞춘다(Push 모듈의 `PushPayload.Key`).
       이미지를 보내려면 서버가 `aps` 에 `mutable-content: 1` 을 넣는다.
@@ -248,7 +248,7 @@ Modules/
   Core/
     Domain/                 엔티티, 에러, Repository 프로토콜, UseCase (+ DomainTesting: 스텁·픽스처)
     Data/                   Repository 구현(원격, 캐시 데코레이터, 설정), DTO 변환
-    Networking/             OpenAPI 생성 클라이언트(OpenAPI/openapi.yaml), 미들웨어 (+ NetworkingTesting: 기록용 관찰자)
+    Networking/             OpenAPI 생성 클라이언트(OpenAPI/server-openapi.json), 미들웨어 (+ NetworkingTesting: 기록용 관찰자)
     Auth/                   토큰 모델·저장소·갱신·세션 상태(AuthSession) (+ AuthTesting: 인메모리·실패 저장소, AuthDemo: Keychain 저장·세션 상태 전이)
     Persistence/            키-값 설정(UserDefaults), SwiftData 오프라인 캐시 (+ PersistenceTesting: 인메모리·실패 저장소, PersistenceDemo: 재실행 뒤 디스크 값 확인)
     Diagnostics/            진단 타입, 중복 억제 보고기, 로그 싱크 (+ DiagnosticsTesting: 스파이)
@@ -347,7 +347,7 @@ HomeViewModel.select(item)
 HomeViewModel ──→ FetchItemsUseCase (Domain, 프로토콜)
                     └ DefaultFetchItemsUseCase ──→ ItemRepository (Domain, 프로토콜)
                                                     └ CachedItemRepository (Data, 캐시 데코레이터)
-                                                        ├ RemoteItemRepository (Data → Networking)
+                                                        ├ PlaceholderItemRepository (App, 여행 API 가 생기면 교체)
                                                         └ ItemCache (Persistence, SwiftData)
 ```
 
@@ -364,12 +364,14 @@ HomeViewModel ──→ FetchItemsUseCase (Domain, 프로토콜)
 서버 API 는 OpenAPI 명세에서 Swift 클라이언트를 생성해 쓴다. 생성기는 빌드 플러그인이 아니라 CLI 로 돌고,
 생성물(`Modules/Core/Networking/Sources/Generated/*.generated.swift`)을 커밋한다.
 
-1. `Modules/Core/Networking/OpenAPI/openapi.yaml` 에 경로·스키마를 더한다. base URL 은 명세에 적지 않는다(`API_BASE_URL` 로 주입).
-2. `Scripts/openapi-generate.sh` 로 생성물을 다시 만든다. CI 의 `lint` 가 `--check` 로 명세와 생성물이 같은지 본다.
+1. `Scripts/openapi-fetch.sh <spec-url>` 로 서버 명세(`Modules/Core/Networking/OpenAPI/server-openapi.json`)를 다시 받는다. base URL 은 명세에서 쓰지 않는다(`API_BASE_URL` 로 주입).
+2. `Scripts/openapi-generate.sh` 로 생성물을 다시 만든다. 원본의 결함은 생성 직전에 `OpenAPI/openapi-patch.jq` 가 보정한다
+   (무엇을 왜 고치는지는 Networking README 의 "보정 규칙"). 생성 파일이 늘면 `mise exec -- tuist generate --no-open` 을 돌린다.
+   원본·생성물을 함께 커밋한다. CI 의 `lint` 가 `--check` 로 명세와 생성물이 같은지 본다.
 3. 토큰 없이 부르는 operation 이면 `Networking/Sources/Middleware/PublicOperation.swift` 에도 적는다. 나머지는 `AuthMiddleware` 가
    헤더를 넣고 401 이면 한 번 갱신한다.
 4. Domain 에 Repository 프로토콜(필요하면 UseCase)을, Data 에 생성 타입 → 도메인 엔티티 변환과 구현을 둔다
-   (`RemoteItemRepository`, `Components.Schemas.Item+Domain.swift` 가 견본). 피처는 생성 타입을 보지 않는다.
+   (`RemoteMemberRepository`, `Components.Schemas.MemberResponse+Domain.swift` 가 견본). 피처는 생성 타입을 보지 않는다.
 5. App 의 `AppContainer` 에서 구현을 만들어 넘긴다.
 
 미들웨어(로그, 요청 ID, 재시도, 인증)와 설정은 [Networking README](Modules/Core/Networking/README.md) 에 있다.

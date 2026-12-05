@@ -38,7 +38,8 @@ VALIDATE_PRODUCT = YES
 
 // MARK: - Runtime configuration
 
-API_BASE_URL = https:/$()/staging-api.example.com
+// 임시 서버(HTTP). 도메인·HTTPS 가 정해지면 이 값과 App/Project.swift 의 ATS 예외를 되돌린다.
+API_BASE_URL = http:/$()/3.106.197.202:8080
 LOG_LEVEL = info
 
 // MARK: - Push

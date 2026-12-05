@@ -11,24 +11,104 @@ public import struct Foundation.Date
 #endif
 /// A type that performs HTTP operations defined by the OpenAPI document.
 public protocol APIProtocol: Sendable {
-    /// - Remark: HTTP `GET /items`.
-    /// - Remark: Generated from `#/paths//items/get(listItems)`.
-    func listItems(_ input: Operations.ListItems.Input) async throws -> Operations.ListItems.Output
+    /// 소셜 로그인
+    ///
+    /// 소셜 로그인 SDK가 준 토큰을 보내면, 서버가 소셜 서비스에 확인한 뒤 우리 토큰을 발급한다.
+    /// 처음 로그인한 사람은 이때 회원이 만들어지고, 닉네임은 서버가 자동으로 만든다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 필수 값 누락
+    /// - 401 SOCIAL_AUTH_FAILED: 소셜 토큰 확인 실패
+    ///
+    ///
     /// - Remark: HTTP `POST /auth/login`.
     /// - Remark: Generated from `#/paths//auth/login/post(login)`.
     func login(_ input: Operations.Login.Input) async throws -> Operations.Login.Output
+    /// 로그아웃
+    ///
+    /// 이 기기의 refresh token을 무효로 만든다. 성공하면 앱은 저장된 토큰을 지운다.
+    ///
+    /// - Remark: HTTP `POST /auth/logout`.
+    /// - Remark: Generated from `#/paths//auth/logout/post(logout)`.
+    func logout(_ input: Operations.Logout.Input) async throws -> Operations.Logout.Output
+    /// 토큰 재발급
+    ///
+    /// access token이 만료되어 TOKEN_EXPIRED를 받으면, refresh token으로 새 토큰을 받는다.
+    /// 받은 뒤에는 실패했던 요청을 새 access token으로 다시 보낸다.
+    ///
+    /// 실패 code
+    /// - 401 INVALID_TOKEN: refresh token이 가짜이거나 만료됨 → 로그인 화면으로 보낸다
+    ///
+    ///
     /// - Remark: HTTP `POST /auth/refresh`.
-    /// - Remark: Generated from `#/paths//auth/refresh/post(refreshToken)`.
-    func refreshToken(_ input: Operations.RefreshToken.Input) async throws -> Operations.RefreshToken.Output
+    /// - Remark: Generated from `#/paths//auth/refresh/post(refresh)`.
+    func refresh(_ input: Operations.Refresh.Input) async throws -> Operations.Refresh.Output
+    /// 내 정보
+    ///
+    /// 앱을 실행할 때 로그인 상태 확인과 마이페이지 프로필에 쓴다.
+    ///
+    /// 실패 code
+    /// - 401 TOKEN_EXPIRED: access token 만료 → POST /auth/refresh 후 다시 요청
+    /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜 → 로그인 화면
+    /// - 403 TERMS_NOT_AGREED: 약관 동의 전 → 약관 동의 화면
+    ///
+    ///
+    /// - Remark: HTTP `GET /members/me`.
+    /// - Remark: Generated from `#/paths//members/me/get(getMe)`.
+    func getMe(_ input: Operations.GetMe.Input) async throws -> Operations.GetMe.Output
+    /// 닉네임 수정
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 닉네임이 비어 있음
+    /// - 409 DUPLICATE_NICKNAME: 다른 회원이 쓰는 닉네임
+    ///
+    ///
+    /// - Remark: HTTP `PATCH /members/me`.
+    /// - Remark: Generated from `#/paths//members/me/patch(updateNickname)`.
+    func updateNickname(_ input: Operations.UpdateNickname.Input) async throws -> Operations.UpdateNickname.Output
+    /// 회원 탈퇴
+    ///
+    /// 회원 정보, 내가 만든 여행, 내가 남긴 반응을 삭제한다. 약관 동의 기록만 법적 보관을 위해 남긴다.
+    /// Apple로 가입한 회원은 서버가 Apple 연결 해제도 함께 처리한다.
+    /// 성공하면 앱은 저장된 토큰을 지우고 로그인 화면으로 보낸다.
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /members/me`.
+    /// - Remark: Generated from `#/paths//members/me/delete(withdraw)`.
+    func withdraw(_ input: Operations.Withdraw.Input) async throws -> Operations.Withdraw.Output
+    /// 약관 목록
+    ///
+    /// 현재 버전의 약관 목록을 준다. 약관 동의 화면과 마이페이지 약관 보기에 쓴다.
+    ///
+    /// - Remark: HTTP `GET /terms`.
+    /// - Remark: Generated from `#/paths//terms/get(getTerms)`.
+    func getTerms(_ input: Operations.GetTerms.Input) async throws -> Operations.GetTerms.Output
+    /// 약관 동의
+    ///
+    /// 로그인 응답의 termsAgreementRequired가 true일 때, 약관 동의 화면에서 보낸다.
+    /// 성공하면 다른 API를 쓸 수 있다.
+    ///
+    /// 실패 code
+    /// - 400 REQUIRED_TERMS_NOT_AGREED: 필수 약관 중 동의하지 않은 것이 있음
+    ///
+    ///
+    /// - Remark: HTTP `POST /terms/agreements`.
+    /// - Remark: Generated from `#/paths//terms/agreements/post(agree)`.
+    func agree(_ input: Operations.Agree.Input) async throws -> Operations.Agree.Output
 }
 
 /// Convenience overloads for operation inputs.
 extension APIProtocol {
-    /// - Remark: HTTP `GET /items`.
-    /// - Remark: Generated from `#/paths//items/get(listItems)`.
-    public func listItems(headers: Operations.ListItems.Input.Headers = .init()) async throws -> Operations.ListItems.Output {
-        try await listItems(Operations.ListItems.Input(headers: headers))
-    }
+    /// 소셜 로그인
+    ///
+    /// 소셜 로그인 SDK가 준 토큰을 보내면, 서버가 소셜 서비스에 확인한 뒤 우리 토큰을 발급한다.
+    /// 처음 로그인한 사람은 이때 회원이 만들어지고, 닉네임은 서버가 자동으로 만든다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 필수 값 누락
+    /// - 401 SOCIAL_AUTH_FAILED: 소셜 토큰 확인 실패
+    ///
+    ///
     /// - Remark: HTTP `POST /auth/login`.
     /// - Remark: Generated from `#/paths//auth/login/post(login)`.
     public func login(
@@ -40,13 +120,111 @@ extension APIProtocol {
             body: body
         ))
     }
+    /// 로그아웃
+    ///
+    /// 이 기기의 refresh token을 무효로 만든다. 성공하면 앱은 저장된 토큰을 지운다.
+    ///
+    /// - Remark: HTTP `POST /auth/logout`.
+    /// - Remark: Generated from `#/paths//auth/logout/post(logout)`.
+    public func logout(
+        headers: Operations.Logout.Input.Headers = .init(),
+        body: Operations.Logout.Input.Body
+    ) async throws -> Operations.Logout.Output {
+        try await logout(Operations.Logout.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// 토큰 재발급
+    ///
+    /// access token이 만료되어 TOKEN_EXPIRED를 받으면, refresh token으로 새 토큰을 받는다.
+    /// 받은 뒤에는 실패했던 요청을 새 access token으로 다시 보낸다.
+    ///
+    /// 실패 code
+    /// - 401 INVALID_TOKEN: refresh token이 가짜이거나 만료됨 → 로그인 화면으로 보낸다
+    ///
+    ///
     /// - Remark: HTTP `POST /auth/refresh`.
-    /// - Remark: Generated from `#/paths//auth/refresh/post(refreshToken)`.
-    public func refreshToken(
-        headers: Operations.RefreshToken.Input.Headers = .init(),
-        body: Operations.RefreshToken.Input.Body
-    ) async throws -> Operations.RefreshToken.Output {
-        try await refreshToken(Operations.RefreshToken.Input(
+    /// - Remark: Generated from `#/paths//auth/refresh/post(refresh)`.
+    public func refresh(
+        headers: Operations.Refresh.Input.Headers = .init(),
+        body: Operations.Refresh.Input.Body
+    ) async throws -> Operations.Refresh.Output {
+        try await refresh(Operations.Refresh.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// 내 정보
+    ///
+    /// 앱을 실행할 때 로그인 상태 확인과 마이페이지 프로필에 쓴다.
+    ///
+    /// 실패 code
+    /// - 401 TOKEN_EXPIRED: access token 만료 → POST /auth/refresh 후 다시 요청
+    /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜 → 로그인 화면
+    /// - 403 TERMS_NOT_AGREED: 약관 동의 전 → 약관 동의 화면
+    ///
+    ///
+    /// - Remark: HTTP `GET /members/me`.
+    /// - Remark: Generated from `#/paths//members/me/get(getMe)`.
+    public func getMe(headers: Operations.GetMe.Input.Headers = .init()) async throws -> Operations.GetMe.Output {
+        try await getMe(Operations.GetMe.Input(headers: headers))
+    }
+    /// 닉네임 수정
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 닉네임이 비어 있음
+    /// - 409 DUPLICATE_NICKNAME: 다른 회원이 쓰는 닉네임
+    ///
+    ///
+    /// - Remark: HTTP `PATCH /members/me`.
+    /// - Remark: Generated from `#/paths//members/me/patch(updateNickname)`.
+    public func updateNickname(
+        headers: Operations.UpdateNickname.Input.Headers = .init(),
+        body: Operations.UpdateNickname.Input.Body
+    ) async throws -> Operations.UpdateNickname.Output {
+        try await updateNickname(Operations.UpdateNickname.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// 회원 탈퇴
+    ///
+    /// 회원 정보, 내가 만든 여행, 내가 남긴 반응을 삭제한다. 약관 동의 기록만 법적 보관을 위해 남긴다.
+    /// Apple로 가입한 회원은 서버가 Apple 연결 해제도 함께 처리한다.
+    /// 성공하면 앱은 저장된 토큰을 지우고 로그인 화면으로 보낸다.
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /members/me`.
+    /// - Remark: Generated from `#/paths//members/me/delete(withdraw)`.
+    public func withdraw(headers: Operations.Withdraw.Input.Headers = .init()) async throws -> Operations.Withdraw.Output {
+        try await withdraw(Operations.Withdraw.Input(headers: headers))
+    }
+    /// 약관 목록
+    ///
+    /// 현재 버전의 약관 목록을 준다. 약관 동의 화면과 마이페이지 약관 보기에 쓴다.
+    ///
+    /// - Remark: HTTP `GET /terms`.
+    /// - Remark: Generated from `#/paths//terms/get(getTerms)`.
+    public func getTerms(headers: Operations.GetTerms.Input.Headers = .init()) async throws -> Operations.GetTerms.Output {
+        try await getTerms(Operations.GetTerms.Input(headers: headers))
+    }
+    /// 약관 동의
+    ///
+    /// 로그인 응답의 termsAgreementRequired가 true일 때, 약관 동의 화면에서 보낸다.
+    /// 성공하면 다른 API를 쓸 수 있다.
+    ///
+    /// 실패 code
+    /// - 400 REQUIRED_TERMS_NOT_AGREED: 필수 약관 중 동의하지 않은 것이 있음
+    ///
+    ///
+    /// - Remark: HTTP `POST /terms/agreements`.
+    /// - Remark: Generated from `#/paths//terms/agreements/post(agree)`.
+    public func agree(
+        headers: Operations.Agree.Input.Headers = .init(),
+        body: Operations.Agree.Input.Body
+    ) async throws -> Operations.Agree.Output {
+        try await agree(Operations.Agree.Input(
             headers: headers,
             body: body
         ))

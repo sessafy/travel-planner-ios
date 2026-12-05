@@ -44,7 +44,7 @@ Modules/Core/Networking/Sources/
 ├── Diagnostics/NetworkActivityObserving.swift  요청이 끝날 때마다 NetworkRequestRecord 를 알림
 └── Middleware/RequestIDMiddleware.swift        X-Request-ID 부여
 
-Modules/Core/Data/Sources/RemoteItemRepository.swift   catch 에서 NetworkFailure → DiagnosticFailure 로 바꿔 보고
+Modules/Core/Data/Sources/Remote*Repository.swift     catch 에서 NetworkFailure → DiagnosticFailure 로 바꿔 보고
 
 App/Sources/
 ├── Diagnostics/FirebaseBootstrap.swift         Release 이고 plist 가 있을 때만 Firebase 초기화
@@ -128,11 +128,11 @@ import Diagnostics
 import DiagnosticsTesting
 
 let reporter = SpyDiagnosticReporter()
-let repository = RemoteItemRepository(client: stub, reporter: reporter)
+let repository = RemoteMemberRepository(client: stub, reporter: reporter)
 
-_ = try? await repository.fetchItems()
+_ = try? await repository.fetchMe()
 
-#expect(reporter.reported.map(\.operationID) == ["listItems"])
+#expect(reporter.reported.map(\.operationID) == ["getMe"])
 ```
 
 - `SpyDiagnosticReporter`는 억제 없이 호출 즉시 기록한다. 기다릴 필요가 없다.
@@ -198,6 +198,6 @@ Crashlytics는 domain과 code로 이슈를 묶는다. 같은 operation의 같은
 - **비치명 에러는 세션당 8개**이고 **다음 실행 때** 전송된다. 5분 억제가 이 슬롯을 지킨다.
 - **Crashlytics 로그는 세션당 64KB**다. 넘치면 오래된 것부터 지워진다. 그래서 취소는 info로 남기고 breadcrumb는 한 줄로 짧게 둔다.
 - **연관값이 없는 enum case는 타입 이름만** 남는다. `DecodingError.dataCorrupted`처럼 case가 붙는 것은 연관값이 있는 case뿐이다. 연관값에는 URL이 들어갈 수 있어 case 이름만 쓴다.
-- **refresh 실패는 `refreshToken`으로 보고된다**. 토큰 갱신이 전송 단계에서 실패하면 refresh 클라이언트의 에러가 그대로 올라오므로, `listItems`를 불렀어도 operation은 실제로 실패한 `refreshToken`이다.
+- **refresh 실패는 `refresh`로 보고된다**. 토큰 갱신이 전송 단계에서 실패하면 refresh 클라이언트의 에러가 그대로 올라오므로, `getMe`를 불렀어도 operation은 실제로 실패한 `refresh`다.
 - breadcrumb의 path는 쿼리를 뺀 값이다. 경로에 개인정보가 들어가는 API가 생기면 operation ID로 바꾼다.
 - 보고 지점은 Repository의 `catch`다. 새 Repository에서 빠뜨리지 않도록 위 "새 Repository에서 보고하기"를 따른다.

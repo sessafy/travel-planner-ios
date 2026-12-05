@@ -79,6 +79,15 @@ let project = Project.app(
         // HTTPS 등 OS 제공 암호화만 쓰면 면제다.
         // 자체 암호화를 넣으면 true 로 바꾸고 App Store Connect 에 수출 규정 문서를 낸다.
         "ITSAppUsesNonExemptEncryption": false,
+        // 임시 서버. 도메인·HTTPS 가 정해지면 이 키와 xcconfig 의 API_BASE_URL 값을 되돌린다.
+        // 구성별로 나눌 수 없어 Release 에도 들어간다. 배포 전에 반드시 되돌린다.
+        "NSAppTransportSecurity": [
+            "NSExceptionDomains": [
+                "3.106.197.202": [
+                    "NSExceptionAllowsInsecureHTTPLoads": true,
+                ],
+            ],
+        ],
     ],
     entitlements: .dictionary([
         // 원격 푸시. 값은 xcconfig 의 APS_ENVIRONMENT(Debug: development, Release: production)다.

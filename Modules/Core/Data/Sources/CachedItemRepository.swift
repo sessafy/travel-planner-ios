@@ -7,7 +7,7 @@ import Diagnostics
 import Domain
 import Persistence
 
-/// 다른 `ItemRepository`(보통 `RemoteItemRepository`)를 감싸 오프라인 캐시를 더하는 구현.
+/// 다른 `ItemRepository`(앱은 지금 App 의 `PlaceholderItemRepository`)를 감싸 오프라인 캐시를 더하는 구현.
 ///
 /// 캐시 정책:
 /// - 원격이 성공하면 캐시를 그 결과로 통째로 바꾸고 원격 결과를 돌려준다. 요청이 겹치면 늦게 시작한 요청의 결과가 남는다.

@@ -90,7 +90,7 @@ sleep 없이 전환 시점을 맞추기 위한 것이다. 앱 코드에서 쓰�
 피처는 Auth 도 Data 도 모른다. Domain 의 `AuthRepository` 만 받는다.
 
 1. 피처의 뷰모델이 `AuthRepository` 를 생성자로 받는다. App 은 `AppContainer.authRepository` 를 넘긴다.
-2. 로그인: `try await repository.signIn(email:password:)`. `AuthError.invalidCredentials` 는 입력 오류, `.unavailable` 은 "다시 시도" 로 보여 준다.
+2. 로그인: `try await repository.signIn(with: credential)`. 결과가 `.termsAgreementRequired` 면 약관 동의로 보낸다. `AuthError.socialAuthenticationFailed` 는 소셜 로그인부터 다시, `.unavailable` 은 "다시 시도" 로 보여 준다.
 3. 로그아웃: `try await repository.signOut()`. 실패해도 상태는 `.signedOut` 이 된다.
 4. 세션 만료 화면 전환은 `for await status in await repository.sessionStatuses()` 로 받는다. `.expired` 면 로그인 화면으로 보낸다.
 5. 테스트·데모는 DomainTesting 의 `StubAuthRepository` 를 쓴다.

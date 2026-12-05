@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # OpenAPI 명세에서 Networking 모듈의 Swift 클라이언트를 만든다.
 #
+# 입력은 서버 명세 원본(server-openapi.json, Scripts/openapi-fetch.sh 로 받는다)에
+# 보정 필터(openapi-patch.jq)를 적용한 결과다. 원본은 고치지 않는다.
+#
 #   Scripts/openapi-generate.sh           # 생성물을 Sources/Generated/ 에 덮어쓴다
 #   Scripts/openapi-generate.sh --check   # 커밋된 생성물이 명세와 다르면 exit 1
 #
@@ -11,7 +14,8 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 module="$root/Modules/Core/Networking"
-spec="$module/OpenAPI/openapi.yaml"
+spec="$module/OpenAPI/server-openapi.json"
+patch="$module/OpenAPI/openapi-patch.jq"
 config="$module/OpenAPI/openapi-generator-config.yaml"
 output="$module/Sources/Generated"
 
@@ -25,16 +29,21 @@ case "${1:-}" in
 esac
 
 [[ -f "$spec" ]] || die "명세가 없습니다: ${spec#"$root"/}"
+[[ -f "$patch" ]] || die "보정 필터가 없습니다: ${patch#"$root"/}"
 [[ -f "$config" ]] || die "생성기 설정이 없습니다: ${config#"$root"/}"
+command -v jq >/dev/null || die "jq 가 없습니다."
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+
+# 생성과 --check 가 같은 보정 결과를 입력으로 쓴다.
+jq -f "$patch" "$spec" >"$tmp/openapi.json" || die "명세 보정에 실패했습니다."
 
 # 생성기는 설정 요약을 stderr 로 출력한다. 실패했을 때만 보여 준다.
 if ! mise exec -- swift-openapi-generator generate \
     --config "$config" \
     --output-directory "$tmp/raw" \
-    "$spec" >"$tmp/generator.log" 2>&1; then
+    "$tmp/openapi.json" >"$tmp/generator.log" 2>&1; then
     cat "$tmp/generator.log" >&2
     die "생성에 실패했습니다."
 fi

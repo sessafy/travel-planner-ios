@@ -10,26 +10,33 @@ import Domain
 /// 테스트와 데모 앱이 함께 쓴다. 모듈마다 스텁을 새로 만들지 않는다.
 /// `sessionStatuses()` 는 `statuses` 를 차례로 보낸 뒤 끝난다.
 public struct StubAuthRepository: AuthRepository {
-    private let signInResult: Result<Void, AuthError>
+    private let signInResult: Result<SignInResult, AuthError>
     private let signOutResult: Result<Void, AuthError>
+    private let withdrawResult: Result<Void, AuthError>
     private let statuses: [SessionStatus]
 
     public init(
-        signInResult: Result<Void, AuthError> = .success(()),
+        signInResult: Result<SignInResult, AuthError> = .success(.completed),
         signOutResult: Result<Void, AuthError> = .success(()),
+        withdrawResult: Result<Void, AuthError> = .success(()),
         statuses: [SessionStatus] = [.signedOut]
     ) {
         self.signInResult = signInResult
         self.signOutResult = signOutResult
+        self.withdrawResult = withdrawResult
         self.statuses = statuses
     }
 
-    public func signIn(email _: String, password _: String) async throws(AuthError) {
+    public func signIn(with _: SocialCredential) async throws(AuthError) -> SignInResult {
         try signInResult.get()
     }
 
     public func signOut() async throws(AuthError) {
         try signOutResult.get()
+    }
+
+    public func withdraw() async throws(AuthError) {
+        try withdrawResult.get()
     }
 
     public func sessionStatuses() async -> AsyncStream<SessionStatus> {
