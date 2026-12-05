@@ -12,6 +12,8 @@ updates:
       - /.github/actions/*
     schedule:
       interval: monthly
+    # [초기 세팅] 업데이트 PR 일시 중지. 다시 켜려면 이 줄과 아래 한 줄을 지운다.
+    open-pull-requests-limit: 0
     groups:
       actions:
         patterns: ["*"]
