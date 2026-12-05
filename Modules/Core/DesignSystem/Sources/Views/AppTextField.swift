@@ -174,7 +174,7 @@ public struct AppTextField: View {
 
     private var messageColor: KeyPath<ColorTokens, Color> {
         switch state {
-        case .normal: \.textTertiary
+        case .normal: \.textSecondary
         case .error: \.danger
         case .success: \.success
         }

@@ -14,7 +14,11 @@ let project = Project.app(
     name: AppConstants.appName,
     dependencies: [
         .module(.feature("Home")),
+        .module(.feature("Login")),
+        .module(.feature("Trip")),
         .module(.featureInterface("Home")),
+        .module(.featureInterface("Login")),
+        .module(.featureInterface("Trip")),
         .module(.data),
         .module(.domain),
         .module(.networking),
@@ -39,7 +43,7 @@ let project = Project.app(
         .module(.diagnostics), // 진단 싱크·브레드크럼 테스트
         .module(.domain), // 캐시 비우기 연결 테스트의 SessionStatus
         .module(.featureFlags), // 플래그 제공자 선택 테스트
-        .module(.featureInterface("Home")), // Route·라우터 테스트의 HomeRoute
+        .module(.featureInterface("Trip")), // Route·라우터 테스트의 TripRoute
         .module(.navigation), // AppRoute 테스트
         .module(.networking), // NetworkBreadcrumbAdapter 테스트
         .module(.core("Persistence")), // 로컬 DB·캐시 비우기 연결 테스트
@@ -79,6 +83,8 @@ let project = Project.app(
         // HTTPS 등 OS 제공 암호화만 쓰면 면제다.
         // 자체 암호화를 넣으면 true 로 바꾸고 App Store Connect 에 수출 규정 문서를 낸다.
         "ITSAppUsesNonExemptEncryption": false,
+        // 시안이 라이트뿐이라 앱을 라이트로 고정한다. 다크 시안이 오면 이 키를 지우고 색 토큰의 다크 값을 채운다.
+        "UIUserInterfaceStyle": "Light",
         // 임시 서버. 도메인·HTTPS 가 정해지면 이 키와 xcconfig 의 API_BASE_URL 값을 되돌린다.
         // 구성별로 나눌 수 없어 Release 에도 들어간다. 배포 전에 반드시 되돌린다.
         "NSAppTransportSecurity": [

@@ -10,14 +10,14 @@ import SwiftUI
 /// `fractionCompleted`가 `nil`이면 불확정 상태이므로 좌우로 움직이는 인디케이터를 보여준다.
 public struct AppLinearProgressViewStyle: ProgressViewStyle {
     public init(
-        tint: KeyPath<ColorTokens, Color> = \.accent,
+        tint: KeyPath<ColorTokens, Color> = \.accentText,
         showsPercentage: Bool = false
     ) {
         self.tint = tint
         self.showsPercentage = showsPercentage
     }
 
-    public var tint: KeyPath<ColorTokens, Color> = \.accent
+    public var tint: KeyPath<ColorTokens, Color> = \.accentText
     public var showsPercentage: Bool = false
 
     public func makeBody(configuration: Configuration) -> some View {
@@ -69,7 +69,7 @@ private struct AppLinearProgressContent: View {
 
                 if showsPercentage, let fraction = configuration.fractionCompleted {
                     Text(fraction, format: .percent.precision(.fractionLength(0)))
-                        .appText(\.caption, color: \.textTertiary)
+                        .appText(\.caption, color: \.textSecondary)
                         .monospacedDigit()
                 }
             }
@@ -136,7 +136,7 @@ public extension ProgressViewStyle where Self == AppLinearProgressViewStyle {
     }
 
     static func appLinear(
-        tint: KeyPath<ColorTokens, Color> = \.accent,
+        tint: KeyPath<ColorTokens, Color> = \.accentText,
         showsPercentage: Bool = false
     ) -> AppLinearProgressViewStyle {
         AppLinearProgressViewStyle(tint: tint, showsPercentage: showsPercentage)

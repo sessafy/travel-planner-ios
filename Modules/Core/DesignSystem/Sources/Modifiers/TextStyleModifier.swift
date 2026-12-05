@@ -29,7 +29,8 @@ private struct ScaledFontModifier: ViewModifier {
         content
             .font(provider.font(size: scaledSize, weight: token.weight, design: token.design))
             .tracking(token.tracking)
-            .lineSpacing(max(0, scaledLineHeight - scaledSize))
+            // 시안 행간에서 글꼴 자체 행 높이를 뺀 만큼만 더한다. 글자 크기를 빼면 글꼴 기본 행간이 이중으로 들어간다.
+            .lineSpacing(max(0, scaledLineHeight - provider.lineHeight(size: scaledSize, weight: token.weight)))
     }
 }
 

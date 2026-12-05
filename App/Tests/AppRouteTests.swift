@@ -3,16 +3,16 @@
 //  TravelPlannerTests
 //
 
-import HomeInterface
 import Navigation
 import Testing
 @testable import TravelPlanner
+import TripInterface
 
 @Suite("AppRoute")
 struct AppRouteTests {
-    @Test("HomeRoute 는 home 으로 감싼다")
-    func init_homeRoute_wrapsAsHome() {
-        #expect(AppRoute(HomeRoute.detail(id: "1")) == .home(.detail(id: "1")))
+    @Test("TripRoute 는 trip 으로 감싼다")
+    func init_tripRoute_wrapsAsTrip() {
+        #expect(AppRoute(TripRoute.detail(id: TripID("1"))) == .trip(.detail(id: TripID("1"))))
     }
 
     @Test("앱이 모르는 Route 면 nil 이다")

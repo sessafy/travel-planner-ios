@@ -6,6 +6,7 @@
 import Foundation
 import Navigation
 import Observation
+import TripInterface
 
 /// 앱 전체의 화면 이동 상태. 선택된 탭, 탭별 스택, 모달 한 단계를 소유한다.
 ///
@@ -63,6 +64,19 @@ final class AppRouter {
                 presented = nil
             }
         }
+    }
+
+    // MARK: 탭 막대
+
+    /// 지금 탭이 루트 화면일 때만 탭 막대를 보인다.
+    /// push 된 화면은 자기 하단 CTA 를 `safeAreaInset` 으로 붙이므로 탭 막대와 겹치지 않게 숨긴다.
+    var isTabBarVisible: Bool {
+        self[path: selectedTab].isEmpty
+    }
+
+    /// 탭 막대 가운데 버튼. 지금 탭의 스택에 여행 만들기를 push 한다.
+    func startTripCreation() {
+        router(for: selectedTab).push(TripRoute.create)
     }
 
     // MARK: 뷰모델용 Routing

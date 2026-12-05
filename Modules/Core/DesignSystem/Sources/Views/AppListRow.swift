@@ -58,7 +58,7 @@ public extension AppSectionHeader where Accessory == EmptyView {
 public struct AppListRow<Accessory: View>: View {
     public init(
         icon: AppIcon? = nil,
-        iconTint: KeyPath<ColorTokens, Color> = \.accent,
+        iconTint: KeyPath<ColorTokens, Color> = \.accentText,
         title: String,
         subtitle: String? = nil,
         @ViewBuilder accessory: () -> Accessory
@@ -71,7 +71,7 @@ public struct AppListRow<Accessory: View>: View {
     }
 
     public var icon: AppIcon?
-    public var iconTint: KeyPath<ColorTokens, Color> = \.accent
+    public var iconTint: KeyPath<ColorTokens, Color> = \.accentText
     public let title: String
     public var subtitle: String?
     @ViewBuilder public let accessory: Accessory
@@ -111,7 +111,7 @@ public extension AppListRow where Accessory == AppChevron {
     /// 화면 이동을 암시하는 기본 형태.
     init(
         icon: AppIcon? = nil,
-        iconTint: KeyPath<ColorTokens, Color> = \.accent,
+        iconTint: KeyPath<ColorTokens, Color> = \.accentText,
         title: String,
         subtitle: String? = nil
     ) {

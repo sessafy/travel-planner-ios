@@ -100,6 +100,13 @@ enum Snapshot {
         dynamicTypeSize: DynamicTypeSize = .large,
         file: StaticString = #filePath
     ) -> String? {
+        // 등록하지 않으면 시스템 폰트로 조용히 대체돼 기준 이미지가 시안과 다른 글꼴로 기록된다.
+        do {
+            try FontRegistrar.registerBundledFonts()
+        } catch {
+            return "번들 폰트를 등록하지 못했습니다: \(error)"
+        }
+
         guard let rendered = render(
             _: view,
             size: size,

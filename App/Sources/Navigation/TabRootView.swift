@@ -27,10 +27,10 @@ struct TabRootView: View {
         switch tab {
         case .home:
             container.makeHomeView(router: router.router(for: tab))
-        case .more:
+        case .my:
             AppStatusView.empty(title: String(localized: "준비 중인 화면입니다"))
                 .navigationTitle(tab.title)
-                .accessibilityIdentifier(UITestLaunchArgument.morePlaceholderIdentifier)
+                .accessibilityIdentifier(UITestLaunchArgument.myPlaceholderIdentifier)
         }
     }
 }

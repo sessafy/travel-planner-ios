@@ -1,0 +1,80 @@
+//
+//  TripCandidateRow.swift
+//  Trip
+//
+
+import DesignSystem
+import SwiftUI
+
+/// 후보 장소 한 줄. 장소명·날짜, 주소·제안자, 메모, 반응 칩.
+///
+/// 반응은 화면 안에서만 바뀐다. 저장과 개수 변화 규칙은 서버 연동 때 붙인다.
+/// 탭을 오가도 선택이 남도록 반응은 `TripDetailView` 가 들고 바인딩으로 넘긴다.
+struct TripCandidateRow: View {
+    let candidate: TripCandidate
+    @Binding var myReaction: TripReaction?
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(candidate.name)
+                    .appText(\.label, color: \.textPrimary)
+                Spacer(minLength: theme.metrics.spacing.sm)
+                Text(String(localized: "DAY \(candidate.dayNumber)", bundle: .module))
+                    .appText(\.micro, color: \.accentText)
+            }
+            Text(String(localized: "\(candidate.address) · \(candidate.proposer) 제안", bundle: .module))
+                .appText(\.caption, color: \.textSecondary)
+                .padding(.top, Layout.addressSpacing)
+
+            if let memo = candidate.memo {
+                Text(memo)
+                    .appText(\.bodySmall, color: \.textBody)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Layout.memoHorizontalPadding)
+                    .padding(.vertical, Layout.memoVerticalPadding)
+                    .background(
+                        theme.colors.surfaceMuted,
+                        in: RoundedRectangle(cornerRadius: Layout.memoCornerRadius, style: .continuous)
+                    )
+                    .padding(.top, Layout.memoSpacing)
+            }
+
+            HStack(spacing: theme.metrics.spacing.sm) {
+                AppChip(
+                    text: String(localized: "좋아요 \(candidate.likeCount)", bundle: .module),
+                    isSelected: myReaction == .like
+                ) { toggle(.like) }
+                AppChip(
+                    text: String(localized: "별로 \(candidate.dislikeCount)", bundle: .module),
+                    isSelected: myReaction == .dislike
+                ) { toggle(.dislike) }
+            }
+            .padding(.top, Layout.chipSpacing)
+        }
+        .padding(.top, Layout.topPadding)
+        .padding(.bottom, Layout.bottomPadding)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(theme.colors.separator)
+                .frame(height: theme.metrics.border.regular)
+        }
+    }
+
+    private func toggle(_ reaction: TripReaction) {
+        myReaction = myReaction == reaction ? nil : reaction
+    }
+
+    private enum Layout {
+        static let topPadding: CGFloat = 14
+        static let bottomPadding: CGFloat = 15
+        static let addressSpacing: CGFloat = 2
+        static let memoSpacing: CGFloat = 8
+        static let memoHorizontalPadding: CGFloat = 10
+        static let memoVerticalPadding: CGFloat = 8
+        static let memoCornerRadius: CGFloat = 10
+        static let chipSpacing: CGFloat = 10
+    }
+}

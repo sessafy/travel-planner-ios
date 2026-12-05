@@ -234,12 +234,14 @@ struct ColorContrastTests {
         #expect(!passes)
     }
 
+    /// 표준 토큰은 앱을 라이트로 고정해 두 모드에 같은 값을 넣으므로, 동적 색 생성 자체를 검사한다.
     @Test("라이트와 다크가 서로 다른 색으로 해석된다")
     func dynamicColorsResolveDifferently() {
-        let light = ColorContrast.relativeLuminance(of: theme.colors.background, in: .light)
-        let dark = ColorContrast.relativeLuminance(of: theme.colors.background, in: .dark)
+        let dynamic = Color(light: .white, dark: .black)
+        let light = ColorContrast.relativeLuminance(of: dynamic, in: .light)
+        let dark = ColorContrast.relativeLuminance(of: dynamic, in: .dark)
 
-        #expect(light > dark, "라이트 모드 배경이 다크 모드보다 밝아야 한다")
+        #expect(light > dark, "라이트 칸 색이 다크 칸 색보다 밝아야 한다")
     }
 }
 
@@ -314,8 +316,10 @@ struct TokenScaleTests {
     func lineHeightIsNotSmallerThanFontSize() {
         let tokens: [FontToken] = [
             typography.display, typography.titleLarge, typography.titleMedium,
-            typography.titleSmall, typography.bodyLarge, typography.bodyMedium,
-            typography.bodySmall, typography.label, typography.caption,
+            typography.titleSmall, typography.headline, typography.bodyLarge,
+            typography.bodyMediumStrong, typography.bodyMedium, typography.bodySmall,
+            typography.label, typography.captionStrong, typography.caption,
+            typography.microStrong, typography.micro,
         ]
 
         for token in tokens {

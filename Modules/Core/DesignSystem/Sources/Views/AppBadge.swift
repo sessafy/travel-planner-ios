@@ -30,7 +30,7 @@ public struct AppBadge: View {
         var foreground: KeyPath<ColorTokens, Color> {
             switch self {
             case .neutral: \.textSecondary
-            case .accent: \.accent
+            case .accent: \.accentText
             case .success: \.success
             case .warning: \.warning
             case .danger: \.danger
@@ -75,7 +75,9 @@ public struct AppBadge: View {
 
 // MARK: - Chip
 
-/// 선택 가능한 필터 칩.
+/// 선택 가능한 캡슐 칩. 반응(좋아요·별로)과 필터에 쓴다.
+///
+/// 선택되면 옅은 보라 배경·진한 보라 테두리에 굵은 글자, 아니면 흰 배경·회색 테두리에 보통 글자다.
 public struct AppChip: View {
     public init(
         text: String,
@@ -104,7 +106,7 @@ public struct AppChip: View {
                     Image(icon).appIcon(\.xs, weight: .semibold).accessibilityHidden(true)
                 }
                 Text(text)
-                    .appText(\.bodySmall)
+                    .appText(isSelected ? \.captionStrong : \.caption)
             }
         }
         .buttonStyle(ChipButtonStyle(isSelected: isSelected))
@@ -130,15 +132,12 @@ private struct ChipContent: View {
     var body: some View {
         configuration.label
             .foregroundStyle(foregroundColor)
-            .padding(.horizontal, theme.metrics.spacing.md)
-            // small 버튼과 같은 높이 규칙을 쓴다.
-            .frame(minHeight: AppButtonSize.small.height(theme.metrics))
+            .padding(.horizontal, Layout.horizontalPadding)
+            .frame(minHeight: Layout.height)
             .background(backgroundColor, in: Capsule(style: .continuous))
             .overlay {
-                if !isSelected {
-                    Capsule(style: .continuous)
-                        .strokeBorder(theme.colors.border, lineWidth: theme.metrics.border.regular)
-                }
+                Capsule(style: .continuous)
+                    .strokeBorder(borderColor, lineWidth: theme.metrics.border.regular)
             }
             .contentShape(Capsule(style: .continuous))
             .opacity(configuration.isPressed ? StateOpacity.pressed : 1)
@@ -147,11 +146,22 @@ private struct ChipContent: View {
 
     private var foregroundColor: Color {
         guard isEnabled else { return theme.colors.textDisabled }
-        return isSelected ? theme.colors.onAccent : theme.colors.textSecondary
+        return isSelected ? theme.colors.accentText : theme.colors.textBody
     }
 
     private var backgroundColor: Color {
         guard isEnabled else { return theme.colors.surfaceMuted }
-        return isSelected ? theme.colors.accent : theme.colors.surface
+        return isSelected ? theme.colors.accentSelected : theme.colors.surface
+    }
+
+    private var borderColor: Color {
+        guard isEnabled else { return theme.colors.separator }
+        return isSelected ? theme.colors.accentBorder : theme.colors.borderStrong
+    }
+
+    private enum Layout {
+        /// 시안의 칩 높이. 터치 영역 44보다 낮으므로 목록 행처럼 칩 주변에 여백을 둔다.
+        static let height: CGFloat = 34
+        static let horizontalPadding: CGFloat = 13
     }
 }
