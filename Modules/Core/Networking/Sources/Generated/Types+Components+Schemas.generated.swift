@@ -12,60 +12,121 @@ public import struct Foundation.Date
 extension Components {
     /// Types generated from the `#/components/schemas` section of the OpenAPI document.
     public enum Schemas {
-        /// - Remark: Generated from `#/components/schemas/Item`.
-        public struct Item: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/Item/id`.
-            public var id: Swift.String
-            /// - Remark: Generated from `#/components/schemas/Item/title`.
-            public var title: Swift.String
-            /// Creates a new `Item`.
+        /// - Remark: Generated from `#/components/schemas/Agreement`.
+        public struct Agreement: Codable, Hashable, Sendable {
+            /// 동의 여부
+            ///
+            /// - Remark: Generated from `#/components/schemas/Agreement/agreed`.
+            public var agreed: Swift.Bool
+            /// 약관 ID
+            ///
+            /// - Remark: Generated from `#/components/schemas/Agreement/termsId`.
+            public var termsId: Swift.Int64
+            /// Creates a new `Agreement`.
             ///
             /// - Parameters:
-            ///   - id:
-            ///   - title:
+            ///   - agreed: 동의 여부
+            ///   - termsId: 약관 ID
             public init(
-                id: Swift.String,
-                title: Swift.String
+                agreed: Swift.Bool,
+                termsId: Swift.Int64
             ) {
-                self.id = id
-                self.title = title
+                self.agreed = agreed
+                self.termsId = termsId
             }
             public enum CodingKeys: String, CodingKey {
-                case id
-                case title
+                case agreed
+                case termsId
             }
         }
         /// - Remark: Generated from `#/components/schemas/LoginRequest`.
         public struct LoginRequest: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/LoginRequest/email`.
-            public var email: Swift.String
-            /// - Remark: Generated from `#/components/schemas/LoginRequest/password`.
-            public var password: Swift.String
+            /// Apple 로그인일 때만 보낸다. 회원 탈퇴 때 Apple 연결 해제에 필요하다. 카카오·네이버는 null
+            ///
+            /// - Remark: Generated from `#/components/schemas/LoginRequest/authorizationCode`.
+            public var authorizationCode: Swift.String?
+            /// 소셜 로그인 종류
+            ///
+            /// - Remark: Generated from `#/components/schemas/LoginRequest/provider`.
+            @frozen public enum ProviderPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case kakao = "KAKAO"
+                case naver = "NAVER"
+                case apple = "APPLE"
+            }
+            /// 소셜 로그인 종류
+            ///
+            /// - Remark: Generated from `#/components/schemas/LoginRequest/provider`.
+            public var provider: Components.Schemas.LoginRequest.ProviderPayload
+            /// 소셜 로그인 SDK가 앱에 준 토큰. 카카오·네이버는 access token, Apple은 identity token
+            ///
+            /// - Remark: Generated from `#/components/schemas/LoginRequest/token`.
+            public var token: Swift.String
             /// Creates a new `LoginRequest`.
             ///
             /// - Parameters:
-            ///   - email:
-            ///   - password:
+            ///   - authorizationCode: Apple 로그인일 때만 보낸다. 회원 탈퇴 때 Apple 연결 해제에 필요하다. 카카오·네이버는 null
+            ///   - provider: 소셜 로그인 종류
+            ///   - token: 소셜 로그인 SDK가 앱에 준 토큰. 카카오·네이버는 access token, Apple은 identity token
             public init(
-                email: Swift.String,
-                password: Swift.String
+                authorizationCode: Swift.String? = nil,
+                provider: Components.Schemas.LoginRequest.ProviderPayload,
+                token: Swift.String
             ) {
-                self.email = email
-                self.password = password
+                self.authorizationCode = authorizationCode
+                self.provider = provider
+                self.token = token
             }
             public enum CodingKeys: String, CodingKey {
-                case email
-                case password
+                case authorizationCode
+                case provider
+                case token
             }
         }
-        /// - Remark: Generated from `#/components/schemas/RefreshRequest`.
-        public struct RefreshRequest: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/RefreshRequest/refreshToken`.
+        /// - Remark: Generated from `#/components/schemas/LoginResponse`.
+        public struct LoginResponse: Codable, Hashable, Sendable {
+            /// 모든 API 요청에 붙이는 토큰. 짧게 만료된다
+            ///
+            /// - Remark: Generated from `#/components/schemas/LoginResponse/accessToken`.
+            public var accessToken: Swift.String
+            /// access token이 만료됐을 때 새 토큰을 받는 데 쓴다. 기기에 안전하게 보관한다(Keychain)
+            ///
+            /// - Remark: Generated from `#/components/schemas/LoginResponse/refreshToken`.
             public var refreshToken: Swift.String
-            /// Creates a new `RefreshRequest`.
+            /// true면 약관 동의 화면을 보여 줘야 한다. 약관에 동의하기 전에는 다른 API가 TERMS_NOT_AGREED로 막힌다
+            ///
+            /// - Remark: Generated from `#/components/schemas/LoginResponse/termsAgreementRequired`.
+            public var termsAgreementRequired: Swift.Bool
+            /// Creates a new `LoginResponse`.
             ///
             /// - Parameters:
-            ///   - refreshToken:
+            ///   - accessToken: 모든 API 요청에 붙이는 토큰. 짧게 만료된다
+            ///   - refreshToken: access token이 만료됐을 때 새 토큰을 받는 데 쓴다. 기기에 안전하게 보관한다(Keychain)
+            ///   - termsAgreementRequired: true면 약관 동의 화면을 보여 줘야 한다. 약관에 동의하기 전에는 다른 API가 TERMS_NOT_AGREED로 막힌다
+            public init(
+                accessToken: Swift.String,
+                refreshToken: Swift.String,
+                termsAgreementRequired: Swift.Bool
+            ) {
+                self.accessToken = accessToken
+                self.refreshToken = refreshToken
+                self.termsAgreementRequired = termsAgreementRequired
+            }
+            public enum CodingKeys: String, CodingKey {
+                case accessToken
+                case refreshToken
+                case termsAgreementRequired
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/LogoutRequest`.
+        public struct LogoutRequest: Codable, Hashable, Sendable {
+            /// 이 기기에서 쓰던 refresh token. 서버가 이 토큰을 무효로 만든다
+            ///
+            /// - Remark: Generated from `#/components/schemas/LogoutRequest/refreshToken`.
+            public var refreshToken: Swift.String
+            /// Creates a new `LogoutRequest`.
+            ///
+            /// - Parameters:
+            ///   - refreshToken: 이 기기에서 쓰던 refresh token. 서버가 이 토큰을 무효로 만든다
             public init(refreshToken: Swift.String) {
                 self.refreshToken = refreshToken
             }
@@ -73,17 +134,183 @@ extension Components {
                 case refreshToken
             }
         }
-        /// - Remark: Generated from `#/components/schemas/TokenPair`.
-        public struct TokenPair: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/TokenPair/accessToken`.
-            public var accessToken: Swift.String
-            /// - Remark: Generated from `#/components/schemas/TokenPair/refreshToken`.
-            public var refreshToken: Swift.String
-            /// Creates a new `TokenPair`.
+        /// - Remark: Generated from `#/components/schemas/MemberResponse`.
+        public struct MemberResponse: Codable, Hashable, Sendable {
+            /// 회원 ID
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberResponse/memberId`.
+            public var memberId: Swift.Int64
+            /// 닉네임. 가입할 때 서버가 자동으로 만들고, 마이페이지에서 바꿀 수 있다
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberResponse/nickname`.
+            public var nickname: Swift.String
+            /// 가입한 소셜 로그인 종류
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberResponse/provider`.
+            @frozen public enum ProviderPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case kakao = "KAKAO"
+                case naver = "NAVER"
+                case apple = "APPLE"
+            }
+            /// 가입한 소셜 로그인 종류
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberResponse/provider`.
+            public var provider: Components.Schemas.MemberResponse.ProviderPayload
+            /// Creates a new `MemberResponse`.
             ///
             /// - Parameters:
-            ///   - accessToken:
-            ///   - refreshToken:
+            ///   - memberId: 회원 ID
+            ///   - nickname: 닉네임. 가입할 때 서버가 자동으로 만들고, 마이페이지에서 바꿀 수 있다
+            ///   - provider: 가입한 소셜 로그인 종류
+            public init(
+                memberId: Swift.Int64,
+                nickname: Swift.String,
+                provider: Components.Schemas.MemberResponse.ProviderPayload
+            ) {
+                self.memberId = memberId
+                self.nickname = nickname
+                self.provider = provider
+            }
+            public enum CodingKeys: String, CodingKey {
+                case memberId
+                case nickname
+                case provider
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/NicknameUpdateRequest`.
+        public struct NicknameUpdateRequest: Codable, Hashable, Sendable {
+            /// 새 닉네임. 다른 회원과 겹칠 수 없다. 길이와 쓸 수 있는 문자는 아직 미정
+            ///
+            /// - Remark: Generated from `#/components/schemas/NicknameUpdateRequest/nickname`.
+            public var nickname: Swift.String
+            /// Creates a new `NicknameUpdateRequest`.
+            ///
+            /// - Parameters:
+            ///   - nickname: 새 닉네임. 다른 회원과 겹칠 수 없다. 길이와 쓸 수 있는 문자는 아직 미정
+            public init(nickname: Swift.String) {
+                self.nickname = nickname
+            }
+            public enum CodingKeys: String, CodingKey {
+                case nickname
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/TermsAgreementRequest`.
+        public struct TermsAgreementRequest: Codable, Hashable, Sendable {
+            /// GET /terms로 받은 모든 약관에 대한 동의 여부
+            ///
+            /// - Remark: Generated from `#/components/schemas/TermsAgreementRequest/agreements`.
+            public var agreements: [Components.Schemas.Agreement]
+            /// Creates a new `TermsAgreementRequest`.
+            ///
+            /// - Parameters:
+            ///   - agreements: GET /terms로 받은 모든 약관에 대한 동의 여부
+            public init(agreements: [Components.Schemas.Agreement]) {
+                self.agreements = agreements
+            }
+            public enum CodingKeys: String, CodingKey {
+                case agreements
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/TermsResponse`.
+        public struct TermsResponse: Codable, Hashable, Sendable {
+            /// 약관 내용 페이지 주소
+            ///
+            /// - Remark: Generated from `#/components/schemas/TermsResponse/contentUrl`.
+            public var contentUrl: Swift.String
+            /// 필수 약관이면 true. 필수 약관에 모두 동의해야 다음으로 간다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TermsResponse/required`.
+            public var required: Swift.Bool
+            /// 약관 ID. 동의를 보낼 때 이 값을 쓴다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TermsResponse/termsId`.
+            public var termsId: Swift.Int64
+            /// 화면에 보여 줄 약관 이름
+            ///
+            /// - Remark: Generated from `#/components/schemas/TermsResponse/title`.
+            public var title: Swift.String
+            /// 약관 종류
+            ///
+            /// - Remark: Generated from `#/components/schemas/TermsResponse/type`.
+            @frozen public enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case service = "SERVICE"
+                case privacy = "PRIVACY"
+                case age14 = "AGE_14"
+                case marketing = "MARKETING"
+            }
+            /// 약관 종류
+            ///
+            /// - Remark: Generated from `#/components/schemas/TermsResponse/type`.
+            public var _type: Components.Schemas.TermsResponse._TypePayload
+            /// 약관 버전. 약관이 바뀌면 올라간다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TermsResponse/version`.
+            public var version: Swift.Int32
+            /// Creates a new `TermsResponse`.
+            ///
+            /// - Parameters:
+            ///   - contentUrl: 약관 내용 페이지 주소
+            ///   - required: 필수 약관이면 true. 필수 약관에 모두 동의해야 다음으로 간다
+            ///   - termsId: 약관 ID. 동의를 보낼 때 이 값을 쓴다
+            ///   - title: 화면에 보여 줄 약관 이름
+            ///   - _type: 약관 종류
+            ///   - version: 약관 버전. 약관이 바뀌면 올라간다
+            public init(
+                contentUrl: Swift.String,
+                required: Swift.Bool,
+                termsId: Swift.Int64,
+                title: Swift.String,
+                _type: Components.Schemas.TermsResponse._TypePayload,
+                version: Swift.Int32
+            ) {
+                self.contentUrl = contentUrl
+                self.required = required
+                self.termsId = termsId
+                self.title = title
+                self._type = _type
+                self.version = version
+            }
+            public enum CodingKeys: String, CodingKey {
+                case contentUrl
+                case required
+                case termsId
+                case title
+                case _type = "type"
+                case version
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/TokenRefreshRequest`.
+        public struct TokenRefreshRequest: Codable, Hashable, Sendable {
+            /// 로그인 때 받은 refresh token
+            ///
+            /// - Remark: Generated from `#/components/schemas/TokenRefreshRequest/refreshToken`.
+            public var refreshToken: Swift.String
+            /// Creates a new `TokenRefreshRequest`.
+            ///
+            /// - Parameters:
+            ///   - refreshToken: 로그인 때 받은 refresh token
+            public init(refreshToken: Swift.String) {
+                self.refreshToken = refreshToken
+            }
+            public enum CodingKeys: String, CodingKey {
+                case refreshToken
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/TokenResponse`.
+        public struct TokenResponse: Codable, Hashable, Sendable {
+            /// 새 access token
+            ///
+            /// - Remark: Generated from `#/components/schemas/TokenResponse/accessToken`.
+            public var accessToken: Swift.String
+            /// 새 refresh token. 기기에 저장된 refresh token을 항상 이 값으로 바꿔 저장한다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TokenResponse/refreshToken`.
+            public var refreshToken: Swift.String
+            /// Creates a new `TokenResponse`.
+            ///
+            /// - Parameters:
+            ///   - accessToken: 새 access token
+            ///   - refreshToken: 새 refresh token. 기기에 저장된 refresh token을 항상 이 값으로 바꿔 저장한다
             public init(
                 accessToken: Swift.String,
                 refreshToken: Swift.String
@@ -98,15 +325,19 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/ErrorResponse`.
         public struct ErrorResponse: Codable, Hashable, Sendable {
+            /// 실패 원인 코드(예: TOKEN_EXPIRED)
+            ///
             /// - Remark: Generated from `#/components/schemas/ErrorResponse/code`.
             public var code: Swift.String
+            /// 사람이 읽는 실패 설명
+            ///
             /// - Remark: Generated from `#/components/schemas/ErrorResponse/message`.
             public var message: Swift.String
             /// Creates a new `ErrorResponse`.
             ///
             /// - Parameters:
-            ///   - code:
-            ///   - message:
+            ///   - code: 실패 원인 코드(예: TOKEN_EXPIRED)
+            ///   - message: 사람이 읽는 실패 설명
             public init(
                 code: Swift.String,
                 message: Swift.String

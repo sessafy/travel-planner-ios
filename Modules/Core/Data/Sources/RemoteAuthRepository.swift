@@ -10,10 +10,16 @@ import Networking
 
 /// 서버에 로그인하고 토큰을 `AuthSession` 에 맡기는 `AuthRepository` 구현.
 ///
-/// 로그인은 명세의 `login` operation 을 부른다. 명세에 logout 이 없으므로 로그아웃은 로컬 토큰 삭제뿐이다.
+/// 로그인은 명세의 `login`, 로그아웃은 `logout`(최선을 다하는 서버 무효화) 뒤 로컬 토큰 삭제, 탈퇴는 `withdraw` 를 부른다.
 /// 토큰 저장·갱신·세션 상태는 `AuthSession` 이 맡는다. 인증 미들웨어와 같은 인스턴스를 써야 한다(App 이 조립한다).
 ///
-/// 보고 규칙은 `RemoteItemRepository` 와 같다. 생성 클라이언트를 부르는 `catch` 에서만 `NetworkFailure` 로 판정해 보고한다.
+/// 보고 규칙: 생성 클라이언트를 부르는 `catch` 에서만 `reportNetworkFailure(_:)` 로
+/// `NetworkFailure.describe(_:)` 판정을 거쳐 보고 대상만 보고한다.
+/// 응답 디코딩 실패는 미들웨어에 보이지 않고 여기서만 잡히기 때문이다. 서버가 돌려준 응답(`.undocumented` 포함)은
+/// 서버 로그에 남으므로 보고하지 않는다. 새 Repository 도 같은 규칙을 따른다.
+///
+/// 보고의 operation ID 는 실제로 실패한 요청이다. 토큰 갱신이 전송 단계에서 실패하면 refresh 클라이언트의
+/// `ClientError` 가 다시 감싸지지 않고 올라오므로, 다른 operation 을 불렀어도 refresh operation 으로 찍힌다.
 public struct RemoteAuthRepository: AuthRepository {
     private let client: any APIProtocol
     private let session: any SessionManaging
@@ -25,46 +31,109 @@ public struct RemoteAuthRepository: AuthRepository {
         self.reporter = reporter
     }
 
-    public func signIn(email: String, password: String) async throws(AuthError) {
+    public func signIn(with credential: SocialCredential) async throws(AuthError) -> SignInResult {
         let output: Operations.Login.Output
         do {
-            output = try await client.login(body: .json(.init(email: email, password: password)))
+            output = try await client.login(body: .json(credential.loginRequest))
         } catch {
             // 전송 실패의 종류는 화면이 구분하지 않으므로 "다시 시도" 하나로 모은다.
             reporter.reportNetworkFailure(error)
             throw .unavailable
         }
 
-        let tokens: AuthTokens
+        let response: Components.Schemas.LoginResponse
         switch output {
         case let .ok(ok):
             // 지금 명세의 200 본문은 JSON 하나뿐이라 던지지 않는다. 콘텐츠 타입이 늘면 JSON 이 아닌 본문이 여기로 온다.
-            guard let pair = try? ok.body.json else {
+            guard let json = try? ok.body.json else {
                 throw .unavailable
             }
-            tokens = AuthTokens(accessToken: pair.accessToken, refreshToken: pair.refreshToken)
+            response = json
         case .unauthorized:
-            throw .invalidCredentials
-        case .undocumented:
+            // SOCIAL_AUTH_FAILED. 소셜 토큰이 만료됐거나 위조됐다.
+            throw .socialAuthenticationFailed
+        case .badRequest, .undocumented:
             // 서버가 돌려준 응답이라 서버 로그에 남는다. 클라이언트는 보고하지 않는다.
             throw .unavailable
         }
 
         do {
+            let tokens = AuthTokens(accessToken: response.accessToken, refreshToken: response.refreshToken)
             try await session.signIn(with: tokens)
         } catch {
             // 토큰을 보관하지 못했거나(AuthSession 이 로그를 남긴다), 저장하는 동안 로그아웃이 먼저 끝났다.
             // 어느 쪽이든 로그인되지 않았으므로 사용자가 다시 시도하면 된다.
             throw .unavailable
         }
+        return response.termsAgreementRequired ? .termsAgreementRequired : .completed
     }
 
+    /// access token 이 만료된 채 로그아웃하면 서버 호출 중 미들웨어가 갱신을 시도한다. 갱신까지 거절되면
+    /// `sessionStatuses()` 에 `.expired` 가 먼저 오고 이어서 `.signedOut` 이 온다. "세션 만료" 안내를 붙이는 화면은
+    /// 사용자가 직접 로그아웃한 경우에 이 `.expired` 를 보여 주지 않도록 한다.
     public func signOut() async throws(AuthError) {
+        await invalidateServerSession()
+        // 서버 호출 결과와 관계없이 로컬 세션을 지운다. 사용자가 로그아웃을 눌렀는데 남아 있으면 안 된다.
         do {
             try await session.signOut()
         } catch {
-            // 메모리의 토큰은 이미 비웠고 `.signedOut` 도 알렸다. 남은 토큰은 다음 로그인 때 덮인다.
+            // 메모리의 토큰은 이미 비웠고 `.signedOut` 도 알렸다. 남은 토큰은 이 프로세스에서 다시 읽지 않고
+            // 다음 로그인 때 덮인다. 탈퇴(성공 처리)와 달리 던지는 이유: 같은 프로세스에서 다시 로그아웃하면
+            // 삭제를 다시 시도할 수 있다. 화면은 이 에러가 아니라 `sessionStatuses()` 로 이동을 정한다(결정 기록 D9).
             throw .unavailable
+        }
+    }
+
+    public func withdraw() async throws(AuthError) {
+        let output: Operations.Withdraw.Output
+        do {
+            output = try await client.withdraw()
+        } catch {
+            reporter.reportNetworkFailure(error)
+            throw .unavailable
+        }
+
+        switch output {
+        case .noContent:
+            break
+        case .unauthorized, .undocumented:
+            // 계정이 남아 있으므로 세션을 유지한다. 로그아웃만 되면 사용자가 탈퇴된 줄 안다.
+            // 서버가 돌려준 응답이라 서버 로그에 남는다. 클라이언트는 보고하지 않는다.
+            throw .unavailable
+        }
+
+        do {
+            try await session.signOut()
+        } catch {
+            // 무시해도 된다. 서버 계정은 지워졌고 `.signedOut` 도 알렸다. 남은 토큰은 이 프로세스에서 다시 읽지 않고,
+            // 다음 로그인 때 덮이며, 그 전에 재시작하면 서버가 거절해 만료 처리된다.
+            // 탈퇴 자체는 성공이므로 실패로 알리면 사용자가 헷갈린다(결정 기록 D1).
+        }
+    }
+
+    /// 서버에 refresh token 무효화를 요청한다. 최선을 다하는 시도라 실패해도 로그아웃을 막지 않는다.
+    ///
+    /// access token 이 만료돼 있으면 미들웨어가 갱신하면서 refresh token 이 바뀌어(rotation) 본문의 값이 옛 값이
+    /// 될 수 있다. 그래서 응답 status 는 무시한다. 서버에 남은 토큰은 만료로 정리된다.
+    private func invalidateServerSession() async {
+        let refreshToken: String?
+        do {
+            refreshToken = try await session.currentRefreshToken()
+        } catch {
+            // 저장소를 읽지 못했다(AuthSession.currentRefreshToken() 이 로그를 남긴다).
+            // 서버 무효화는 건너뛰고 로컬 삭제만 한다. 서버 토큰은 만료로 정리된다.
+            return
+        }
+        guard let refreshToken else {
+            // 이미 로그아웃·만료 상태라 무효화할 토큰이 없다.
+            return
+        }
+
+        do {
+            // 응답(204·401·명세 밖)은 무시한다. 어느 쪽이든 로컬 세션은 지우고, 서버 토큰은 만료로 정리된다.
+            _ = try await client.logout(body: .json(.init(refreshToken: refreshToken)))
+        } catch {
+            reporter.reportNetworkFailure(error)
         }
     }
 

@@ -16,10 +16,11 @@ import Tracking
 
 /// 앱의 조립 지점(composition root).
 ///
-/// 구현 타입(`APIClientFactory`, `AuthSession`, `KeychainTokenStore`, `RemoteItemRepository`, `RemoteAuthRepository`,
-/// `CachedItemRepository`, `LocalSettingsRepository`, `LocalDatabase`, `SwiftDataItemCache`, `UserDefaultsKeyValueStore`,
-/// `DiagnosticReporter`, `CrashlyticsDiagnosticSink`, `LoggerDiagnosticSink`, `NetworkBreadcrumbAdapter`,
-/// `FirebaseEventTracker`, `LoggerEventTracker`, `RemoteConfigFeatureFlagProvider`, `DefaultFeatureFlagProvider`)을
+/// 구현 타입(`APIClientFactory`, `AuthSession`, `KeychainTokenStore`, `RemoteAuthRepository`, `RemoteMemberRepository`,
+/// `RemoteTermsRepository`, `PlaceholderItemRepository`, `CachedItemRepository`, `LocalSettingsRepository`,
+/// `LocalDatabase`, `SwiftDataItemCache`, `UserDefaultsKeyValueStore`, `DiagnosticReporter`, `CrashlyticsDiagnosticSink`,
+/// `LoggerDiagnosticSink`, `NetworkBreadcrumbAdapter`, `FirebaseEventTracker`, `LoggerEventTracker`,
+/// `RemoteConfigFeatureFlagProvider`, `DefaultFeatureFlagProvider`)을
 /// 아는 곳은 여기뿐이다.
 /// 피처는 Domain 프로토콜만 받는다. 피처별 화면 생성은 `AppContainer+<Feature>.swift` 에 둔다.
 @MainActor
@@ -30,6 +31,10 @@ final class AppContainer {
     let settingsRepository: any SettingsRepository
     /// 로그인·로그아웃과 세션 상태. 인증 미들웨어와 같은 `AuthSession` 을 쓴다. 로그인 상태가 아니게 되면 항목 캐시를 비운다.
     let authRepository: any AuthRepository
+    /// 내 정보 조회와 닉네임 수정. 세션은 `authRepository` 가 맡는다.
+    let memberRepository: any MemberRepository
+    /// 약관 목록과 동의. 목록은 로그인 전에도 부를 수 있다.
+    let termsRepository: any TermsRepository
     /// 피처에 넘길 이벤트 기록기. 앱 전체에서 하나를 쓴다.
     let eventTracker: any EventTracking
     /// 피처에 넘길 플래그 제공자. 앱 전체에서 하나를 쓴다.
@@ -65,16 +70,11 @@ final class AppContainer {
 
         session = APIClientFactory.makeSession()
         let activityObserver = NetworkBreadcrumbAdapter(recorder: diagnosticSink)
-        let authSession = AuthSession(
-            store: KeychainTokenStore(service: bundleIdentifier),
-            refresh: APIClientFactory.makeTokenRefresh(
-                baseURL: configuration.apiBaseURL,
-                session: session,
-                logSubsystem: bundleIdentifier,
-                activityObserver: activityObserver
-            ),
-            // 만료 로그는 AuthSession 이 남긴다. 로그인 화면이 아직 없으므로 화면 전환은 범위 밖이다.
-            logger: Logger(subsystem: bundleIdentifier, category: LogCategory.session)
+        let authSession = Self.makeAuthSession(
+            apiBaseURL: configuration.apiBaseURL,
+            session: session,
+            bundleIdentifier: bundleIdentifier,
+            activityObserver: activityObserver
         )
         let client = APIClientFactory.make(
             baseURL: configuration.apiBaseURL,
@@ -84,7 +84,7 @@ final class AppContainer {
             activityObserver: activityObserver
         )
         let cachedItemRepository = CachedItemRepository(
-            remote: RemoteItemRepository(client: client, reporter: diagnosticReporter),
+            remote: PlaceholderItemRepository(),
             cache: SwiftDataItemCache(database: localDatabase),
             reporter: diagnosticReporter
         )
@@ -93,8 +93,30 @@ final class AppContainer {
             arguments: ProcessInfo.processInfo.arguments
         )
         authRepository = RemoteAuthRepository(client: client, session: authSession, reporter: diagnosticReporter)
+        memberRepository = RemoteMemberRepository(client: client, reporter: diagnosticReporter)
+        termsRepository = RemoteTermsRepository(client: client, reporter: diagnosticReporter)
         settingsRepository = LocalSettingsRepository(store: UserDefaultsKeyValueStore(), reporter: diagnosticReporter)
         Self.startClearingItemCache(of: cachedItemRepository, whenSignedOutIn: authRepository)
+    }
+
+    /// 토큰을 Keychain 에 두고, 401 갱신은 인증 미들웨어를 타지 않는 별도 클라이언트로 하는 세션을 만든다.
+    private static func makeAuthSession(
+        apiBaseURL: URL,
+        session: URLSession,
+        bundleIdentifier: String,
+        activityObserver: any NetworkActivityObserving
+    ) -> AuthSession {
+        AuthSession(
+            store: KeychainTokenStore(service: bundleIdentifier),
+            refresh: APIClientFactory.makeTokenRefresh(
+                baseURL: apiBaseURL,
+                session: session,
+                logSubsystem: bundleIdentifier,
+                activityObserver: activityObserver
+            ),
+            // 만료 로그는 AuthSession 이 남긴다. 로그인 화면이 아직 없으므로 화면 전환은 범위 밖이다.
+            logger: Logger(subsystem: bundleIdentifier, category: LogCategory.session)
+        )
     }
 
     /// 세션 상태를 구독해 로그인 상태가 아니게 되거나 새로 로그인할 때마다 항목 캐시를 비운다. 세션 상태 스트림은 끝나지 않으므로 앱 수명 동안 돈다.

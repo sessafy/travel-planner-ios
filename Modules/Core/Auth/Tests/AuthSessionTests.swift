@@ -293,6 +293,32 @@ extension AuthSessionTests {
         #expect(await states.next() == .signedOut)
     }
 
+    @Test("로그인 상태면 저장된 refresh token 을 돌려준다")
+    func currentRefreshToken_signedIn_returnsStoredToken() async throws {
+        let session = AuthSession(store: InMemoryTokenStore(tokens: oldTokens), refresh: unusedRefresh)
+
+        #expect(try await session.currentRefreshToken() == oldTokens.refreshToken)
+    }
+
+    @Test("로그아웃 뒤에는 refresh token 이 없다")
+    func currentRefreshToken_afterSignOut_returnsNil() async throws {
+        let session = AuthSession(store: InMemoryTokenStore(tokens: oldTokens), refresh: unusedRefresh)
+
+        try await session.signOut()
+
+        #expect(try await session.currentRefreshToken() == nil)
+    }
+
+    @Test("저장하지 못한 갱신 토큰이 있으면 그 refresh token 을 돌려준다")
+    func currentRefreshToken_unsavedRefresh_returnsUnsavedToken() async throws {
+        let store = FailingTokenStore(tokens: oldTokens, saveFailures: 1)
+        let session = AuthSession(store: store, refresh: { [newTokens] _ in newTokens })
+        // 저장 실패 → 메모리에 보관
+        _ = try await session.refreshedAccessToken(rejected: session.rejecting(oldTokens.accessToken))
+
+        #expect(try await session.currentRefreshToken() == newTokens.refreshToken)
+    }
+
     @Test("로그아웃 뒤에 끝난 갱신은 토큰을 되살리지 않고 기다리던 호출은 세션 만료로 끝난다")
     func refresh_finishesAfterSignOut_doesNotRestoreTokens() async throws {
         let store = InMemoryTokenStore(tokens: oldTokens)

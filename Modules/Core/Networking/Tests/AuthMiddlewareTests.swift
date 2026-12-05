@@ -65,7 +65,7 @@ struct AuthMiddlewareTests {
         #expect(await refreshCount.value == 0)
     }
 
-    @Test("공개 operation 에는 헤더를 붙이지 않는다", arguments: ["login", "refreshToken"])
+    @Test("공개 operation 에는 헤더를 붙이지 않는다", arguments: ["login", "refresh", "getTerms"])
     func intercept_publicOperation_doesNotAttachHeader(operationID: String) async throws {
         let next = RecordingNext(statuses: [.ok])
         let middleware = makeMiddleware(store: InMemoryTokenStore(tokens: oldTokens))
@@ -117,7 +117,7 @@ struct AuthMiddlewareTests {
         #expect(await next.callCount == 1)
     }
 
-    @Test("공개 operation 의 401 은 토큰 갱신을 일으키지 않는다", arguments: ["login", "refreshToken"])
+    @Test("공개 operation 의 401 은 토큰 갱신을 일으키지 않는다", arguments: ["login", "refresh", "getTerms"])
     func intercept_publicOperationUnauthorized_doesNotRefresh(operationID: String) async throws {
         let next = RecordingNext(statuses: [.unauthorized, .ok])
         let store = InMemoryTokenStore(tokens: oldTokens)

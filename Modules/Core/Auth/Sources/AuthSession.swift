@@ -66,6 +66,19 @@ public actor AuthSession: AccessTokenProviding, SessionManaging {
         return try await SessionToken(value: loadTokens()?.accessToken, generation: readGeneration)
     }
 
+    /// 지금 세션의 refresh token. `currentAccessToken()` 과 같은 경로(저장하지 못한 새 토큰 → 저장소)로 읽는다.
+    ///
+    /// 로그아웃·만료가 시작된 뒤에는 저장소를 읽지 않으므로 `nil` 이다.
+    /// - Throws: 저장소를 읽지 못했다. 로그를 남기고 그대로 던진다.
+    public func currentRefreshToken() async throws -> String? {
+        do {
+            return try await loadTokens()?.refreshToken
+        } catch {
+            logger.error("refresh token 읽기 실패: \(String(describing: type(of: error)), privacy: .public)")
+            throw error
+        }
+    }
+
     /// 새 access token 을 돌려준다.
     ///
     /// - Parameter rejected: 401 을 받은 요청이 `currentAccessToken()` 에서 받은 값. 저장소의 토큰이 이미
@@ -133,7 +146,7 @@ public actor AuthSession: AccessTokenProviding, SessionManaging {
         broadcast(.signedIn)
     }
 
-    /// 저장된 토큰을 지우고 `.signedOut` 을 알린다. 서버 호출은 없다.
+    /// 저장된 토큰을 지우고 `.signedOut` 을 알린다. 서버 호출은 없다(서버 로그아웃은 Data 의 `RemoteAuthRepository` 가 한다).
     ///
     /// - Throws: 삭제 실패. 메모리의 토큰은 이미 비웠고 `.signedOut` 도 알린 뒤다.
     ///   저장소에 남은 토큰은 이 프로세스에서 다시 읽지 않고, 다음 로그인 때 덮인다.

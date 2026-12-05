@@ -1,4 +1,5 @@
 # swift-openapi-generator 설정. 생성기 버전은 mise.toml 에 고정되어 있다.
+# 입력은 server-openapi.json 에 openapi-patch.jq 를 적용한 결과다(Scripts/openapi-generate.sh).
 generate:
   - types
   - client
