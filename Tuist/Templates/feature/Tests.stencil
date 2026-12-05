@@ -1,0 +1,24 @@
+//
+//  {{ name }}ViewModelTests.swift
+//  {{ name }}Tests
+//
+
+import {{ name }}
+import {{ name }}Interface
+import NavigationTesting
+import Testing
+
+/// 스캐폴드가 만든 자리표시 테스트다. 뷰모델을 바꾸면 함께 바꾼다.
+@MainActor
+@Suite("{{ name }}ViewModel")
+struct {{ name }}ViewModelTests {
+    @Test("다음 화면 요청은 상세 Route 를 push 한다")
+    func showDetail_pushesDetailRoute() {
+        let router = SpyRouter()
+        let viewModel = {{ name }}ViewModel(router: router)
+
+        viewModel.showDetail()
+
+        #expect(router.pushedRoutes == [{{ name }}Route.detail])
+    }
+}
