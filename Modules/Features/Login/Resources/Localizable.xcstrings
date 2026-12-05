@@ -1,0 +1,37 @@
+{
+  "sourceLanguage": "ko",
+  "strings": {
+    "Apple로 시작하기": {
+      "extractionState": "manual"
+    },
+    "N": {
+      "comment": "네이버 로고 대신 쓰는 글자",
+      "extractionState": "manual"
+    },
+    "개인정보처리방침": {
+      "extractionState": "manual"
+    },
+    "네이버로 시작하기": {
+      "extractionState": "manual"
+    },
+    "시작하면 %@과 %@에 동의하게 돼요": {
+      "extractionState": "manual"
+    },
+    "어디 갈지는 같이,\n정리는 한 번에.": {
+      "extractionState": "manual"
+    },
+    "이용약관": {
+      "extractionState": "manual"
+    },
+    "카카오로 시작하기": {
+      "extractionState": "manual"
+    },
+    "함께 쓰는 여행 플래너": {
+      "extractionState": "manual"
+    },
+    "후보를 모으고 반응을 보고, 일정을 확정해요.": {
+      "extractionState": "manual"
+    }
+  },
+  "version": "1.0"
+}

@@ -64,14 +64,14 @@ private struct AppLabelContent: View {
 /// 설정 화면 등에서 쓰는, 아이콘을 둥근 사각형 배경 위에 올리는 라벨.
 public struct AppTintedLabelStyle: LabelStyle {
     public init(
-        tint: KeyPath<ColorTokens, Color> = \.accent,
+        tint: KeyPath<ColorTokens, Color> = \.accentText,
         background: KeyPath<ColorTokens, Color> = \.accentSubtle
     ) {
         self.tint = tint
         self.background = background
     }
 
-    public var tint: KeyPath<ColorTokens, Color> = \.accent
+    public var tint: KeyPath<ColorTokens, Color> = \.accentText
     public var background: KeyPath<ColorTokens, Color> = \.accentSubtle
 
     public func makeBody(configuration: Configuration) -> some View {

@@ -15,6 +15,7 @@ enum CatalogPage: String, CaseIterable, Identifiable, Hashable {
     case status
     case overlay
     case interaction
+    case flow
 
     var id: String {
         rawValue
@@ -28,6 +29,7 @@ enum CatalogPage: String, CaseIterable, Identifiable, Hashable {
         case .status: "Status"
         case .overlay: "Overlay"
         case .interaction: "Interaction"
+        case .flow: "Core Flow"
         }
     }
 
@@ -39,6 +41,7 @@ enum CatalogPage: String, CaseIterable, Identifiable, Hashable {
         case .status: .info
         case .overlay: .bell
         case .interaction: .heart
+        case .flow: .home
         }
     }
 
@@ -51,6 +54,7 @@ enum CatalogPage: String, CaseIterable, Identifiable, Hashable {
         case .status: StatusCatalog()
         case .overlay: OverlayCatalog()
         case .interaction: InteractionCatalog()
+        case .flow: FlowCatalog()
         }
     }
 }

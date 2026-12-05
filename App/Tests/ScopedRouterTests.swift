@@ -3,9 +3,9 @@
 //  TravelPlannerTests
 //
 
-import HomeInterface
 import Testing
 @testable import TravelPlanner
+import TripInterface
 
 @MainActor
 @Suite("ScopedRouter")
@@ -14,16 +14,16 @@ struct ScopedRouterTests {
 
     @Test("탭 문맥에서 push 하면 그 탭의 스택에 쌓인다")
     func push_tabScope_appendsToTabPath() {
-        appRouter.router(for: .home).push(HomeRoute.detail(id: "1"))
+        appRouter.router(for: .home).push(TripRoute.detail(id: TripID("1")))
 
-        #expect(appRouter[path: .home] == [.home(.detail(id: "1"))])
+        #expect(appRouter[path: .home] == [.trip(.detail(id: TripID("1")))])
     }
 
     @Test("탭 문맥에서 push 해도 모달 스택은 그대로다")
     func push_tabScope_keepsPresentedPath() {
         let modal = presentModal()
 
-        appRouter.router(for: .home).push(HomeRoute.detail(id: "1"))
+        appRouter.router(for: .home).push(TripRoute.detail(id: TripID("1")))
 
         #expect(appRouter[presentedPath: modal.id].isEmpty)
     }
@@ -38,19 +38,19 @@ struct ScopedRouterTests {
     @Test("pop 하면 한 단계 돌아간다")
     func pop_afterPushes_removesLast() {
         let router = appRouter.router(for: .home)
-        router.push(HomeRoute.detail(id: "1"))
-        router.push(HomeRoute.detail(id: "2"))
+        router.push(TripRoute.detail(id: TripID("1")))
+        router.push(TripRoute.detail(id: TripID("2")))
 
         router.pop()
 
-        #expect(appRouter[path: .home] == [.home(.detail(id: "1"))])
+        #expect(appRouter[path: .home] == [.trip(.detail(id: TripID("1")))])
     }
 
     @Test("popToRoot 는 쌓인 경로를 모두 비운다")
     func popToRoot_afterPushes_emptiesPath() {
         let router = appRouter.router(for: .home)
-        router.push(HomeRoute.detail(id: "1"))
-        router.push(HomeRoute.detail(id: "2"))
+        router.push(TripRoute.detail(id: TripID("1")))
+        router.push(TripRoute.detail(id: TripID("2")))
 
         router.popToRoot()
 
@@ -61,16 +61,16 @@ struct ScopedRouterTests {
     func push_presentedScope_appendsToPresentedPath() {
         let modal = presentModal()
 
-        appRouter.router(forPresented: modal.id).push(HomeRoute.detail(id: "1"))
+        appRouter.router(forPresented: modal.id).push(TripRoute.detail(id: TripID("1")))
 
-        #expect(appRouter[presentedPath: modal.id] == [.home(.detail(id: "1"))])
+        #expect(appRouter[presentedPath: modal.id] == [.trip(.detail(id: TripID("1")))])
     }
 
     @Test("모달 문맥에서 push 해도 탭 스택은 그대로다")
     func push_presentedScope_keepsTabPath() {
         let modal = presentModal()
 
-        appRouter.router(forPresented: modal.id).push(HomeRoute.detail(id: "1"))
+        appRouter.router(forPresented: modal.id).push(TripRoute.detail(id: TripID("1")))
 
         #expect(appRouter[path: .home].isEmpty)
     }
@@ -80,7 +80,7 @@ struct ScopedRouterTests {
         let modal = presentModal()
         appRouter.presented = nil
 
-        appRouter.router(forPresented: modal.id).push(HomeRoute.detail(id: "1"))
+        appRouter.router(forPresented: modal.id).push(TripRoute.detail(id: TripID("1")))
 
         #expect(appRouter[path: .home].isEmpty)
     }
@@ -91,7 +91,7 @@ struct ScopedRouterTests {
         let lateRouter = appRouter.router(forPresented: first.id)
         let second = presentModal(detailID: "B")
 
-        lateRouter.push(HomeRoute.detail(id: "1"))
+        lateRouter.push(TripRoute.detail(id: TripID("1")))
 
         #expect(appRouter[presentedPath: second.id].isEmpty)
     }
@@ -113,29 +113,29 @@ struct ScopedRouterTests {
         let lateRouter = appRouter.router(forPresented: first.id)
         let second = presentModal(detailID: "B")
 
-        lateRouter.present(HomeRoute.detail(id: "1"), style: .sheet)
+        lateRouter.present(TripRoute.detail(id: TripID("1")), style: .sheet)
 
         #expect(try #require(appRouter.presented).id == second.id)
     }
 
     @Test("present 하면 Route 와 방식으로 모달을 띄운다")
     func present_route_setsPresented() throws {
-        appRouter.router(for: .home).present(HomeRoute.detail(id: "1"), style: .fullScreenCover)
+        appRouter.router(for: .home).present(TripRoute.detail(id: TripID("1")), style: .fullScreenCover)
 
         let presented = try #require(appRouter.presented)
-        #expect(presented.root == .home(.detail(id: "1")))
+        #expect(presented.root == .trip(.detail(id: TripID("1"))))
         #expect(presented.style == .fullScreenCover)
     }
 
     @Test("이미 모달이 떠 있으면 교체한다")
     func present_whilePresented_replacesModal() throws {
         let router = appRouter.router(for: .home)
-        router.present(HomeRoute.detail(id: "1"), style: .sheet)
+        router.present(TripRoute.detail(id: TripID("1")), style: .sheet)
 
-        router.present(HomeRoute.detail(id: "2"), style: .sheet)
+        router.present(TripRoute.detail(id: TripID("2")), style: .sheet)
 
         let presented = try #require(appRouter.presented)
-        #expect(presented.root == .home(.detail(id: "2")))
+        #expect(presented.root == .trip(.detail(id: TripID("2"))))
     }
 
     @Test("dismiss 하면 모달이 닫힌다")
@@ -159,7 +159,7 @@ struct ScopedRouterTests {
     func present_activeModalRouter_replacesModal() throws {
         let modal = presentModal(detailID: "A")
 
-        appRouter.router(forPresented: modal.id).present(HomeRoute.detail(id: "2"), style: .fullScreenCover)
+        appRouter.router(forPresented: modal.id).present(TripRoute.detail(id: TripID("2")), style: .fullScreenCover)
 
         #expect(try #require(appRouter.presented).style == .fullScreenCover)
     }
@@ -187,7 +187,7 @@ struct ScopedRouterTests {
     /// 모달끼리는 `PresentedRoute.id`(매번 새 UUID)로 구분된다. `detailID` 는 루트 화면의 식별자일 뿐이다.
     @discardableResult
     private func presentModal(detailID: String = "9") -> PresentedRoute {
-        let modal = PresentedRoute(root: .home(.detail(id: detailID)), style: .sheet)
+        let modal = PresentedRoute(root: .trip(.detail(id: TripID(detailID))), style: .sheet)
         appRouter.presented = modal
         return modal
     }

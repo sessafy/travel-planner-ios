@@ -1,0 +1,191 @@
+//
+//  FlowComponentSnapshotTests.swift
+//  DesignSystemTests
+//
+//  핵심 흐름(로그인·홈·여행) 시안에서 온 컴포넌트의 스냅샷.
+//  `ComponentSnapshotTests`가 길어져 스위트를 나눴다. 조건과 비교 방식은 같다.
+//
+
+@testable import DesignSystem
+import SwiftUI
+import Testing
+
+@Suite(
+    "핵심 흐름 컴포넌트 스냅샷",
+    .enabled(
+        if: Snapshot.isSupportedEnvironment,
+        "스냅샷 테스트는 시뮬레이터에서만 실행됩니다"
+    )
+)
+@MainActor
+struct FlowComponentSnapshotTests {
+    /// `ComponentSnapshotTests.conditions`와 같다. 라이트·다크·접근성 확대.
+    private nonisolated static let conditions: [(name: String, scheme: ColorScheme, size: DynamicTypeSize)] = [
+        ("light", .light, .large),
+        ("dark", .dark, .large),
+        ("a11y", .light, .accessibility2),
+    ]
+
+    @Test("큰 버튼", arguments: conditions)
+    func largeButtons(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            VStack(spacing: 10) {
+                Button("다음 단계로") {}
+                    .buttonStyle(.appPrimary(size: .large))
+                Button("+ 여행지 추가") {}
+                    .buttonStyle(.appSecondary(size: .large))
+                Button("Apple로 시작하기") {}
+                    .buttonStyle(.appSecondary(size: .large, border: \.textPrimary))
+                Button("동행자 초대") {}
+                    .buttonStyle(.appCapsule)
+            }
+            .padding()
+            .appScreenBackground(),
+            named: "LargeButtons",
+            size: CGSize(width: 360, height: 280),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
+    @Test("태그", arguments: conditions)
+    func tags(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            VStack(alignment: .leading, spacing: 8) {
+                AppTag(text: "함께 쓰는 여행 플래너", shape: .capsule)
+                AppTag(text: "확정")
+                AppTag(text: "의견 받는 중", style: .outlinedStrong)
+                AppTag(text: "4/4명", style: .filled)
+            }
+            .padding()
+            .appScreenBackground(),
+            named: "AppTag",
+            size: CGSize(width: 240, height: 180),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
+    @Test("칩", arguments: conditions)
+    func chips(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            HStack(spacing: 8) {
+                AppChip(text: "좋아요 3", isSelected: true) {}
+                AppChip(text: "별로 0", isSelected: false) {}
+            }
+            .padding()
+            .appScreenBackground(),
+            named: "AppChip",
+            size: CGSize(width: 240, height: 100),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
+    /// 선택형만 기록한다. `AppUnderlineTextField`는 UIKit 기반 `TextField`라 `ImageRenderer`가 그리지 못하고
+    /// 금지 표시로 대체한다. 텍스트 입력은 데모 앱과 시뮬레이터에서 확인한다.
+    @Test("밑줄 선택 입력", arguments: conditions)
+    func underlineFields(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            VStack(alignment: .leading, spacing: 16) {
+                AppUnderlineSelectField(label: "지역", value: "강원", showsDisclosure: true) {}
+                HStack(spacing: 16) {
+                    AppUnderlineSelectField(value: "강원", showsDisclosure: true) {}
+                    AppUnderlineSelectField(value: "12.27 (일)", leadingIcon: .calendar) {}
+                }
+            }
+            .padding()
+            .appScreenBackground(),
+            named: "AppUnderlineField",
+            size: CGSize(width: 360, height: 200),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
+    @Test("밑줄 탭", arguments: conditions)
+    func underlineTabs(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            VStack(alignment: .leading, spacing: 16) {
+                AppUnderlineTabs(
+                    tabs: [
+                        AppUnderlineTab(value: 0, title: "후보 5"),
+                        AppUnderlineTab(value: 1, title: "반응 현황"),
+                        AppUnderlineTab(value: 2, title: "일정"),
+                    ],
+                    selection: .constant(0)
+                )
+                AppUnderlineTabs(
+                    tabs: [
+                        AppUnderlineTab(value: 0, title: "첫째 날 12.27"),
+                        AppUnderlineTab(value: 1, title: "둘째 날"),
+                        AppUnderlineTab(value: 2, title: "셋째 날"),
+                    ],
+                    selection: .constant(0),
+                    style: .inline
+                )
+                .padding(.horizontal)
+            }
+            .appScreenBackground(),
+            named: "AppUnderlineTabs",
+            size: CGSize(width: 390, height: 140),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
+    @Test("탭바", arguments: conditions)
+    func tabBar(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            VStack {
+                Spacer()
+                AppTabBar(
+                    items: [
+                        AppTabBarItem(value: 0, title: "홈", icon: .home),
+                        AppTabBarItem(value: 1, title: "마이", icon: .profile),
+                    ],
+                    selection: .constant(0),
+                    centerAction: AppTabBarAction(title: "여행 만들기", icon: .add) {}
+                )
+            }
+            .appScreenBackground(),
+            named: "AppTabBar",
+            size: CGSize(width: 390, height: 120),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
+    @Test("일러스트 자리표시자", arguments: conditions)
+    func illustrationPlaceholder(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            HStack(spacing: 12) {
+                AppIllustrationPlaceholder()
+                    .frame(width: 104, height: 93)
+                // 모듈 안에서는 Xcode 가 만든 `ImageResource.kakaoSymbol` 과 겹치므로 타입을 적는다.
+                Image(AppBrandImage.kakaoSymbol)
+                    .frame(width: 18, height: 18)
+            }
+            .padding()
+            .appScreenBackground(),
+            named: "AppIllustrationPlaceholder",
+            size: CGSize(width: 200, height: 130),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+}

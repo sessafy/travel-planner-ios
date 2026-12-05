@@ -5,9 +5,9 @@
 
 import XCTest
 
-/// 앱을 실제로 띄워 탭 전환과 딥링크가 이어지는지만 확인하는 스모크 테스트.
+/// 앱을 실제로 띄워 로그인 → 탭 전환, 그리고 로그인 전에 온 딥링크가 이어지는지만 확인하는 스모크 테스트.
 ///
-/// `UITestLaunchArgument.stubItems` 로 실행하므로 홈 목록은 네트워크 없이 고정 항목 하나를 보여준다.
+/// 인증은 아직 없어 로그인 버튼을 누르면 바로 홈이 뜬다. 홈은 샘플 상태를 그리므로 네트워크가 필요 없다.
 /// 세부 분기는 유닛 테스트(`AppRouterTests`, `DeepLinkParserTests`)가 맡는다. 여기서는 조립이 E2E 로 통하는지만 본다.
 @MainActor
 final class TravelPlannerSmokeUITests: XCTestCase {
@@ -16,8 +16,8 @@ final class TravelPlannerSmokeUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        // 탭은 한국어 라벨로 찾는다. 번역이 추가돼도 시뮬레이터 언어와 상관없이 같은 라벨이 나오도록 언어를 고정한다.
-        app.launchArguments = [UITestLaunchArgument.stubItems] + Language.korean
+        // 라벨은 한국어로 찾는다. 번역이 추가돼도 시뮬레이터 언어와 상관없이 같은 라벨이 나오도록 언어를 고정한다.
+        app.launchArguments = Language.korean
         app.launch()
     }
 
@@ -25,44 +25,73 @@ final class TravelPlannerSmokeUITests: XCTestCase {
         app.terminate()
     }
 
-    func testSwitchingTabs_showsEachTabRoot() {
-        app.tabBars.buttons[TabLabel.more].tap()
-        XCTAssertTrue(morePlaceholder.waitForExistence(timeout: Timeout.element))
+    func testSignIn_thenSwitchingTabs_showsEachTabRoot() {
+        signIn()
 
-        app.tabBars.buttons[TabLabel.home].tap()
-        XCTAssertTrue(stubItem.waitForExistence(timeout: Timeout.element))
+        // 탭 막대는 시스템 것이 아니라 `app.tabBars` 로 찾을 수 없다. 버튼 라벨로 찾는다.
+        app.buttons[Label.myTab].tap()
+        XCTAssertTrue(myPlaceholder.waitForExistence(timeout: Timeout.element))
+
+        app.buttons[Label.homeTab].tap()
+        XCTAssertTrue(homeCreateButton.waitForExistence(timeout: Timeout.element))
     }
 
-    func testDeepLinkToHome_selectsHomeTab() throws {
-        app.tabBars.buttons[TabLabel.more].tap()
-        XCTAssertTrue(morePlaceholder.waitForExistence(timeout: Timeout.element))
+    /// 로그인은 메모리에만 있어 링크로 앱이 다시 뜨면 로그인 화면부터 나온다.
+    /// 링크는 `AppRouter` 가 보류했다가 로그인 뒤 탭이 보이면(`markReady()`) 연다.
+    func testDeepLinkBeforeSignIn_opensTripDetailAfterSignIn() throws {
+        try app.open(tripURL())
 
-        try app.open(homeURL())
+        let apple = app.buttons[Label.appleSignIn]
+        XCTAssertTrue(apple.waitForExistence(timeout: Timeout.element))
+        apple.tap()
 
-        XCTAssertTrue(stubItem.waitForExistence(timeout: Timeout.element))
+        let detailTab = app.descendants(matching: .any)[Label.reactionsTab]
+        XCTAssertTrue(detailTab.waitForExistence(timeout: Timeout.element))
     }
 
-    private var morePlaceholder: XCUIElement {
-        app.descendants(matching: .any)[UITestLaunchArgument.morePlaceholderIdentifier]
+    /// 홈의 "새 여행 만들기"가 여행 만들기 화면을 push 하고, push 된 화면에서는 탭 막대가 사라지는지 본다.
+    func testNewTrip_pushesCreateScreenAndHidesTabBar() {
+        signIn()
+        XCTAssertTrue(app.buttons[Label.myTab].exists)
+
+        homeCreateButton.tap()
+
+        XCTAssertTrue(app.navigationBars[Label.createTitle].waitForExistence(timeout: Timeout.element))
+        XCTAssertTrue(app.buttons[Label.myTab].waitForNonExistence(timeout: Timeout.element))
     }
 
-    private var stubItem: XCUIElement {
-        app.staticTexts[UITestLaunchArgument.stubItemTitle]
+    private func signIn() {
+        let apple = app.buttons[Label.appleSignIn]
+        XCTAssertTrue(apple.waitForExistence(timeout: Timeout.element))
+        apple.tap()
+        XCTAssertTrue(homeCreateButton.waitForExistence(timeout: Timeout.element))
+    }
+
+    private var myPlaceholder: XCUIElement {
+        app.descendants(matching: .any)[UITestLaunchArgument.myPlaceholderIdentifier]
+    }
+
+    private var homeCreateButton: XCUIElement {
+        app.buttons[Label.newTrip]
     }
 
     /// 스킴은 `AppConstants.urlScheme` 이 이 타깃 Info.plist 로 넘어온 값이다(`Target.uiTestTarget`).
-    private func homeURL() throws -> URL {
+    private func tripURL() throws -> URL {
         let scheme = try XCTUnwrap(
             Bundle(for: Self.self).object(forInfoDictionaryKey: InfoKey.appURLScheme) as? String,
             "UI 테스트 타깃 Info.plist 에 \(InfoKey.appURLScheme) 이 없습니다."
         )
-        return try XCTUnwrap(URL(string: "\(scheme)://\(DeepLinkPath.home)"))
+        return try XCTUnwrap(URL(string: "\(scheme)://\(DeepLinkPath.trip)"))
     }
 }
 
-private enum TabLabel {
-    static let home = "홈"
-    static let more = "더보기"
+private enum Label {
+    static let appleSignIn = "Apple로 시작하기"
+    static let homeTab = "홈"
+    static let myTab = "마이"
+    static let newTrip = "새 여행 만들기"
+    static let reactionsTab = "반응 현황"
+    static let createTitle = "여행 만들기"
 }
 
 private enum Language {
@@ -74,7 +103,7 @@ private enum InfoKey {
 }
 
 private enum DeepLinkPath {
-    static let home = "home"
+    static let trip = "home/trips/gangneung-sea"
 }
 
 private enum Timeout {

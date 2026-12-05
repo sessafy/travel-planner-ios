@@ -14,8 +14,8 @@ extension AppContainer {
     @ViewBuilder
     func makeView(for route: AppRoute, router _: any Routing) -> some View {
         switch route {
-        case let .home(route):
-            // Home 상세는 다른 화면으로 이동하지 않으므로 라우터가 필요 없다.
+        case let .trip(route):
+            // 여행 화면은 아직 다른 화면으로 이동하지 않으므로 라우터가 필요 없다.
             makeView(for: route)
         }
     }

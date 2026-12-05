@@ -10,8 +10,8 @@
 enum UITestLaunchArgument {
     /// 이 인자로 실행하면 항목 저장소가 네트워크 대신 `UITestItemRepository` 를 쓴다.
     static let stubItems = "-UITestStubItems"
-    /// `UITestItemRepository` 가 돌려주는 항목의 제목. UI 테스트가 이 텍스트로 홈 목록을 확인한다.
+    /// `UITestItemRepository` 가 돌려주는 항목의 제목. 홈이 항목 목록을 더는 그리지 않아 저장소 유닛 테스트만 쓴다.
     static let stubItemTitle = "UI 테스트 항목"
-    /// 자리표시자 탭(`AppTab.more`) 루트 화면의 접근성 식별자.
-    static let morePlaceholderIdentifier = "more.placeholder"
+    /// 자리표시자 탭(`AppTab.my`) 루트 화면의 접근성 식별자.
+    static let myPlaceholderIdentifier = "my.placeholder"
 }

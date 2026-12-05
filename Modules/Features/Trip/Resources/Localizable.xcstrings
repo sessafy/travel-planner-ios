@@ -1,0 +1,187 @@
+{
+  "sourceLanguage": "ko",
+  "strings": {
+    "%@ %@": {
+      "extractionState": "manual"
+    },
+    "%@ · %@": {
+      "extractionState": "manual",
+      "comment": "빈 날 안내와 확정 규칙을 잇는 형식"
+    },
+    "%@ · %@ 제안": {
+      "extractionState": "manual"
+    },
+    "%@ · 오늘 이전 날짜는 고를 수 없어요": {
+      "extractionState": "manual"
+    },
+    "%@ 일정이 비어 있어요": {
+      "extractionState": "manual"
+    },
+    "+ 여행지 추가": {
+      "extractionState": "manual"
+    },
+    "1/2": {
+      "extractionState": "manual"
+    },
+    "12.27": {
+      "extractionState": "manual"
+    },
+    "12.27 (일)": {
+      "extractionState": "manual"
+    },
+    "12.28": {
+      "extractionState": "manual"
+    },
+    "12.29": {
+      "extractionState": "manual"
+    },
+    "12.29 (화)": {
+      "extractionState": "manual"
+    },
+    "2026.12.27 (일) - 12.29 (화) · 3/4명": {
+      "extractionState": "manual"
+    },
+    "2박 3일": {
+      "extractionState": "manual"
+    },
+    "DAY %lld": {
+      "extractionState": "manual"
+    },
+    "강릉": {
+      "extractionState": "manual"
+    },
+    "강릉 바다 보러 가자": {
+      "extractionState": "manual"
+    },
+    "강릉 중앙시장": {
+      "extractionState": "manual"
+    },
+    "강원": {
+      "extractionState": "manual"
+    },
+    "강원 강릉 · 2박 3일": {
+      "extractionState": "manual"
+    },
+    "강원 강릉시 강문동": {
+      "extractionState": "manual"
+    },
+    "강원 강릉시 금성로": {
+      "extractionState": "manual"
+    },
+    "강원 강릉시 율곡로": {
+      "extractionState": "manual"
+    },
+    "강원 강릉시 주문진읍": {
+      "extractionState": "manual"
+    },
+    "강원 강릉시 창해로": {
+      "extractionState": "manual"
+    },
+    "경포해변": {
+      "extractionState": "manual"
+    },
+    "나를 포함해 최대 4명까지 함께할 수 있어요": {
+      "extractionState": "manual"
+    },
+    "날짜": {
+      "extractionState": "manual"
+    },
+    "노을구름": {
+      "extractionState": "manual"
+    },
+    "다음 단계로": {
+      "extractionState": "manual"
+    },
+    "더보기": {
+      "extractionState": "manual"
+    },
+    "동행자 초대": {
+      "extractionState": "manual"
+    },
+    "둘째 날": {
+      "extractionState": "manual"
+    },
+    "바다구름": {
+      "extractionState": "manual"
+    },
+    "반응 현황": {
+      "extractionState": "manual"
+    },
+    "반응 현황은 준비 중이에요": {
+      "extractionState": "manual"
+    },
+    "별로 %lld": {
+      "extractionState": "manual"
+    },
+    "셋째 날": {
+      "extractionState": "manual"
+    },
+    "안목해변 카페거리": {
+      "extractionState": "manual"
+    },
+    "여행 만들기": {
+      "extractionState": "manual"
+    },
+    "여행 이름": {
+      "extractionState": "manual"
+    },
+    "여행 정보를\n입력해주세요": {
+      "extractionState": "manual"
+    },
+    "여행가는구름": {
+      "extractionState": "manual"
+    },
+    "여행지 %lld": {
+      "extractionState": "manual"
+    },
+    "여행지 추가하기": {
+      "extractionState": "manual"
+    },
+    "오죽헌": {
+      "extractionState": "manual"
+    },
+    "의견 받는 중": {
+      "extractionState": "manual"
+    },
+    "일정": {
+      "extractionState": "manual"
+    },
+    "일정 확정하기": {
+      "extractionState": "manual"
+    },
+    "일출 보고 커피 한 잔": {
+      "extractionState": "manual"
+    },
+    "점심은 여기서 회": {
+      "extractionState": "manual"
+    },
+    "좋아요 %lld": {
+      "extractionState": "manual"
+    },
+    "주문진 수산시장": {
+      "extractionState": "manual"
+    },
+    "지역": {
+      "extractionState": "manual"
+    },
+    "첫째 날": {
+      "extractionState": "manual"
+    },
+    "추가한 순": {
+      "extractionState": "manual"
+    },
+    "함께 갈 여행을 만들어요": {
+      "extractionState": "manual"
+    },
+    "확정": {
+      "extractionState": "manual"
+    },
+    "확정하면 순서를 바꿀 수 없어요": {
+      "extractionState": "manual"
+    },
+    "후보 %lld": {
+      "extractionState": "manual"
+    }
+  },
+  "version": "1.0"
+}

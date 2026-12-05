@@ -29,8 +29,8 @@ public enum AppButtonSize {
         static let compactReduction: CGFloat = 8
         /// 그래도 이 아래로는 내리지 않는다.
         static let compactFloor: CGFloat = 36
-        /// 화면 하단 주요 CTA.
-        static let largeHeight: CGFloat = 54
+        /// 화면 하단 주요 CTA. 시안의 큰 버튼 높이다.
+        static let largeHeight: CGFloat = 52
     }
 
     public var fontKeyPath: KeyPath<TypographyTokens, FontToken> {
@@ -109,21 +109,27 @@ private struct PrimaryButtonContent: View {
 
 // MARK: - Secondary
 
-/// 테두리만 있는 보조 액션 버튼.
+/// 흰 배경에 테두리만 있는 보조 액션 버튼.
+///
+/// 기본 테두리는 시안의 컨트롤 테두리(`borderStrong`)다. "Apple로 시작하기"처럼
+/// 진한 테두리가 필요하면 `border: \.textPrimary`를 넘긴다.
 public struct SecondaryButtonStyle: ButtonStyle {
     public init(
         size: AppButtonSize = .medium,
-        isFullWidth: Bool = true
+        isFullWidth: Bool = true,
+        border: KeyPath<ColorTokens, Color> = \.borderStrong
     ) {
         self.size = size
         self.isFullWidth = isFullWidth
+        self.border = border
     }
 
     public var size: AppButtonSize = .medium
     public var isFullWidth: Bool = true
+    public var border: KeyPath<ColorTokens, Color> = \.borderStrong
 
     public func makeBody(configuration: Configuration) -> some View {
-        SecondaryButtonContent(configuration: configuration, size: size, isFullWidth: isFullWidth)
+        SecondaryButtonContent(configuration: configuration, size: size, isFullWidth: isFullWidth, border: border)
     }
 }
 
@@ -131,6 +137,7 @@ private struct SecondaryButtonContent: View {
     let configuration: ButtonStyleConfiguration
     let size: AppButtonSize
     let isFullWidth: Bool
+    let border: KeyPath<ColorTokens, Color>
 
     @Environment(\.theme) private var theme
     @Environment(\.isEnabled) private var isEnabled
@@ -163,7 +170,7 @@ private struct SecondaryButtonContent: View {
     }
 
     private var borderColor: Color {
-        isEnabled ? theme.colors.border : theme.colors.separator
+        isEnabled ? theme.colors[keyPath: border] : theme.colors.separator
     }
 }
 
@@ -210,9 +217,52 @@ private struct TextButtonContent: View {
     private var foregroundColor: Color {
         guard isEnabled else { return theme.colors.textDisabled }
         switch role {
-        case .normal: return theme.colors.accent
+        case .normal: return theme.colors.accentText
         case .destructive: return theme.colors.danger
         }
+    }
+}
+
+// MARK: - Capsule
+
+/// 내비 바 옆 "동행자 초대"처럼 작은 캡슐 외곽선 버튼.
+public struct CapsuleButtonStyle: ButtonStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        CapsuleButtonContent(configuration: configuration)
+    }
+}
+
+private struct CapsuleButtonContent: View {
+    let configuration: ButtonStyleConfiguration
+
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        let shape = Capsule(style: .continuous)
+
+        configuration.label
+            .appText(\.captionStrong)
+            .foregroundStyle(isEnabled ? theme.colors.textPrimary : theme.colors.textDisabled)
+            .padding(.horizontal, Layout.horizontalPadding)
+            .frame(minHeight: Layout.height)
+            .background(
+                configuration.isPressed ? theme.colors.surfacePressed : theme.colors.surface,
+                in: shape
+            )
+            .overlay {
+                shape.strokeBorder(theme.colors.borderStrong, lineWidth: theme.metrics.border.regular)
+            }
+            .contentShape(shape)
+            .animation(.app(theme.metrics.duration.fast), value: configuration.isPressed)
+    }
+
+    private enum Layout {
+        /// 시안의 캡슐 높이. 칩(`AppChip`)과 같다.
+        static let height: CGFloat = 34
+        static let horizontalPadding: CGFloat = 13
     }
 }
 
@@ -233,8 +283,18 @@ public extension ButtonStyle where Self == SecondaryButtonStyle {
         SecondaryButtonStyle()
     }
 
-    static func appSecondary(size: AppButtonSize, isFullWidth: Bool = true) -> SecondaryButtonStyle {
-        SecondaryButtonStyle(size: size, isFullWidth: isFullWidth)
+    static func appSecondary(
+        size: AppButtonSize,
+        isFullWidth: Bool = true,
+        border: KeyPath<ColorTokens, Color> = \.borderStrong
+    ) -> SecondaryButtonStyle {
+        SecondaryButtonStyle(size: size, isFullWidth: isFullWidth, border: border)
+    }
+}
+
+public extension ButtonStyle where Self == CapsuleButtonStyle {
+    static var appCapsule: CapsuleButtonStyle {
+        CapsuleButtonStyle()
     }
 }
 

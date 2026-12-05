@@ -1,0 +1,74 @@
+//
+//  TripScheduleRow.swift
+//  Trip
+//
+
+import DesignSystem
+import SwiftUI
+
+/// 일정 탭의 장소 한 줄. 번호 원과 점선 연결선, 장소명·주소, 손잡이 아이콘.
+///
+/// 순서 바꾸기 동작은 아직 없다. 손잡이는 모양만 그린다.
+struct TripScheduleRow: View {
+    let number: Int
+    let place: TripSchedulePlace
+    let showsConnector: Bool
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Layout.columnSpacing) {
+            VStack(spacing: Layout.connectorSpacing) {
+                Text(number, format: .number)
+                    .appText(\.microStrong, color: \.onAccent)
+                    .frame(width: Layout.circleDiameter, height: Layout.circleDiameter)
+                    .background(theme.colors.accentBadge, in: Circle())
+                if showsConnector {
+                    Line()
+                        .stroke(
+                            theme.colors.accentLine,
+                            style: StrokeStyle(lineWidth: Layout.connectorWidth, dash: Layout.dash)
+                        )
+                        .frame(width: Layout.connectorWidth, height: Layout.connectorHeight)
+                }
+            }
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: Layout.addressSpacing) {
+                Text(place.name)
+                    .appText(\.label, color: \.textPrimary)
+                Text(place.address)
+                    .appText(\.caption, color: \.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Image(.dragHandle)
+                .appIcon(\.sm)
+                .foregroundStyle(theme.colors.textTertiary)
+                .padding(.top, Layout.handleTopPadding)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private struct Line: Shape {
+        func path(in rect: CGRect) -> Path {
+            var path = Path()
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+            return path
+        }
+    }
+
+    private enum Layout {
+        static let columnSpacing: CGFloat = 12
+        static let circleDiameter: CGFloat = 24
+        static let connectorSpacing: CGFloat = 4
+        static let connectorHeight: CGFloat = 29
+        static let connectorWidth: CGFloat = 1
+        static let dashLength: CGFloat = 3
+        static let dash = [dashLength, dashLength]
+        static let addressSpacing: CGFloat = 2
+        static let handleTopPadding: CGFloat = 4
+    }
+}

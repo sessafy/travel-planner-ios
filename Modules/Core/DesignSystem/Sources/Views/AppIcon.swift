@@ -22,6 +22,8 @@ public enum AppIcon: String, CaseIterable {
     case collapse = "chevron.up"
     case more = "ellipsis"
     case home = "house"
+    /// 프로필·마이 탭. 원 안의 사람(`person`)과 달리 외곽선 사람만 그린다.
+    case profile = "person"
 
     // Action
     case add = "plus"
@@ -32,6 +34,10 @@ public enum AppIcon: String, CaseIterable {
     case filter = "line.3.horizontal.decrease"
     case refresh = "arrow.clockwise"
     case copy = "doc.on.doc"
+    /// 초대코드 같은 링크 입력.
+    case link
+    /// 목록 항목 재정렬 손잡이. 시안의 두 줄 손잡이와 모양이 같은 `equal`을 쓴다.
+    case dragHandle = "equal"
     /// 입력 내용 지우기.
     case clear = "xmark.circle.fill"
     /// 체크박스 안의 표시.

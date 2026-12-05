@@ -4,12 +4,12 @@
 //
 
 import Foundation
-import HomeInterface
+import TripInterface
 
 /// URL 을 `DeepLink` 로 바꾼다.
 ///
-/// 커스텀 스킴(`travelplanner://home/items/42`)과 웹 URL(`https://example.com/home/items/42`)이
-/// 같은 세그먼트 배열(`["home", "items", "42"]`)이 되므로 스킴과 무관하게 동작한다.
+/// 커스텀 스킴(`travelplanner://home/trips/42`)과 웹 URL(`https://example.com/home/trips/42`)이
+/// 같은 세그먼트 배열(`["home", "trips", "42"]`)이 되므로 스킴과 무관하게 동작한다.
 /// 첫 세그먼트로 탭을 고르고, 나머지는 그 피처 Interface 의 `init?(pathComponents:)` 에 맡긴다.
 ///
 /// URL 은 외부 입력이다. 해석할 수 없으면 `nil` 을 돌려주고 호출부는 무시한다.
@@ -25,8 +25,9 @@ struct DeepLinkParser {
             if rest.isEmpty {
                 return DeepLink(tab: .home, path: [])
             }
-            guard let route = HomeRoute(pathComponents: rest) else { return nil }
-            return DeepLink(tab: .home, path: [.home(route)])
+            // 홈 탭 스택에 쌓이는 화면은 여행 화면뿐이다(`home/trips/<id>`).
+            guard let route = TripRoute(pathComponents: rest) else { return nil }
+            return DeepLink(tab: .home, path: [.trip(route)])
         default:
             return nil
         }

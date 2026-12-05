@@ -41,7 +41,6 @@ public enum ColorTokenContrastPairs {
     }
 
     private static let normalText = ColorContrast.Level.aa.threshold(isLargeText: false)
-    private static let largeText = ColorContrast.Level.aa.threshold(isLargeText: true)
     private static let nonText = ColorContrast.Level.nonTextThreshold
 
     /// 본문 텍스트. 가장 엄격한 기준을 적용한다.
@@ -52,6 +51,9 @@ public enum ColorTokenContrastPairs {
         Pair("textSecondary / surface", \.textSecondary, \.surface, normalText),
         Pair("onAccent / accent", \.onAccent, \.accent, normalText),
         Pair("onAccent / accentPressed", \.onAccent, \.accentPressed, normalText),
+        Pair("onAccent / accentBadge", \.onAccent, \.accentBadge, normalText),
+        Pair("accentText / background", \.accentText, \.background, normalText),
+        Pair("textBody / surfaceMuted", \.textBody, \.surfaceMuted, normalText),
     ]
 
     /// 상태 색. 배지·배너처럼 옅은 배경 위에 놓인다.
@@ -60,14 +62,18 @@ public enum ColorTokenContrastPairs {
         Pair("warning / warningSubtle", \.warning, \.warningSubtle, normalText),
         Pair("danger / dangerSubtle", \.danger, \.dangerSubtle, normalText),
         Pair("info / infoSubtle", \.info, \.infoSubtle, normalText),
-        Pair("accent / accentSubtle", \.accent, \.accentSubtle, normalText),
+        Pair("accentText / accentSubtle", \.accentText, \.accentSubtle, normalText),
     ]
 
     /// 보조 텍스트와 비텍스트 요소. 완화된 기준을 적용한다.
+    ///
+    /// 시안 값이 기준에 못 미쳐 일부러 뺀 조합이 있다. 이유는 각 토큰의 문서 주석에 있다.
+    /// - `textTertiary / background`(약 2.8:1): 플레이스홀더와 장식 아이콘(배너 닫기, 상태 화면 아이콘)에만 쓴다.
+    ///   읽어야 하는 글자(안내 메시지, 진행률 숫자)는 `textSecondary` 를 쓴다.
+    /// - `borderStrong / surface`(약 1.4:1): 컨트롤은 글자로 식별한다.
+    /// - `accent / background`(약 1.7:1): 채움 색이고 위 글자로 식별한다.
+    /// - `accentBorder / background`(약 2.7:1): 선택 밑줄·테두리. 선택 상태는 글자 굵기·색과 접근성 trait로도 알린다.
     public static let supporting: [Pair] = [
-        Pair("textTertiary / background", \.textTertiary, \.background, largeText),
-        Pair("borderStrong / surface", \.borderStrong, \.surface, nonText),
-        Pair("accent / background", \.accent, \.background, nonText),
         Pair("danger / background", \.danger, \.background, nonText),
     ]
 

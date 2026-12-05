@@ -1,0 +1,129 @@
+//
+//  FlowCatalog.swift
+//  DesignSystemDemo
+//
+//  핵심 흐름 시안(로그인·홈·여행)에서 온 컴포넌트.
+//  밑줄 텍스트 입력은 스냅샷으로 그릴 수 없어 여기서 포커스 밑줄을 눈으로 확인한다.
+//
+
+import DesignSystem
+import SwiftUI
+
+struct FlowCatalog: View {
+    private enum Layout {
+        static let placeholderWidth: CGFloat = 104
+        static let placeholderHeight: CGFloat = 93
+        static let kakaoSymbolSize: CGFloat = 18
+    }
+
+    private enum DetailTab: Hashable {
+        case candidates, reactions, schedule
+    }
+
+    private enum Day: Hashable {
+        case first, second, third
+    }
+
+    private enum RootTab: Hashable {
+        case home, my
+    }
+
+    @Environment(\.theme) private var theme
+
+    @State private var tripName = "강릉 바다 보러 가자"
+    @State private var inviteCode = ""
+    @State private var isLiked = true
+    @State private var isDisliked = false
+    @State private var detailTab = DetailTab.candidates
+    @State private var day = Day.first
+    @State private var rootTab = RootTab.home
+
+    var body: some View {
+        CatalogScroll {
+            CatalogSection(title: "Buttons") {
+                VStack(spacing: theme.metrics.spacing.md) {
+                    Button("다음 단계로") {}
+                        .buttonStyle(.appPrimary(size: .large))
+                    Button("+ 여행지 추가") {}
+                        .buttonStyle(.appSecondary(size: .large))
+                    Button("Apple로 시작하기") {}
+                        .buttonStyle(.appSecondary(size: .large, border: \.textPrimary))
+                    Button("동행자 초대") {}
+                        .buttonStyle(.appCapsule)
+                }
+            }
+
+            CatalogSection(title: "Tag") {
+                VStack(alignment: .leading, spacing: theme.metrics.spacing.sm) {
+                    AppTag(text: "함께 쓰는 여행 플래너", shape: .capsule)
+                    HStack(spacing: theme.metrics.spacing.sm) {
+                        AppTag(text: "확정")
+                        AppTag(text: "의견 받는 중", style: .outlinedStrong)
+                        AppTag(text: "4/4명", style: .filled)
+                    }
+                }
+            }
+
+            CatalogSection(title: "Chip") {
+                HStack(spacing: theme.metrics.spacing.sm) {
+                    AppChip(text: "좋아요 3", isSelected: isLiked) { isLiked.toggle() }
+                    AppChip(text: "별로 0", isSelected: isDisliked) { isDisliked.toggle() }
+                }
+            }
+
+            CatalogSection(title: "Underline Field") {
+                VStack(alignment: .leading, spacing: theme.metrics.spacing.lg) {
+                    AppUnderlineTextField(label: "여행 이름", text: $tripName)
+                    AppUnderlineTextField(text: $inviteCode, placeholder: "초대코드를 입력하고 참여하기")
+                    HStack(spacing: theme.metrics.spacing.lg) {
+                        AppUnderlineSelectField(value: "강원", showsDisclosure: true) {}
+                        AppUnderlineSelectField(value: "12.27 (일)", leadingIcon: .calendar) {}
+                    }
+                }
+            }
+
+            CatalogSection(title: "Underline Tabs") {
+                VStack(alignment: .leading, spacing: theme.metrics.spacing.lg) {
+                    AppUnderlineTabs(
+                        tabs: [
+                            AppUnderlineTab(value: .candidates, title: "후보 5"),
+                            AppUnderlineTab(value: .reactions, title: "반응 현황"),
+                            AppUnderlineTab(value: .schedule, title: "일정"),
+                        ],
+                        selection: $detailTab
+                    )
+                    AppUnderlineTabs(
+                        tabs: [
+                            AppUnderlineTab(value: .first, title: "첫째 날 12.27"),
+                            AppUnderlineTab(value: .second, title: "둘째 날"),
+                            AppUnderlineTab(value: .third, title: "셋째 날"),
+                        ],
+                        selection: $day,
+                        style: .inline
+                    )
+                }
+            }
+
+            CatalogSection(title: "Tab Bar") {
+                AppTabBar(
+                    items: [
+                        AppTabBarItem(value: .home, title: "홈", icon: .home),
+                        AppTabBarItem(value: .my, title: "마이", icon: .profile),
+                    ],
+                    selection: $rootTab,
+                    centerAction: AppTabBarAction(title: "여행 만들기", icon: .add) {}
+                )
+            }
+
+            CatalogSection(title: "Illustration") {
+                HStack(spacing: theme.metrics.spacing.md) {
+                    AppIllustrationPlaceholder()
+                        .frame(width: Layout.placeholderWidth, height: Layout.placeholderHeight)
+                    Image(.kakaoSymbol)
+                        .frame(width: Layout.kakaoSymbolSize, height: Layout.kakaoSymbolSize)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+}
