@@ -58,6 +58,11 @@ buildServer.json
 # 이 파일의 값은 어차피 앱 번들에 평문으로 실린다.
 Configurations/ClientKeys.xcconfig
 
+### Firebase 설정 ###
+# 저장소에 두지 않는다. 로컬은 각자 Firebase 콘솔에서 받아 두고, 배포는 시크릿 GOOGLE_SERVICE_INFO_PLIST 로 쓴다.
+# Configurations/Firebase/README.md 참고.
+GoogleService-Info*.plist
+
 ### 개인 서명 설정 ###
 # 팀 공용 Team ID 는 Configurations/Signing.xcconfig 에 커밋한다. 이 파일은 개인 덮어쓰기용이다.
 Configurations/Signing.local.xcconfig

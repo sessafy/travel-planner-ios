@@ -1,6 +1,10 @@
 # Firebase 설정 파일
 
-구성마다 Firebase 콘솔에서 받은 `GoogleService-Info.plist` 를 둔다. 비밀 값이 아니라 커밋한다.
+구성마다 Firebase 콘솔에서 받은 `GoogleService-Info.plist` 를 둔다. 이 저장소는 커밋하지 않는다(`.gitignore`).
+
+- 로컬: Firebase 콘솔(프로젝트 설정 > 내 앱)에서 받아 아래 경로에 둔다. 없어도 빌드·테스트는 되고 Firebase 만 꺼진다.
+- 배포: 저장소 시크릿 `GOOGLE_SERVICE_INFO_PLIST` 에 파일 원문을 넣으면 `deploy.yml` 이 아래 Release 경로에 쓰고 끝나면 지운다.
+  나눈 뒤 Staging 파일도 시크릿으로 넣으려면 `Scripts/release.sh write-secrets` 에 같은 방식으로 더한다.
 
 ```
 Configurations/Firebase/

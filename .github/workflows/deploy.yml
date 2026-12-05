@@ -116,14 +116,17 @@ jobs:
       - name: 셋업
         uses: ./.github/actions/setup
 
-      # ClientKeys.xcconfig 는 이 실행이 새로 쓴 경우에만 마지막에 지운다(자체 호스팅 러너에 남지 않게).
+      # ClientKeys.xcconfig·GoogleService-Info.plist 는 이 실행이 새로 쓴 경우에만 마지막에 지운다(자체 호스팅 러너에 남지 않게).
       - name: 시크릿 파일 쓰기
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           CLIENT_KEYS_XCCONFIG: ${{ secrets.CLIENT_KEYS_XCCONFIG }}
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
         run: |
           client_keys=Configurations/ClientKeys.xcconfig
           [[ -f "$client_keys" ]] || echo "CLIENT_KEYS_WRITTEN=$client_keys" >> "$GITHUB_ENV"
+          firebase_plist=Configurations/Firebase/Release/GoogleService-Info.plist
+          [[ -f "$firebase_plist" ]] || echo "FIREBASE_PLIST_WRITTEN=$firebase_plist" >> "$GITHUB_ENV"
           key_path="$(Scripts/release.sh write-secrets)"
           echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"
 
@@ -177,4 +180,4 @@ jobs:
 
       - name: 시크릿 파일 삭제
         if: always()
-        run: rm -f "${ASC_KEY_PATH:-}" "${CLIENT_KEYS_WRITTEN:-}"
+        run: rm -f "${ASC_KEY_PATH:-}" "${CLIENT_KEYS_WRITTEN:-}" "${FIREBASE_PLIST_WRITTEN:-}"

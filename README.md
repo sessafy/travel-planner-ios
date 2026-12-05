@@ -150,7 +150,8 @@ Home 피처를 통째로 지우는 것보다 첫 피처로 교체하는 편이 �
 **Firebase 를 켜기 전**
 
 - [ ] Firebase 콘솔에서 Release 번들 ID 로 앱을 등록하고, 받은 `GoogleService-Info.plist` 를
-      `Configurations/Firebase/Release/` 에 넣어 커밋한다. Staging 도 이 파일을 쓴다(`Configurations/Firebase/README.md`).
+      `Configurations/Firebase/Release/` 에 둔다. 커밋하지 않는다(`.gitignore`). Staging 도 이 파일을 쓴다.
+      배포용으로 저장소 시크릿 `GOOGLE_SERVICE_INFO_PLIST` 에 파일 원문을 넣는다(`Configurations/Firebase/README.md`).
       없으면 Crashlytics·Analytics·Remote Config 는 초기화를 건너뛰고 로그로만 동작한다(`FirebaseBootstrap`). Debug 는 쓰지 않는다.
 
 **푸시 알림을 실제로 보내기 전**
@@ -177,7 +178,7 @@ Home 피처를 통째로 지우는 것보다 첫 피처로 교체하는 편이 �
 - [ ] `Configurations/Signing.xcconfig` 의 `DEVELOPMENT_TEAM` 에 Team ID 를 적어 커밋한다(`develop` 경유). 비어 있으면 `preflight` 가 실패한다.
 - [ ] App Store Connect 에 Release 번들 ID 로 앱을 만든다(Staging 도 이 앱을 쓴다). App ID 의 Push Notifications 기능을 확인한다.
 - [ ] App Store Connect > 사용자 및 액세스 > 통합 에서 API 키를 발급한다. 역할은 Admin 을 권장한다(cloud signing 에 필요한 최소 역할은 확인하지 않았다).
-- [ ] 저장소 시크릿을 등록한다: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`(내려받은 .p8 파일 원문), `CLIENT_KEYS_XCCONFIG`(선택. `ClientKeys.xcconfig` 내용. 없으면 경고 후 키 없이 빌드).
+- [ ] 저장소 시크릿을 등록한다: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`(내려받은 .p8 파일 원문), `CLIENT_KEYS_XCCONFIG`(선택. `ClientKeys.xcconfig` 내용. 없으면 경고 후 키 없이 빌드), `GOOGLE_SERVICE_INFO_PLIST`(선택. 없으면 경고 후 Firebase 없이 빌드).
       세 ASC 시크릿 중 일부만 있으면 `preflight` 가 실패한다.
 - [ ] 저장소 변수 `BUILD_NUMBER_OFFSET` 을 등록한다(선택. 이미 출시한 앱이면 App Store Connect 의 최신 빌드 번호 이상).
 - [ ] `App/Project.swift` 의 `ITSAppUsesNonExemptEncryption`(기본 `false`)이 앱에 맞는지 확인한다. 자체 암호화를 쓰면 `true` 로 바꾸고 수출 규정 문서를 낸다.
