@@ -13,6 +13,8 @@ struct TripScheduleRow: View {
     let number: Int
     let place: TripSchedulePlace
     let showsConnector: Bool
+    /// 확정된 일정에서는 순서를 바꿀 수 없어 손잡이를 숨긴다.
+    var showsHandle = true
 
     @Environment(\.theme) private var theme
 
@@ -42,11 +44,13 @@ struct TripScheduleRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Image(.dragHandle)
-                .appIcon(\.sm)
-                .foregroundStyle(theme.colors.textTertiary)
-                .padding(.top, Layout.handleTopPadding)
-                .accessibilityHidden(true)
+            if showsHandle {
+                Image(.dragHandle)
+                    .appIcon(\.sm)
+                    .foregroundStyle(theme.colors.textTertiary)
+                    .padding(.top, Layout.handleTopPadding)
+                    .accessibilityHidden(true)
+            }
         }
         .accessibilityElement(children: .combine)
     }

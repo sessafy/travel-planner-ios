@@ -8,10 +8,75 @@ import TripInterface
 
 /// 시안(노드 86:1338, 86:1388)과 같은 값. 데모·프리뷰와 서버 연동 전 화면 확인에 쓴다.
 public extension TripDetailViewState {
+    /// 서버 연동 전 상세가 보여 줄 샘플.
+    ///
+    /// 홈의 "확정된 여행" 행(`confirmedSampleID`)은 확정 상태를, 그 밖의 식별자는 의견 받는 중 상태를 돌려준다.
+    /// 확정 상태를 서버 없이 앱에서 열어 보기 위한 분기다(계획 D10).
+    /// 데모의 1인 샘플(`soloSampleID`)은 동행자가 혼자인 상태를 돌려준다.
+    static func sample(for id: TripID) -> TripDetailViewState {
+        switch id {
+        case confirmedSampleID: .confirmedSample
+        case soloSampleID: .soloSample
+        default: .sample
+        }
+    }
+
+    /// 홈 샘플의 확정된 여행 식별자(`HomeViewState+Sample`)와 같은 값이다.
+    /// Home 은 Trip 구현을 import 하지 못하므로 값만 맞춘다.
+    static let confirmedSampleID = TripID(SampleValue.confirmedTripID)
+
+    /// 확정된 일정(시안 86:1987). 제목·후보는 `sample` 과 같고 상태와 일정만 다르다.
+    static let confirmedSample = TripDetailViewState(
+        id: confirmedSampleID,
+        title: sample.title,
+        regionSummary: sample.regionSummary,
+        region: sample.region,
+        dateRange: sample.dateRange,
+        status: .confirmed,
+        periodSummary: sample.periodSummary,
+        candidates: sample.candidates,
+        scheduleDays: sample.scheduleDays.map { day in
+            guard day.id == SampleValue.secondDayID else { return day }
+            return TripScheduleDay(
+                id: day.id,
+                title: day.title,
+                dateText: day.dateText,
+                places: day.places + [
+                    TripSchedulePlace(
+                        id: "jumunjin",
+                        name: String(localized: "주문진 수산시장", bundle: .module),
+                        address: String(localized: "강원 강릉시 주문진읍", bundle: .module)
+                    ),
+                ]
+            )
+        },
+        members: sample.members,
+        capacity: sample.capacity
+    )
+
+    static let soloSampleID = TripID(SampleValue.soloTripID)
+
+    /// 동행자가 나 혼자인 여행. 확정할 수 없다는 시트를 데모에서 보기 위한 값이다.
+    static let soloSample = TripDetailViewState(
+        id: soloSampleID,
+        title: sample.title,
+        regionSummary: sample.regionSummary,
+        region: sample.region,
+        dateRange: sample.dateRange,
+        status: sample.status,
+        periodSummary: String(localized: "2026.12.27 (일) - 12.29 (화) · 1/4명", bundle: .module),
+        candidates: sample.candidates,
+        scheduleDays: sample.scheduleDays,
+        members: Array(sample.members.prefix(1)),
+        capacity: sample.capacity
+    )
+
     static let sample = TripDetailViewState(
         id: TripID(SampleValue.tripID),
         title: String(localized: "강릉 바다 보러 가자", bundle: .module),
         regionSummary: String(localized: "강원 강릉 · 2박 3일", bundle: .module),
+        region: String(localized: "강원 강릉", bundle: .module),
+        dateRange: String(localized: "12.27 - 12.29", bundle: .module),
         status: .collectingOpinions,
         periodSummary: String(localized: "2026.12.27 (일) - 12.29 (화) · 3/4명", bundle: .module),
         candidates: [
@@ -20,7 +85,7 @@ public extension TripDetailViewState {
                 name: SamplePlace.anmok,
                 dayNumber: 1,
                 address: SampleAddress.changhae,
-                proposer: String(localized: "여행가는구름", bundle: .module),
+                proposer: SampleMember.cloud,
                 memo: String(localized: "일출 보고 커피 한 잔", bundle: .module),
                 likeCount: SampleValue.anmokLikes,
                 dislikeCount: 0,
@@ -31,7 +96,7 @@ public extension TripDetailViewState {
                 name: SamplePlace.gyeongpo,
                 dayNumber: 1,
                 address: SampleAddress.gangmun,
-                proposer: String(localized: "노을구름", bundle: .module),
+                proposer: SampleMember.sunset,
                 memo: nil,
                 likeCount: 1,
                 dislikeCount: 1,
@@ -42,7 +107,7 @@ public extension TripDetailViewState {
                 name: SamplePlace.jungang,
                 dayNumber: 1,
                 address: SampleAddress.geumseong,
-                proposer: String(localized: "바다구름", bundle: .module),
+                proposer: SampleMember.sea,
                 memo: nil,
                 likeCount: 0,
                 dislikeCount: SampleValue.jungangDislikes,
@@ -53,7 +118,7 @@ public extension TripDetailViewState {
                 name: String(localized: "오죽헌", bundle: .module),
                 dayNumber: SampleValue.secondDay,
                 address: String(localized: "강원 강릉시 율곡로", bundle: .module),
-                proposer: String(localized: "노을구름", bundle: .module),
+                proposer: SampleMember.sunset,
                 memo: nil,
                 likeCount: SampleValue.ojukheonLikes,
                 dislikeCount: 0,
@@ -64,7 +129,7 @@ public extension TripDetailViewState {
                 name: String(localized: "주문진 수산시장", bundle: .module),
                 dayNumber: SampleValue.secondDay,
                 address: String(localized: "강원 강릉시 주문진읍", bundle: .module),
-                proposer: String(localized: "바다구름", bundle: .module),
+                proposer: SampleMember.sea,
                 memo: String(localized: "점심은 여기서 회", bundle: .module),
                 likeCount: 1,
                 dislikeCount: 0,
@@ -83,7 +148,7 @@ public extension TripDetailViewState {
                 ]
             ),
             TripScheduleDay(
-                id: "day2",
+                id: SampleValue.secondDayID,
                 title: String(localized: "둘째 날", bundle: .module),
                 dateText: String(localized: "12.28", bundle: .module),
                 places: [
@@ -100,16 +165,32 @@ public extension TripDetailViewState {
                 dateText: String(localized: "12.29", bundle: .module),
                 places: []
             ),
-        ]
+        ],
+        members: [
+            TripMember(id: "cloud", nickname: SampleMember.cloud, hasResponded: true),
+            TripMember(id: "sunset", nickname: SampleMember.sunset, hasResponded: true),
+            TripMember(id: "sea", nickname: SampleMember.sea, hasResponded: false),
+        ],
+        capacity: SampleValue.capacity
     )
 }
 
 private enum SampleValue {
     static let tripID = "gangneung-sea"
+    static let confirmedTripID = "gyeongju-1n2d"
+    static let soloTripID = "solo-sample"
+    static let secondDayID = "day2"
     static let secondDay = 2
     static let anmokLikes = 3
     static let jungangDislikes = 2
     static let ojukheonLikes = 2
+    static let capacity = 4
+}
+
+private enum SampleMember {
+    static let cloud = String(localized: "여행가는구름", bundle: .module)
+    static let sunset = String(localized: "노을구름", bundle: .module)
+    static let sea = String(localized: "바다구름", bundle: .module)
 }
 
 private enum SamplePlace {

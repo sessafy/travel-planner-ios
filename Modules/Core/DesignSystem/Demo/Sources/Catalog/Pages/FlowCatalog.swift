@@ -14,6 +14,8 @@ struct FlowCatalog: View {
         static let placeholderWidth: CGFloat = 104
         static let placeholderHeight: CGFloat = 93
         static let kakaoSymbolSize: CGFloat = 18
+        static let completionIllustrationWidth: CGFloat = 130
+        static let completionIllustrationHeight: CGFloat = 119
     }
 
     private enum DetailTab: Hashable {
@@ -37,6 +39,7 @@ struct FlowCatalog: View {
     @State private var detailTab = DetailTab.candidates
     @State private var day = Day.first
     @State private var rootTab = RootTab.home
+    @State private var isCompletionPresented = false
 
     var body: some View {
         CatalogScroll {
@@ -113,6 +116,42 @@ struct FlowCatalog: View {
                     selection: $rootTab,
                     centerAction: AppTabBarAction(title: "여행 만들기", icon: .add) {}
                 )
+            }
+
+            CatalogSection(title: "Inline Notice") {
+                AppInlineNotice(text: "확정된 일정이에요. 수정하려면 확정을 취소해주세요")
+            }
+
+            CatalogSection(title: "Completion") {
+                Button("완료 화면 열기") { isCompletionPresented = true }
+                    .buttonStyle(.appSecondary)
+                    .fullScreenCover(isPresented: $isCompletionPresented) {
+                        AppCompletionLayout(
+                            title: "여행 계획을 확정했어요",
+                            subtitle: "동행자는 같은 초대 링크로\n확정된 일정을 볼 수 있어요",
+                            onClose: { isCompletionPresented = false },
+                            illustration: {
+                                AppIllustrationPlaceholder()
+                                    .frame(
+                                        width: Layout.completionIllustrationWidth,
+                                        height: Layout.completionIllustrationHeight
+                                    )
+                            },
+                            content: {
+                                AppSummaryCard {
+                                    AppKeyValueRow(title: "장소", value: "5곳")
+                                }
+                            },
+                            actions: {
+                                Button("카카오톡으로 공유하기") {}
+                                    .buttonStyle(.appPrimary(size: .large))
+                                Button("링크 복사") {}
+                                    .buttonStyle(.appSecondary(size: .large))
+                                Button("확정 일정 보기") { isCompletionPresented = false }
+                                    .buttonStyle(.appTextButton)
+                            }
+                        )
+                    }
             }
 
             CatalogSection(title: "Illustration") {

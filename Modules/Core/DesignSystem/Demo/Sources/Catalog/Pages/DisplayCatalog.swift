@@ -42,6 +42,22 @@ struct DisplayCatalog: View {
                 }
             }
 
+            CatalogSection(title: "Summary Card") {
+                VStack(spacing: theme.metrics.spacing.md) {
+                    AppSummaryCard {
+                        AppKeyValueRow(title: "포함된 일정", value: "DAY 1")
+                        AppKeyValueRow(title: "받은 반응", value: "2개")
+                    }
+                    AppSummaryCard {
+                        Text("강릉 중앙시장")
+                            .appText(\.bodyMediumStrong)
+                        Text("강원 강릉시 금성로 · 노을구름 제안")
+                            .appText(\.bodySmall)
+                            .foregroundStyle(theme.colors.textBody)
+                    }
+                }
+            }
+
             CatalogSection(title: "Section Header") {
                 AppSectionHeader(title: "최근 항목", subtitle: "지난 7일") {
                     Button("전체 보기") {}

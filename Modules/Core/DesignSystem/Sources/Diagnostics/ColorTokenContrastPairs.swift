@@ -54,6 +54,8 @@ public enum ColorTokenContrastPairs {
         Pair("onAccent / accentBadge", \.onAccent, \.accentBadge, normalText),
         Pair("accentText / background", \.accentText, \.background, normalText),
         Pair("textBody / surfaceMuted", \.textBody, \.surfaceMuted, normalText),
+        Pair("textPrimary / surfaceMuted", \.textPrimary, \.surfaceMuted, normalText),
+        Pair("textPrimary / surfacePressed", \.textPrimary, \.surfacePressed, normalText),
     ]
 
     /// 상태 색. 배지·배너처럼 옅은 배경 위에 놓인다.

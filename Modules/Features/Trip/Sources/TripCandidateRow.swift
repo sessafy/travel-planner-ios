@@ -13,6 +13,8 @@ import SwiftUI
 struct TripCandidateRow: View {
     let candidate: TripCandidate
     @Binding var myReaction: TripReaction?
+    /// 확정된 여행이면 `false`. 반응 칩을 누를 수 없다.
+    var isEditable = true
 
     @Environment(\.theme) private var theme
 
@@ -52,6 +54,7 @@ struct TripCandidateRow: View {
                     isSelected: myReaction == .dislike
                 ) { toggle(.dislike) }
             }
+            .disabled(!isEditable)
             .padding(.top, Layout.chipSpacing)
         }
         .padding(.top, Layout.topPadding)

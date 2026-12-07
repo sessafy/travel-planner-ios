@@ -1,0 +1,38 @@
+//
+//  TripClipboard.swift
+//  Trip
+//
+
+import DesignSystem
+import Observation
+import SwiftUI
+
+/// 초대 화면과 확정 완료 화면이 함께 쓰는 복사 동작. 클립보드에 쓰고 "복사했어요" 토스트와 햅틱을 낸다.
+///
+/// 화면은 `@State` 로 들고 `copyFeedback(_:)` 으로 토스트·햅틱을 붙인다.
+@MainActor @Observable
+final class TripClipboard {
+    init(pasteboard: any TripPasteboard) {
+        self.pasteboard = pasteboard
+    }
+
+    /// 복사할 때마다 1씩 는다. 햅틱 트리거로 쓴다.
+    private(set) var copyCount = 0
+    var toast: AppToast?
+
+    private let pasteboard: any TripPasteboard
+
+    func copy(_ text: String) {
+        pasteboard.copy(text)
+        copyCount += 1
+        toast = .success(String(localized: "복사했어요", bundle: .module))
+    }
+}
+
+extension View {
+    /// `TripClipboard.copy(_:)` 결과를 토스트와 성공 햅틱으로 보인다.
+    func copyFeedback(_ clipboard: TripClipboard) -> some View {
+        appToast(Bindable(clipboard).toast)
+            .sensoryFeedback(.success, trigger: clipboard.copyCount)
+    }
+}

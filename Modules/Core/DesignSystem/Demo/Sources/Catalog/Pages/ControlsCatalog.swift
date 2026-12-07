@@ -33,6 +33,12 @@ struct ControlsCatalog: View {
                         .buttonStyle(.appPrimary)
                         .disabled(true)
                     HStack(spacing: theme.metrics.spacing.sm) {
+                        Button("취소") {}
+                            .buttonStyle(.appMuted)
+                        Button("삭제") {}
+                            .buttonStyle(.appDestructive)
+                    }
+                    HStack(spacing: theme.metrics.spacing.sm) {
                         Button("자세히") {}
                             .buttonStyle(.appTextButton)
                         Button("삭제") {}

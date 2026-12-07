@@ -13,27 +13,43 @@ public struct TripDetailViewState: Hashable, Sendable {
         id: TripID,
         title: String,
         regionSummary: String,
+        region: String,
+        dateRange: String,
         status: TripStatus,
         periodSummary: String,
         candidates: [TripCandidate],
-        scheduleDays: [TripScheduleDay]
+        scheduleDays: [TripScheduleDay],
+        members: [TripMember],
+        capacity: Int
     ) {
         self.id = id
         self.title = title
         self.regionSummary = regionSummary
+        self.region = region
+        self.dateRange = dateRange
         self.status = status
         self.periodSummary = periodSummary
         self.candidates = candidates
         self.scheduleDays = scheduleDays
+        self.members = members
+        self.capacity = capacity
     }
 
     public let id: TripID
     public let title: String
     /// "강원 강릉 · 2박 3일".
     public let regionSummary: String
+    /// "강원 강릉". 확정 완료·초대 화면의 요약에 쓴다.
+    public let region: String
+    /// "12.27 - 12.29". 연도와 요일이 없는 짧은 기간.
+    public let dateRange: String
     public let status: TripStatus
     /// "2026.12.27 (일) - 12.29 (화) · 3/4명".
     public let periodSummary: String
     public let candidates: [TripCandidate]
     public let scheduleDays: [TripScheduleDay]
+    /// 참여한 동행자. 계획자 자신도 포함한다.
+    public let members: [TripMember]
+    /// 최대 인원.
+    public let capacity: Int
 }
