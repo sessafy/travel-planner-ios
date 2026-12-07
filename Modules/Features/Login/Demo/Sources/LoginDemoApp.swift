@@ -2,17 +2,19 @@
 //  LoginDemoApp.swift
 //  LoginDemo
 //
-//  로그인 화면만 띄우는 데모 앱. 버튼을 누르면 고른 선택지를 알림으로 보여 준다.
+//  Login 화면만 띄우는 데모 앱. 첫 화면에서 스플래시·로그인·탈퇴 차단 시트로 간다.
+//  로그인 버튼은 앱처럼 약관 동의를 push 하고, 동의하면 알림으로 알린다.
+//  앱의 RootView 가 하는 일(스택 생성, Route → 화면 매핑, 라우터 모달 표시)을 Login 범위에서만 흉내 낸다.
 //
 
 import DesignSystem
 import Login
+import LoginInterface
+import Navigation
 import SwiftUI
 
 @main
 struct LoginDemoApp: App {
-    @State private var selected: LoginOption?
-
     init() {
         do {
             try FontRegistrar.registerBundledFonts()
@@ -22,21 +24,72 @@ struct LoginDemoApp: App {
         }
     }
 
+    @State private var router = Router()
+    @State private var isShowingSplash = false
+    @State private var isShowingLogin = false
+    @State private var didAgree = false
+
     var body: some Scene {
         WindowGroup {
-            LoginView { selected = $0 }
-                .theme(.standard)
-                .alert(
-                    "선택: \(selected.map { "\($0)" } ?? "")",
-                    isPresented: Binding(
-                        get: { selected != nil },
-                        set: {
-                            if !$0 {
-                                selected = nil
-                            }
-                        }
-                    )
-                ) {}
+            NavigationStack(path: $router.path) {
+                List {
+                    Button("스플래시") { isShowingSplash = true }
+                    Button("로그인 → 약관 동의") { isShowingLogin = true }
+                    Button("약관 동의") { router.push(LoginRoute.termsAgreement) }
+                    Button("탈퇴 계정 차단 시트") { router.present(LoginRoute.withdrawnAccount, style: .sheet) }
+                }
+                .navigationTitle("Login Demo")
+                .navigationDestination(for: LoginRoute.self) { route in
+                    screen(for: route)
+                }
+                .navigationDestination(isPresented: $isShowingLogin) {
+                    LoginView { _ in router.push(LoginRoute.termsAgreement) }
+                        .toolbar(.hidden, for: .navigationBar)
+                }
+            }
+            .fullScreenCover(isPresented: $isShowingSplash) {
+                SplashView()
+                    .onTapGesture { isShowingSplash = false }
+            }
+            .sheet(item: sheet) { modal in
+                NavigationStack { screen(for: modal.route) }
+            }
+            .alert("동의하고 시작", isPresented: $didAgree) {}
+            .theme(.standard)
         }
+    }
+
+    /// 앱의 `AppContainer+Login` 과 같은 매핑. 데모에는 모달 문맥이 하나뿐이라 라우터도 하나다.
+    @ViewBuilder
+    private func screen(for route: LoginRoute) -> some View {
+        switch route {
+        case .termsAgreement:
+            TermsAgreementView(state: .sample) { didAgree = true }
+        case .withdrawnAccount:
+            WithdrawnAccountSheet(router: router)
+        }
+    }
+
+    /// `Router.presented` 를 시트 `item` 바인딩으로 바꾼다. 닫히면 라우터에 알린다.
+    private var sheet: Binding<DemoModal?> {
+        Binding {
+            guard let presented = router.presented, presented.style == .sheet,
+                  let route = presented.route.base as? LoginRoute
+            else { return nil }
+            return DemoModal(route: route)
+        } set: { newValue in
+            if newValue == nil, router.presented?.style == .sheet {
+                router.dismiss()
+            }
+        }
+    }
+}
+
+/// 라우터가 띄운 모달 하나. Route 가 같으면 같은 모달로 본다.
+private struct DemoModal: Identifiable {
+    let route: LoginRoute
+
+    var id: LoginRoute {
+        route
     }
 }

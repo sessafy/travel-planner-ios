@@ -34,6 +34,15 @@ public extension HomeViewState {
     )
 }
 
+public extension HomeViewState {
+    /// 여행이 하나도 없는 홈(시안 86:1476).
+    static let emptySample = HomeViewState(
+        nickname: String(localized: "여행가는구름", bundle: .module),
+        plannedTrips: [],
+        confirmedTrips: []
+    )
+}
+
 private enum SampleID {
     static let gangneung = "gangneung-sea"
     static let jeju = "jeju-scouting"

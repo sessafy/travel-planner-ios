@@ -11,7 +11,7 @@ import Foundation
 /// 탭 막대는 시스템 것이 아니라 `AppTabBar` 다. 가운데 "여행 만들기"는 탭이 아니라 동작이라 여기 없다.
 enum AppTab: Hashable, CaseIterable, Identifiable {
     case home
-    /// 자리표시자 탭. UI 스모크 테스트의 탭 전환 대상이다. 실제 화면이 생기면 교체한다.
+    /// 마이 탭. 루트는 `MyView` 다. UI 스모크 테스트의 탭 전환 대상이다.
     case my
 
     var id: Self {

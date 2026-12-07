@@ -8,19 +8,21 @@ import Navigation
 import Observation
 import TripInterface
 
-/// 앱 전체의 화면 이동 상태. 선택된 탭, 탭별 스택, 모달 한 단계를 소유한다.
+/// 앱 전체의 화면 이동 상태. 시작 단계, 로그인 흐름 스택, 선택된 탭, 탭별 스택, 모달 한 단계를 소유한다.
 ///
 /// 뷰는 이 상태를 바인딩만 하고, 뷰모델은 `router(for:)` 가 돌려주는 `Routing` 으로 요청한다.
 /// 딥링크·푸시는 모두 `handle(_:)` 한 입구로 들어온다.
 ///
 /// 루트 화면이 나타나기 전(`markReady()` 전)이나 게이트가 거부한 링크는 마지막 하나만 보류했다가
-/// `markReady()` 또는 `resumePending()` 에서 연다.
+/// `markReady()` 또는 `resumePending()` 에서 연다. 로그아웃하면 다시 보류하는 상태로 돌아간다.
 @MainActor
 @Observable
 final class AppRouter {
+    private(set) var phase: LaunchPhase
     var selectedTab: AppTab = .home
     private(set) var paths: [AppTab: [AppRoute]] = [:]
     var presented: PresentedRoute?
+    private var storedAuthPath: [AppRoute] = []
 
     @ObservationIgnored private var pending: DeepLink?
     @ObservationIgnored private var isReady = false
@@ -28,9 +30,24 @@ final class AppRouter {
     @ObservationIgnored private let parser = DeepLinkParser()
     @ObservationIgnored private var tabRouters: [AppTab: ScopedRouter] = [:]
     @ObservationIgnored private var presentedRouter: ScopedRouter?
+    @ObservationIgnored private var authScopedRouter: ScopedRouter?
 
-    init(gate: any DeepLinkGate) {
+    /// - Parameter initialPhase: UI 테스트가 스플래시·약관을 건너뛸 때만 바꾼다(`AppDelegate`).
+    init(gate: any DeepLinkGate, initialPhase: LaunchPhase = .splash) {
         self.gate = gate
+        phase = initialPhase
+    }
+
+    /// 로그인 흐름(로그인 화면 위)의 스택. `NavigationStack(path: $router.authPath)` 로 바인딩한다.
+    ///
+    /// 로그인 전(`.signedOut`)에만 쓰기를 반영한다. 단계가 바뀌며 사라지는 스택이 빈 배열을 써도
+    /// 다음 로그인 흐름의 상태를 건드리지 않게 한다(`presentedPath` 와 같은 기준).
+    var authPath: [AppRoute] {
+        get { storedAuthPath }
+        set {
+            guard phase == .signedOut else { return }
+            storedAuthPath = newValue
+        }
     }
 
     /// 탭의 스택. `NavigationStack(path: $router[path: tab])` 로 바인딩한다.
@@ -81,6 +98,16 @@ final class AppRouter {
 
     // MARK: 뷰모델용 Routing
 
+    /// 로그인 흐름 문맥의 `Routing`. 로그인 전에만 요청을 반영한다.
+    var authRouter: any Routing {
+        if let authScopedRouter {
+            return authScopedRouter
+        }
+        let router = ScopedRouter(scope: .auth, appRouter: self)
+        authScopedRouter = router
+        return router
+    }
+
     /// 탭 문맥의 `Routing`. 같은 탭이면 같은 인스턴스를 돌려준다.
     func router(for tab: AppTab) -> any Routing {
         if let cached = tabRouters[tab] {
@@ -93,7 +120,7 @@ final class AppRouter {
 
     /// 모달 하나(`id`)의 `Routing`. 같은 모달이면 같은 인스턴스를 돌려준다.
     ///
-    /// 모달 안의 화면에는 `router(for:)` 가 아니라 이 값을 넘긴다(`RootView` 가 `makeView(for:router:)` 로 넘긴다).
+    /// 모달 안의 화면에는 `router(for:)` 가 아니라 이 값을 넘긴다(`RootView` 가 `makeView(for:router:session:)` 로 넘긴다).
     /// 탭 라우터를 넘기면 push 가 모달 뒤의 탭 스택에 쌓인다.
     ///
     /// 라우터는 그 모달에 묶여 있다. 모달이 닫힌 뒤 늦게 온 요청은 다음에 뜬 다른 모달에 적용되지 않는다.
@@ -133,9 +160,35 @@ final class AppRouter {
         apply(link)
     }
 
+    // MARK: 시작 단계
+
+    func finishSplash() {
+        guard phase == .splash else { return }
+        phase = .signedOut
+    }
+
+    func completeSignIn() {
+        storedAuthPath = []
+        presented = nil
+        phase = .signedIn
+    }
+
+    /// 탭 상태를 남기면 다음 로그인 때 이전 스택이 보이므로 모두 비운다.
+    /// 로그인 전에 온 링크는 다시 보류해야 하므로 준비 상태도 되돌린다. 탭이 다시 보이면 `markReady()` 가 불린다.
+    func signOut() {
+        presented = nil
+        paths = [:]
+        selectedTab = .home
+        storedAuthPath = []
+        isReady = false
+        phase = .signedOut
+    }
+
     private func apply(_ link: DeepLink) {
         presented = nil
         selectedTab = link.tab
         paths[link.tab] = link.path
     }
 }
+
+extension AppRouter: SessionControlling {}

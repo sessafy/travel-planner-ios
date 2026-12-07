@@ -6,7 +6,7 @@
 import DesignSystem
 import SwiftUI
 
-/// 앱의 최상위 화면. 로그인 전에는 로그인 화면을, 로그인 뒤에는 탭을 보여 준다.
+/// 앱의 최상위 화면. 시작 단계(`AppRouter.phase`)에 따라 스플래시, 로그인 흐름, 탭을 바꿔 끼운다.
 ///
 /// 탭마다 독립된 내비게이션 스택을 두고, 라우터가 띄운 모달 한 단계를 표시한다.
 /// 탭 막대는 시스템 탭 막대를 숨기고 `AppTabBar` 를 아래에 붙인다. push 된 화면에서는 숨긴다.
@@ -15,17 +15,52 @@ struct RootView: View {
     let container: AppContainer
     @Bindable var router: AppRouter
 
-    /// 인증이 붙기 전까지 메모리에만 둔다.
-    @State private var isSignedIn = false
-
     var body: some View {
-        if isSignedIn {
-            tabs
-                // 딥링크는 탭이 보인 뒤에 처리한다. 로그인 전에 온 링크는 `AppRouter` 가 보류했다가
-                // `markReady()` 에서 연다. 게이트(`DeepLinkGate`)는 지금 모두 허용한다.
-                .onAppear { router.markReady() }
-        } else {
-            container.makeLoginView { isSignedIn = true }
+        ZStack {
+            switch router.phase {
+            case .splash:
+                splash
+                    .transition(.opacity)
+            case .signedOut:
+                authFlow
+                    .transition(.opacity)
+            case .signedIn:
+                tabs
+                    // 딥링크는 탭이 보인 뒤에 처리한다. 로그인 전에 온 링크는 `AppRouter` 가 보류했다가
+                    // `markReady()` 에서 연다. 게이트(`DeepLinkGate`)는 지금 모두 허용한다.
+                    .onAppear { router.markReady() }
+                    .transition(.opacity)
+            }
+        }
+        .animation(Motion.phase, value: router.phase)
+        // 모달 바인딩은 단계 분기 바깥에 둔다. 로그인 화면 위에서 띄운 시트(탈퇴 계정 차단)도 같은 자리에서 뜬다.
+        // 단계가 바뀌면 `AppRouter` 가 모달을 비우므로 이전 단계의 시트가 새 단계 위에 남지 않는다.
+        .sheet(item: $router[presented: .sheet]) { presented in
+            modal(presented)
+        }
+        .fullScreenCover(item: $router[presented: .fullScreenCover]) { presented in
+            modal(presented)
+        }
+    }
+
+    /// 지금은 기다릴 초기화 작업이 없어 짧게 보이고 넘어간다. 서버 연동 때 세션 확인 작업으로 바꾼다.
+    private var splash: some View {
+        container.makeSplashView()
+            .task {
+                do {
+                    try await Task.sleep(for: Timing.splashDuration)
+                } catch {
+                    // 취소는 스플래시가 사라졌다는 뜻이라 넘길 단계가 없다.
+                    return
+                }
+                router.finishSplash()
+            }
+    }
+
+    private var authFlow: some View {
+        NavigationStack(path: $router.authPath) {
+            container.makeLoginView(router: router.authRouter, session: router)
+                .appDestinations(container, router: router.authRouter, session: router)
         }
     }
 
@@ -45,12 +80,6 @@ struct RootView: View {
         }
         // 탭 막대가 빠지며 줄어드는 안전 영역을 push 애니메이션과 함께 움직여 루트 화면 높이가 튀지 않게 한다.
         .animation(Motion.tabBar, value: router.isTabBarVisible)
-        .sheet(item: $router[presented: .sheet]) { presented in
-            modal(presented)
-        }
-        .fullScreenCover(item: $router[presented: .fullScreenCover]) { presented in
-            modal(presented)
-        }
     }
 
     private var tabBar: some View {
@@ -68,13 +97,20 @@ struct RootView: View {
     private func modal(_ presented: PresentedRoute) -> some View {
         let modalRouter = router.router(forPresented: presented.id)
         return NavigationStack(path: $router[presentedPath: presented.id]) {
-            container.makeView(for: presented.root, router: modalRouter)
-                .appDestinations(container, router: modalRouter)
+            container.makeView(for: presented.root, router: modalRouter, session: router)
+                .appDestinations(container, router: modalRouter, session: router)
         }
+    }
+
+    private enum Timing {
+        /// 스플래시 최소 표시 시간.
+        static let splashDuration: Duration = .seconds(1)
     }
 
     private enum Motion {
         static let tabBarDuration: TimeInterval = 0.25
         static let tabBar = Animation.easeInOut(duration: tabBarDuration)
+        static let phaseDuration: TimeInterval = 0.3
+        static let phase = Animation.easeInOut(duration: phaseDuration)
     }
 }

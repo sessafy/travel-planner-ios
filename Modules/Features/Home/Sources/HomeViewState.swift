@@ -17,4 +17,9 @@ public struct HomeViewState: Hashable, Sendable {
     public let nickname: String
     public let plannedTrips: [HomePlannedTrip]
     public let confirmedTrips: [HomeConfirmedTrip]
+
+    /// 계획 중·확정된 여행이 하나도 없는지. 홈은 이때 빈 상태 본문을 그린다.
+    public var isEmpty: Bool {
+        plannedTrips.isEmpty && confirmedTrips.isEmpty
+    }
 }

@@ -7,7 +7,11 @@ import Navigation
 
 /// Login 이 제공하는 화면 경로.
 ///
-/// 로그인은 push 로 가는 화면이 아니라 `RootView`가 로그인 여부로 바꿔 끼우는 루트라 경로가 없다.
-/// 약관·회원가입처럼 로그인 흐름 안에서 push 할 화면이 생기면 case 를 더한다.
-/// 피처 템플릿이 Interface 타깃을 항상 만들므로 빈 타입으로 남긴다.
-public enum LoginRoute: Route {}
+/// 로그인 화면 자체는 push 로 가는 화면이 아니라 `RootView`가 시작 단계로 바꿔 끼우는 루트라 경로가 없다.
+/// 여기 있는 case 는 로그인 흐름(로그인 화면 위 스택·모달) 안에서 여는 화면이다.
+public enum LoginRoute: Route {
+    /// 로그인 뒤 push 하는 약관 동의.
+    case termsAgreement
+    /// 탈퇴 처리된 계정으로 로그인했을 때 로그인 화면 위에 띄우는 차단 시트.
+    case withdrawnAccount
+}

@@ -3,6 +3,7 @@
 //  TravelPlannerTests
 //
 
+import LoginInterface
 import Testing
 @testable import TravelPlanner
 import TripInterface
@@ -10,7 +11,8 @@ import TripInterface
 @MainActor
 @Suite("ScopedRouter")
 struct ScopedRouterTests {
-    private let appRouter = AppRouter(gate: AllowAllDeepLinkGate())
+    /// 탭 문맥은 로그인한 동안만 유효하므로 로그인한 상태에서 시작한다.
+    private let appRouter = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
 
     @Test("탭 문맥에서 push 하면 그 탭의 스택에 쌓인다")
     func push_tabScope_appendsToTabPath() {
@@ -180,6 +182,65 @@ struct ScopedRouterTests {
         let second = appRouter.router(forPresented: presentModal(detailID: "B").id)
 
         #expect(first !== second)
+    }
+
+    // MARK: 로그인 흐름
+
+    @Test("로그인 흐름 문맥에서 push 하면 로그인 흐름 스택에 쌓인다")
+    func push_authScope_appendsToAuthPath() {
+        let signedOutRouter = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedOut)
+
+        signedOutRouter.authRouter.push(LoginRoute.termsAgreement)
+
+        #expect(signedOutRouter.authPath == [.login(.termsAgreement)])
+    }
+
+    @Test("로그인 뒤에는 로그인 흐름 문맥의 push 를 무시한다")
+    func push_authScopeWhenSignedIn_isIgnored() {
+        let signedInRouter = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
+
+        signedInRouter.authRouter.push(LoginRoute.termsAgreement)
+
+        #expect(signedInRouter.authPath.isEmpty)
+    }
+
+    @Test("로그인 뒤에는 로그인 흐름 문맥의 present 를 무시한다")
+    func present_authScopeWhenSignedIn_isIgnored() {
+        let signedInRouter = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
+
+        signedInRouter.authRouter.present(LoginRoute.withdrawnAccount, style: .sheet)
+
+        #expect(signedInRouter.presented == nil)
+    }
+
+    @Test("로그인 흐름 문맥에서 present 하면 모달이 뜬다")
+    func present_authScope_setsPresented() {
+        let signedOutRouter = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedOut)
+
+        signedOutRouter.authRouter.present(LoginRoute.withdrawnAccount, style: .sheet)
+
+        #expect(signedOutRouter.presented?.root == .login(.withdrawnAccount))
+    }
+
+    @Test("로그인 흐름 문맥에서 push 해도 탭 스택은 그대로다")
+    func push_authScope_keepsTabPath() {
+        let signedOutRouter = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedOut)
+
+        signedOutRouter.authRouter.push(LoginRoute.termsAgreement)
+
+        #expect(signedOutRouter[path: .home].isEmpty)
+    }
+
+    /// 로그인한 동안 받아 둔 탭 라우터가 로그아웃 뒤 늦게 push 하는 실제 순서를 따른다.
+    @Test("로그아웃 뒤 늦게 온 탭 문맥의 push 를 무시한다")
+    func push_tabScopeAfterSignOut_isIgnored() {
+        let signedInRouter = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
+        let home = signedInRouter.router(for: .home)
+
+        signedInRouter.signOut()
+        home.push(TripRoute.detail(id: TripID("1")))
+
+        #expect(signedInRouter[path: .home].isEmpty)
     }
 
     /// 라우터 소유 모달을 띄우고 돌려준다. 이미 떠 있으면 교체한다.

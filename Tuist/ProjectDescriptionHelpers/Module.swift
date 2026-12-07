@@ -165,6 +165,7 @@ public extension Module {
         .core("Persistence"),
         .feature("Login"),
         .feature("Trip"),
+        .feature("My"),
         // new-module.sh 가 이 줄 위에 추가한다. 지우거나 옮기지 않는다.
     ]
 
@@ -180,6 +181,7 @@ public extension Module {
         .auth,
         .feature("Login"),
         .feature("Trip"),
+        .feature("My"),
         // new-module.sh 가 이 줄 위에 추가한다(데모 앱). 지우거나 옮기지 않는다.
     ]
 

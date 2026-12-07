@@ -3,6 +3,8 @@
 //  TravelPlanner
 //
 
+import LoginInterface
+import MyInterface
 import Navigation
 import TripInterface
 
@@ -11,8 +13,10 @@ import TripInterface
 /// 피처는 `AppRoute` 를 모르므로 `Routing.push(_:)` 에 자기 Interface 의 Route 를 넘긴다.
 /// 그 값을 `AppRoute` 로 바꾸는 곳은 `init?(_:)` 한 곳뿐이다.
 /// 피처를 추가하면 case 와 `init?(_:)` 의 분기를 함께 늘린다.
-/// `HomeRoute` 와 `LoginRoute` 는 아직 case 가 없어 감싸지 않는다.
+/// `HomeRoute` 는 아직 case 가 없어 감싸지 않는다.
 enum AppRoute: Hashable {
+    case login(LoginRoute)
+    case my(MyRoute)
     case trip(TripRoute)
 
     /// 피처가 push 한 Route 를 감싼다. 앱이 모르는 Route 면 `nil` 이다.
@@ -21,6 +25,10 @@ enum AppRoute: Hashable {
     /// 실패를 어떻게 다룰지는 호출부가 정한다.
     init?(_ route: some Route) {
         switch route {
+        case let route as LoginRoute:
+            self = .login(route)
+        case let route as MyRoute:
+            self = .my(route)
         case let route as TripRoute:
             self = .trip(route)
         default:

@@ -98,7 +98,8 @@ public struct AppTextField: View {
         keyboardType: UIKeyboardType = .default,
         textContentType: UITextContentType? = nil,
         submitLabel: SubmitLabel = .done,
-        onSubmit: (() -> Void)? = nil
+        onSubmit: (() -> Void)? = nil,
+        characterLimit: Int? = nil
     ) {
         self.title = title
         self.placeholder = placeholder
@@ -110,6 +111,7 @@ public struct AppTextField: View {
         self.textContentType = textContentType
         self.submitLabel = submitLabel
         self.onSubmit = onSubmit
+        self.characterLimit = characterLimit
     }
 
     public let title: String?
@@ -123,6 +125,11 @@ public struct AppTextField: View {
     public var textContentType: UITextContentType?
     public var submitLabel: SubmitLabel = .done
     public var onSubmit: (() -> Void)?
+    /// 도움말 줄 오른쪽에 "n/limit" 카운터를 그린다. `nil`이면 카운터 줄을 만들지 않는다.
+    ///
+    /// 입력은 자르지 않는다. 한글 조합 중에 문자열을 자르면 글자가 깨지므로
+    /// 초과 여부는 카운터 색과 호출부의 검증(`state`)으로만 알린다.
+    public var characterLimit: Int?
 
     @Environment(\.theme) private var theme
     @FocusState private var isFocused: Bool
@@ -145,21 +152,39 @@ public struct AppTextField: View {
                 // 제목이 없으면 placeholder 가 이름 역할을 한다.
                 .accessibilityLabel(title ?? placeholder)
                 .accessibilityHint(helperText ?? "")
+                .modifier(CharacterCountValueModifier(text: text, limit: characterLimit, isSecure: isSecure))
 
-            // 오류·성공 문구는 힌트에 넣지 않는다. 힌트는 사용자가 꺼 둘 수 있어서
-            // 오류를 놓칠 수 있다. 화면에 보이는 요소로 두고, 바뀔 때 음성으로 알린다.
-            if let message = state.message ?? helperText {
-                Text(message)
-                    .appText(\.caption, color: messageColor)
-                    // 도움말은 이미 필드 힌트로 읽히므로 두 번 읽지 않게 숨긴다.
-                    .accessibilityHidden(state.message == nil)
-                    .transition(.opacity)
+            if let characterLimit {
+                HStack(alignment: .firstTextBaseline, spacing: theme.metrics.spacing.sm) {
+                    messageText
+                    Spacer(minLength: 0)
+                    Text(DesignSystemStrings.characterCounter(count: text.count, limit: characterLimit))
+                        .appText(\.caption, color: text.count > characterLimit ? \.danger : \.textSecondary)
+                        .monospacedDigit()
+                        // 필드 값에 같은 내용을 붙여 읽으므로 따로 읽지 않는다.
+                        .accessibilityHidden(true)
+                }
+            } else {
+                messageText
             }
         }
         .animation(.app(theme.metrics.duration.fast), value: state)
         .onChange(of: state) { _, newState in
             guard case let .error(message) = newState else { return }
             AppAccessibility.announce(message)
+        }
+    }
+
+    /// 오류·성공 문구는 힌트에 넣지 않는다. 힌트는 사용자가 꺼 둘 수 있어서
+    /// 오류를 놓칠 수 있다. 화면에 보이는 요소로 두고, 바뀔 때 음성으로 알린다.
+    @ViewBuilder
+    private var messageText: some View {
+        if let message = state.message ?? helperText {
+            Text(message)
+                .appText(\.caption, color: messageColor)
+                // 도움말은 이미 필드 힌트로 읽히므로 두 번 읽지 않게 숨긴다.
+                .accessibilityHidden(state.message == nil)
+                .transition(.opacity)
         }
     }
 
@@ -178,6 +203,32 @@ public struct AppTextField: View {
         case .error: \.danger
         case .success: \.success
         }
+    }
+}
+
+// MARK: - 글자 수 접근성 값
+
+/// 글자 수 제한이 있을 때만 필드 값 뒤에 "limit자 중 n자"를 붙인다.
+/// 제한이 없으면 아무것도 바꾸지 않아 기존 필드의 VoiceOver 동작을 그대로 둔다.
+/// 보안 입력이면 원문을 값에 넣지 않고 글자 수만 읽는다. 원문을 넣으면 VoiceOver 가 비밀번호를 소리 내어 읽는다.
+/// 값 계산은 `value(text:limit:isSecure:)` 로 떼어 테스트한다.
+struct CharacterCountValueModifier: ViewModifier {
+    let text: String
+    let limit: Int?
+    let isSecure: Bool
+
+    func body(content: Content) -> some View {
+        if let limit {
+            content.accessibilityValue(Self.value(text: text, limit: limit, isSecure: isSecure))
+        } else {
+            content
+        }
+    }
+
+    /// VoiceOver 가 읽을 필드 값. 보안 입력이거나 비어 있으면 글자 수만, 아니면 "원문, 글자 수"다.
+    static func value(text: String, limit: Int, isSecure: Bool) -> String {
+        let count = DesignSystemStrings.characterCountAccessibilityValue(count: text.count, limit: limit)
+        return isSecure || text.isEmpty ? count : "\(text), \(count)"
     }
 }
 

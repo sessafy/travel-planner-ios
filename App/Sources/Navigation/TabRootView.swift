@@ -3,7 +3,6 @@
 //  TravelPlanner
 //
 
-import DesignSystem
 import SwiftUI
 
 /// 탭 하나의 내비게이션 스택.
@@ -18,7 +17,7 @@ struct TabRootView: View {
     var body: some View {
         NavigationStack(path: $router[path: tab]) {
             root
-                .appDestinations(container, router: router.router(for: tab))
+                .appDestinations(container, router: router.router(for: tab), session: router)
         }
     }
 
@@ -28,9 +27,8 @@ struct TabRootView: View {
         case .home:
             container.makeHomeView(router: router.router(for: tab))
         case .my:
-            AppStatusView.empty(title: String(localized: "준비 중인 화면입니다"))
-                .navigationTitle(tab.title)
-                .accessibilityIdentifier(UITestLaunchArgument.myPlaceholderIdentifier)
+            container.makeMyView(router: router.router(for: tab), session: router)
+                .accessibilityIdentifier(UITestLaunchArgument.myRootIdentifier)
         }
     }
 }

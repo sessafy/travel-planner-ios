@@ -17,6 +17,16 @@ struct HomeViewStateSampleTests {
         #expect(Set(ids).count == ids.count)
     }
 
+    @Test
+    func isEmpty_emptySample_참() {
+        #expect(HomeViewState.emptySample.isEmpty)
+    }
+
+    @Test
+    func isEmpty_sample_거짓() {
+        #expect(!HomeViewState.sample.isEmpty)
+    }
+
     @Test("샘플 여행 식별자는 trips 딥링크로 같은 상세가 된다")
     func sample_tripIDs_roundTripThroughDeepLink() {
         for id in ids {

@@ -9,6 +9,7 @@ import SwiftUI
 import TripInterface
 
 /// 홈 탭 루트. 인사, 초대코드·새 여행 카드, 계획 중인 여행, 확정된 여행.
+/// 여행이 하나도 없으면(`HomeViewState.isEmpty`) 앱 이름만 있는 앱바와 빈 상태 본문(`HomeEmptyContent`)을 그린다.
 ///
 /// "새 여행 만들기"와 카드·행은 `router`로 `TripRoute`를 push 한다. 초대코드 참여와 "전체 보기"는 아직 동작이 없다.
 public struct HomeView: View {
@@ -24,6 +25,37 @@ public struct HomeView: View {
     @Environment(\.theme) private var theme
 
     public var body: some View {
+        Group {
+            if state.isEmpty {
+                emptyBody
+            } else {
+                tripsBody
+            }
+        }
+        .background(theme.colors.background.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    /// 앱바는 위에 붙고 빈 상태 본문은 남는 높이의 가운데에 온다. 화면이 작으면 스크롤된다.
+    private var emptyBody: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    appName
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, Layout.appBarTopPadding)
+                    Spacer(minLength: Layout.emptyMinimumGap)
+                    HomeEmptyContent(router: router)
+                    Spacer(minLength: Layout.emptyMinimumGap)
+                }
+                .padding(.horizontal, Layout.horizontalPadding)
+                .frame(minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private var tripsBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 appBar
@@ -46,14 +78,16 @@ public struct HomeView: View {
             }
             .padding(.bottom, Layout.bottomPadding)
         }
-        .background(theme.colors.background.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var appName: some View {
+        Text(String(localized: "[앱 이름]", bundle: .module))
+            .appText(\.titleSmall, color: \.accentText)
     }
 
     private var appBar: some View {
         HStack {
-            Text(String(localized: "[앱 이름]", bundle: .module))
-                .appText(\.titleSmall, color: \.accentText)
+            appName
             Spacer()
             Button {} label: {
                 Image(.profile)
@@ -193,12 +227,21 @@ public struct HomeView: View {
         static let cardSpacing: CGFloat = 12
         static let visibleCardCount = 2
         static let bottomPadding: CGFloat = 24
+        /// 빈 상태 본문 위아래에 남기는 최소 간격.
+        static let emptyMinimumGap: CGFloat = 24
     }
 }
 
 #Preview {
     NavigationStack {
         HomeView(state: .sample, router: Router())
+    }
+    .theme(.standard)
+}
+
+#Preview("빈 상태") {
+    NavigationStack {
+        HomeView(state: .emptySample, router: Router())
     }
     .theme(.standard)
 }

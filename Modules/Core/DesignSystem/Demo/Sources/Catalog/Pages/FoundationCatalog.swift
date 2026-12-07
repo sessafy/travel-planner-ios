@@ -154,6 +154,12 @@ struct FoundationCatalog: View {
         ("success", \.success),
         ("warning", \.warning),
         ("danger", \.danger),
+        ("avatarPurple", \.avatarPurple),
+        ("avatarBlue", \.avatarBlue),
+        ("avatarYellow", \.avatarYellow),
+        ("avatarGreen", \.avatarGreen),
+        ("avatarOrange", \.avatarOrange),
+        ("avatarGray", \.avatarGray),
     ]
 
     private static let spacingSamples: [(name: String, keyPath: KeyPath<SpacingTokens, CGFloat>)] = [

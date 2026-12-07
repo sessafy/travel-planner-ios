@@ -54,6 +54,15 @@ enum ColorPalette {
     static let blue = Color(rgb: 0x1557D8)
 
     static let black = Color(rgb: 0x000000)
+
+    // Avatar (프로필 단색 아바타)
+    // 86:2248 캡처에서 표본을 떠 캡처의 옅어짐을 되돌린 근사값이다. 보라는 brand300 과 같다.
+    // Figma 값과 대조가 필요하다(리뷰 기록 참고).
+    static let avatarBlue = Color(rgb: 0xA3C6F5)
+    static let avatarYellow = Color(rgb: 0xF5D983)
+    static let avatarGreen = Color(rgb: 0xB4DDB2)
+    static let avatarOrange = Color(rgb: 0xF6C2AE)
+    static let avatarGray = Color(rgb: 0xCECED8)
 }
 
 // MARK: - 2단계: 시맨틱 토큰 (Semantic)
@@ -97,7 +106,13 @@ public struct ColorTokens {
         info: Color,
         infoSubtle: Color,
         overlay: Color,
-        controlKnob: Color
+        controlKnob: Color,
+        avatarPurple: Color,
+        avatarBlue: Color,
+        avatarYellow: Color,
+        avatarGreen: Color,
+        avatarOrange: Color,
+        avatarGray: Color
     ) {
         self.background = background
         self.backgroundElevated = backgroundElevated
@@ -134,6 +149,12 @@ public struct ColorTokens {
         self.infoSubtle = infoSubtle
         self.overlay = overlay
         self.controlKnob = controlKnob
+        self.avatarPurple = avatarPurple
+        self.avatarBlue = avatarBlue
+        self.avatarYellow = avatarYellow
+        self.avatarGreen = avatarGreen
+        self.avatarOrange = avatarOrange
+        self.avatarGray = avatarGray
     }
 
     // Surface
@@ -209,6 +230,15 @@ public struct ColorTokens {
     public var overlay: Color
     /// 컨트롤 손잡이처럼 라이트/다크 모두 동일하게 유지되는 색.
     public var controlKnob: Color
+
+    // Avatar
+    // 프로필 단색 아바타 배경. 글자를 올리지 않는 장식 채움이라 대비 검사 목록에 넣지 않는다.
+    public var avatarPurple: Color
+    public var avatarBlue: Color
+    public var avatarYellow: Color
+    public var avatarGreen: Color
+    public var avatarOrange: Color
+    public var avatarGray: Color
 }
 
 public extension ColorTokens {
@@ -259,7 +289,14 @@ public extension ColorTokens {
         infoSubtle: fixed(ColorPalette.blueSubtle),
 
         overlay: fixed(ColorPalette.black.opacity(0.4)),
-        controlKnob: ColorPalette.neutral0
+        controlKnob: ColorPalette.neutral0,
+
+        avatarPurple: fixed(ColorPalette.brand300),
+        avatarBlue: fixed(ColorPalette.avatarBlue),
+        avatarYellow: fixed(ColorPalette.avatarYellow),
+        avatarGreen: fixed(ColorPalette.avatarGreen),
+        avatarOrange: fixed(ColorPalette.avatarOrange),
+        avatarGray: fixed(ColorPalette.avatarGray)
     )
 }
 

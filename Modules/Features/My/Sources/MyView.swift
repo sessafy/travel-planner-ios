@@ -1,0 +1,131 @@
+//
+//  MyView.swift
+//  My
+//
+
+import DesignSystem
+import MyInterface
+import Navigation
+import SwiftUI
+
+/// 마이 탭 루트(시안 86:2209). 프로필, 설정, 계정.
+///
+/// "프로필 변경"과 "회원 탈퇴"는 `router`로 push 한다. "로그아웃"은 확인 없이 `onSignOut`으로 알린다.
+/// 마케팅 스위치는 화면 안에서만 켜고 끈다(저장은 서버 연동 때). 약관 및 정책·고객센터는 목적지가 없어 동작이 비어 있다.
+public struct MyView: View {
+    public init(state: MyViewState, router: any Routing, onSignOut: @escaping () -> Void) {
+        self.state = state
+        self.router = router
+        self.onSignOut = onSignOut
+        _isMarketingAgreed = State(initialValue: state.isMarketingAgreed)
+    }
+
+    private let state: MyViewState
+    private let router: any Routing
+    private let onSignOut: () -> Void
+
+    @State private var isMarketingAgreed: Bool
+    @Environment(\.theme) private var theme
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(String(localized: "마이", bundle: .module))
+                    .appText(\.titleMedium, color: \.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, Layout.titleTopPadding)
+                profile
+                    .padding(.top, Layout.profileTopSpacing)
+                settings
+                    .padding(.top, Layout.sectionTopSpacing)
+                account
+                    .padding(.top, Layout.sectionTopSpacing)
+            }
+            .padding(.horizontal, Layout.horizontalPadding)
+            .padding(.bottom, Layout.bottomPadding)
+        }
+        .background(theme.colors.background.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var profile: some View {
+        HStack(spacing: Layout.profileSpacing) {
+            MyAvatarView(avatar: state.avatar, diameter: Layout.avatarDiameter)
+            VStack(alignment: .leading, spacing: Layout.profileTextSpacing) {
+                Text(state.nickname)
+                    .appText(\.headline, color: \.textPrimary)
+                Text(state.accountSummary)
+                    .appText(\.caption, color: \.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(String(localized: "프로필 변경", bundle: .module)) {
+                router.push(MyRoute.profileEdit)
+            }
+            .buttonStyle(.appCapsule)
+        }
+    }
+
+    private var settings: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            AppSectionHeader(title: String(localized: "설정", bundle: .module))
+            Toggle(String(localized: "마케팅 정보 수신", bundle: .module), isOn: $isMarketingAgreed)
+                .toggleStyle(.appSwitch)
+                .frame(minHeight: theme.metrics.minimumHitTarget)
+            AppDivider()
+            rowButton(String(localized: "약관 및 정책", bundle: .module)) {}
+            AppDivider()
+            rowButton(String(localized: "고객센터", bundle: .module)) {}
+        }
+    }
+
+    private var account: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            AppSectionHeader(title: String(localized: "계정", bundle: .module))
+            accountButton(String(localized: "로그아웃", bundle: .module), color: \.textPrimary, action: onSignOut)
+            AppDivider()
+            accountButton(String(localized: "회원 탈퇴", bundle: .module), color: \.textSecondary) {
+                router.push(MyRoute.withdraw)
+            }
+        }
+    }
+
+    /// 행 전체를 누를 수 있게 크기와 hit 영역을 라벨 안에 둔다. 버튼 바깥에 두면 글자만 눌린다.
+    private func accountButton(
+        _ title: String,
+        color: KeyPath<ColorTokens, Color>,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .appText(\.bodyLarge, color: color)
+                .frame(maxWidth: .infinity, minHeight: theme.metrics.minimumHitTarget, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func rowButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            AppListRow(title: title)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private enum Layout {
+        static let horizontalPadding: CGFloat = 20
+        static let titleTopPadding: CGFloat = 16
+        static let profileTopSpacing: CGFloat = 24
+        static let profileSpacing: CGFloat = 14
+        static let profileTextSpacing: CGFloat = 4
+        static let avatarDiameter: CGFloat = 56
+        static let sectionTopSpacing: CGFloat = 32
+        static let bottomPadding: CGFloat = 24
+    }
+}
+
+#Preview {
+    NavigationStack {
+        MyView(state: .sample, router: Router()) {}
+    }
+    .theme(.standard)
+}
