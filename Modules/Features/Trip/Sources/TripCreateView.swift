@@ -4,21 +4,23 @@
 //
 
 import DesignSystem
+import Navigation
 import SwiftUI
+import TripInterface
 
 /// 여행 만들기 1단계. 이름·지역·날짜를 받는다.
 ///
 /// 지역·날짜 피커는 아직 없어 선택 칸은 처음 값을 보여 주기만 한다.
-/// "다음 단계로"를 누르면 `onNext`로 알린다. 다음 단계 화면은 범위 밖이다.
+/// "다음 단계로"를 누르면 2단계(동행자 초대)를 push 한다.
 public struct TripCreateView: View {
-    public init(state: TripCreateViewState, onNext: @escaping () -> Void) {
+    public init(state: TripCreateViewState, router: any Routing) {
         self.state = state
-        self.onNext = onNext
+        self.router = router
         _name = State(initialValue: state.name)
     }
 
     private let state: TripCreateViewState
-    private let onNext: () -> Void
+    private let router: any Routing
 
     @State private var name: String
     @Environment(\.theme) private var theme
@@ -95,12 +97,17 @@ public struct TripCreateView: View {
         VStack(spacing: Layout.footerSpacing) {
             Text(String(localized: "나를 포함해 최대 4명까지 함께할 수 있어요", bundle: .module))
                 .appText(\.caption, color: \.textSecondary)
-            Button(String(localized: "다음 단계로", bundle: .module), action: onNext)
+            Button(String(localized: "다음 단계로", bundle: .module), action: next)
                 .buttonStyle(.appPrimary(size: .large))
         }
         .padding(.horizontal, Layout.footerHorizontalPadding)
         .padding(.vertical, Layout.footerVerticalPadding)
         .background(theme.colors.background)
+    }
+
+    private func next() {
+        // 서버 연동 전이라 만든 여행의 식별자가 없다. 막 만든 여행은 나 혼자이므로 1인 샘플로 이어 간다.
+        router.push(TripRoute.invite(id: TripDetailViewState.soloSampleID, isNewlyCreated: true))
     }
 
     private enum Layout {
@@ -123,7 +130,7 @@ public struct TripCreateView: View {
 
 #Preview {
     NavigationStack {
-        TripCreateView(state: .sample) {}
+        TripCreateView(state: .sample, router: Router())
     }
     .theme(.standard)
 }

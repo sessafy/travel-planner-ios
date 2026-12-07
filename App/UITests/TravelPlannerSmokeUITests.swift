@@ -49,6 +49,24 @@ final class TravelPlannerSmokeUITests: XCTestCase {
         XCTAssertTrue(detailTab.waitForExistence(timeout: Timeout.element))
     }
 
+    /// 링크로 연 여행 상세에서 "반응 현황" 탭을 누르면 응답 진행 요약이 보이는지 본다.
+    func testDeepLinkTripDetail_tappingReactionsTab_showsResponseProgress() throws {
+        try app.open(tripURL())
+
+        let apple = app.buttons[Label.appleSignIn]
+        XCTAssertTrue(apple.waitForExistence(timeout: Timeout.element))
+        apple.tap()
+
+        let reactionsTab = app.descendants(matching: .any)[Label.reactionsTab]
+        XCTAssertTrue(reactionsTab.waitForExistence(timeout: Timeout.element))
+        reactionsTab.tap()
+
+        let progress = app.staticTexts.containing(
+            NSPredicate(format: "label BEGINSWITH %@", Label.responseProgress)
+        ).firstMatch
+        XCTAssertTrue(progress.waitForExistence(timeout: Timeout.element))
+    }
+
     /// 홈의 "새 여행 만들기"가 여행 만들기 화면을 push 하고, push 된 화면에서는 탭 막대가 사라지는지 본다.
     func testNewTrip_pushesCreateScreenAndHidesTabBar() {
         signIn()
@@ -92,6 +110,7 @@ private enum Label {
     static let newTrip = "새 여행 만들기"
     static let reactionsTab = "반응 현황"
     static let createTitle = "여행 만들기"
+    static let responseProgress = "응답 진행"
 }
 
 private enum Language {

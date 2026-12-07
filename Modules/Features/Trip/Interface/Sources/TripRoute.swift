@@ -14,4 +14,29 @@ public enum TripRoute: Route {
     case create
     /// 여행 상세(후보·반응 현황·일정).
     case detail(id: TripID)
+    /// 동행자 초대. 여행 만들기 2/2 단계로 push 되면 `isNewlyCreated` 가 `true` 이고,
+    /// 상세에서 전체 화면으로 띄우면 `false` 다. 제목과 닫기 동작이 이 값으로 갈린다.
+    case invite(id: TripID, isNewlyCreated: Bool)
+
+    // MARK: 상세에서 띄우는 화면
+
+    // 아래는 딥링크 대상이 아니다(`TripRoute+PathComponents` 가 만들지 않는다).
+    // 후보·날짜는 여행 안에서만 유일하므로 여행 식별자와 함께 싣는다.
+
+    /// 후보 직접 추가 시트.
+    case addCandidate(tripID: TripID)
+    /// 같은 이름의 후보가 이미 있을 때의 안내 시트. `candidateID` 는 이미 있는 후보다.
+    case duplicateCandidate(tripID: TripID, candidateID: String)
+    /// 후보 삭제 확인 시트.
+    case deleteCandidate(tripID: TripID, candidateID: String)
+    /// 확정 취소 확인 시트.
+    case cancelConfirmation(id: TripID)
+    /// 그날 일정에 넣을 후보 선택 시트.
+    case pickCandidates(tripID: TripID, dayID: String)
+    /// 일정 확정 확인 시트.
+    case confirmSchedule(id: TripID)
+    /// 동행자가 1명이라 확정할 수 없다는 시트.
+    case confirmUnavailable(id: TripID)
+    /// 확정 완료 화면.
+    case confirmed(id: TripID)
 }

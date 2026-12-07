@@ -188,4 +188,79 @@ struct FlowComponentSnapshotTests {
 
         #expect(failure == nil, "\(failure ?? "")")
     }
+
+    @Test("확인 시트 틀", arguments: conditions)
+    func confirmSheetLayout(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            AppConfirmSheetLayout(
+                title: "안목해변 카페거리를 삭제할까요?",
+                message: "삭제하면 일정에서도 빠지고, 받은 반응도 함께 지워져요."
+            ) {
+                AppSummaryCard {
+                    AppKeyValueRow(title: "포함된 일정", value: "DAY 1")
+                    AppKeyValueRow(title: "받은 반응", value: "2개")
+                }
+            } actions: {
+                Button("취소") {}
+                    .buttonStyle(.appMuted)
+                Button("삭제") {}
+                    .buttonStyle(.appDestructive)
+            }
+            .padding()
+            .appScreenBackground(),
+            named: "AppConfirmSheetLayout",
+            size: CGSize(width: 390, height: 360),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
+    @Test("완료 화면 틀", arguments: conditions)
+    func completionLayout(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            AppCompletionLayout(
+                title: "여행 계획을 확정했어요",
+                subtitle: "동행자는 같은 초대 링크로\n확정된 일정을 볼 수 있어요",
+                onClose: {},
+                illustration: {
+                    AppIllustrationPlaceholder()
+                        .frame(width: 130, height: 119)
+                },
+                content: {
+                    AppSummaryCard {
+                        AppKeyValueRow(title: "장소", value: "5곳")
+                    }
+                },
+                actions: {
+                    Button("링크 복사") {}
+                        .buttonStyle(.appSecondary(size: .large))
+                    Button("확정 일정 보기") {}
+                        .buttonStyle(.appTextButton)
+                }
+            ),
+            named: "AppCompletionLayout",
+            size: CGSize(width: 390, height: 700),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
+    @Test("정보 띠", arguments: conditions)
+    func inlineNotice(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            AppInlineNotice(text: "확정된 일정이에요. 수정하려면 확정을 취소해주세요")
+                .padding()
+                .appScreenBackground(),
+            named: "AppInlineNotice",
+            size: CGSize(width: 360, height: 120),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
 }

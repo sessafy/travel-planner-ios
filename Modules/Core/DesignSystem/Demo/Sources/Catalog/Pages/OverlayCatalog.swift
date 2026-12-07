@@ -25,6 +25,7 @@ struct OverlayCatalog: View {
     @State private var error: AppAlertError?
     @State private var isSheetPresented = false
     @State private var isFittedSheetPresented = false
+    @State private var isConfirmSheetPresented = false
     @State private var fittedItemCount = 3
     @State private var isOffline = false
     @State private var isBannerVisible = true
@@ -95,6 +96,27 @@ struct OverlayCatalog: View {
                     )
                     .appText(\.bodySmall, color: \.textSecondary)
                 }
+            }
+
+            CatalogSection(title: "Confirm Sheet") {
+                Button("확인 시트 열기") { isConfirmSheetPresented = true }
+                    .buttonStyle(.appSecondary)
+                    .appFittedSheet(isPresented: $isConfirmSheetPresented) {
+                        AppConfirmSheetLayout(
+                            title: "안목해변 카페거리를 삭제할까요?",
+                            message: "삭제하면 일정에서도 빠지고, 받은 반응도 함께 지워져요."
+                        ) {
+                            AppSummaryCard {
+                                AppKeyValueRow(title: "포함된 일정", value: "DAY 1")
+                                AppKeyValueRow(title: "받은 반응", value: "2개")
+                            }
+                        } actions: {
+                            Button("취소") { isConfirmSheetPresented = false }
+                                .buttonStyle(.appMuted)
+                            Button("삭제") { isConfirmSheetPresented = false }
+                                .buttonStyle(.appDestructive)
+                        }
+                    }
             }
 
             CatalogSection(title: "Dialog") {

@@ -12,6 +12,10 @@ import SwiftUI
 struct TripScheduleList: View {
     let days: [TripScheduleDay]
     @Binding var selectedDayID: TripScheduleDay.ID
+    /// 확정된 일정이면 `false`. 손잡이, "+ 여행지 추가", 안내 문구를 숨긴다.
+    var isEditable = true
+    /// "+ 여행지 추가"를 눌렀을 때. 지금 고른 날을 넘긴다.
+    var onAddPlace: (TripScheduleDay) -> Void = { _ in }
 
     @Environment(\.theme) private var theme
 
@@ -28,18 +32,29 @@ struct TripScheduleList: View {
             let places = selectedDay?.places ?? []
             VStack(alignment: .leading, spacing: Layout.rowSpacing) {
                 ForEach(Array(places.enumerated()), id: \.element.id) { index, place in
-                    TripScheduleRow(number: index + 1, place: place, showsConnector: index < places.count - 1)
+                    TripScheduleRow(
+                        number: index + 1,
+                        place: place,
+                        showsConnector: index < places.count - 1,
+                        showsHandle: isEditable
+                    )
                 }
             }
             .padding(.top, Layout.listTopPadding)
 
-            Button(String(localized: "+ 여행지 추가", bundle: .module)) {}
+            if isEditable {
+                Button(String(localized: "+ 여행지 추가", bundle: .module)) {
+                    if let selectedDay {
+                        onAddPlace(selectedDay)
+                    }
+                }
                 .buttonStyle(.appSecondary(size: .large))
                 .padding(.top, Layout.addButtonTopPadding)
 
-            Text(TripScheduleHint.text(for: days))
-                .appText(\.caption, color: \.textSecondary)
-                .padding(.top, Layout.hintTopPadding)
+                Text(TripScheduleHint.text(for: days))
+                    .appText(\.caption, color: \.textSecondary)
+                    .padding(.top, Layout.hintTopPadding)
+            }
         }
     }
 

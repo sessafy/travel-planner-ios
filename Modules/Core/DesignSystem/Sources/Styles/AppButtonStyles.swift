@@ -174,6 +174,88 @@ private struct SecondaryButtonContent: View {
     }
 }
 
+// MARK: - Muted · Destructive (채움)
+
+/// 회색 채움 버튼. 확인 시트의 "취소"·"닫기"처럼 주요 버튼 옆에 나란히 놓이는 보조 선택지.
+///
+/// 시안(86:1622, 86:1683)의 회색은 요약 카드(`surfaceMuted`)보다 한 단계 짙어 `surfacePressed`를 쓴다.
+public struct MutedButtonStyle: ButtonStyle {
+    public init(
+        size: AppButtonSize = .medium,
+        isFullWidth: Bool = true
+    ) {
+        self.size = size
+        self.isFullWidth = isFullWidth
+    }
+
+    public var size: AppButtonSize = .medium
+    public var isFullWidth: Bool = true
+
+    public func makeBody(configuration: Configuration) -> some View {
+        FilledButtonContent(
+            configuration: configuration,
+            size: size,
+            isFullWidth: isFullWidth,
+            fill: \.surfacePressed,
+            foreground: \.textPrimary
+        )
+    }
+}
+
+/// 분홍 채움에 빨강 글자인 파괴 버튼. 시안 86:1683의 "삭제"다.
+public struct DestructiveButtonStyle: ButtonStyle {
+    public init(
+        size: AppButtonSize = .medium,
+        isFullWidth: Bool = true
+    ) {
+        self.size = size
+        self.isFullWidth = isFullWidth
+    }
+
+    public var size: AppButtonSize = .medium
+    public var isFullWidth: Bool = true
+
+    public func makeBody(configuration: Configuration) -> some View {
+        FilledButtonContent(
+            configuration: configuration,
+            size: size,
+            isFullWidth: isFullWidth,
+            fill: \.dangerSubtle,
+            foreground: \.danger
+        )
+    }
+}
+
+/// 회색·파괴 채움 버튼의 공통 모양. 시안에 눌림 색이 없어 불투명도로 눌림을 표현한다.
+private struct FilledButtonContent: View {
+    let configuration: ButtonStyleConfiguration
+    let size: AppButtonSize
+    let isFullWidth: Bool
+    let fill: KeyPath<ColorTokens, Color>
+    let foreground: KeyPath<ColorTokens, Color>
+
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        let metrics = theme.metrics
+        let shape = RoundedRectangle(cornerRadius: metrics.radius.md, style: .continuous)
+
+        configuration.label
+            .appText(size.fontKeyPath)
+            .foregroundStyle(isEnabled ? theme.colors[keyPath: foreground] : theme.colors.textDisabled)
+            .padding(.horizontal, size.horizontalPadding(metrics))
+            .frame(maxWidth: isFullWidth ? .infinity : nil)
+            // 글자가 커져 두 줄이 되어도 위아래가 붙지 않도록 최소 여백을 둔다.
+            .padding(.vertical, metrics.spacing.xs)
+            .frame(minHeight: size.height(metrics))
+            .background(isEnabled ? theme.colors[keyPath: fill] : theme.colors.surfaceMuted, in: shape)
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? StateOpacity.pressed : 1)
+            .animation(.app(metrics.duration.fast), value: configuration.isPressed)
+    }
+}
+
 // MARK: - Text(Plain)
 
 /// 배경 없이 텍스트만 노출하는 3차 액션 버튼.
@@ -289,6 +371,26 @@ public extension ButtonStyle where Self == SecondaryButtonStyle {
         border: KeyPath<ColorTokens, Color> = \.borderStrong
     ) -> SecondaryButtonStyle {
         SecondaryButtonStyle(size: size, isFullWidth: isFullWidth, border: border)
+    }
+}
+
+public extension ButtonStyle where Self == MutedButtonStyle {
+    static var appMuted: MutedButtonStyle {
+        MutedButtonStyle()
+    }
+
+    static func appMuted(size: AppButtonSize, isFullWidth: Bool = true) -> MutedButtonStyle {
+        MutedButtonStyle(size: size, isFullWidth: isFullWidth)
+    }
+}
+
+public extension ButtonStyle where Self == DestructiveButtonStyle {
+    static var appDestructive: DestructiveButtonStyle {
+        DestructiveButtonStyle()
+    }
+
+    static func appDestructive(size: AppButtonSize, isFullWidth: Bool = true) -> DestructiveButtonStyle {
+        DestructiveButtonStyle(size: size, isFullWidth: isFullWidth)
     }
 }
 

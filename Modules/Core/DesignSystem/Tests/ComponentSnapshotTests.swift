@@ -75,6 +75,54 @@ struct ComponentSnapshotTests {
         #expect(failure == nil, "\(failure ?? "")")
     }
 
+    @Test("채움 확인 버튼", arguments: conditions)
+    func filledConfirmButtons(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            VStack(spacing: 12) {
+                HStack(spacing: 8) {
+                    Button("취소") {}
+                        .buttonStyle(.appMuted)
+                    Button("삭제") {}
+                        .buttonStyle(.appDestructive)
+                }
+                HStack(spacing: 8) {
+                    Button("취소") {}
+                        .buttonStyle(.appMuted)
+                        .disabled(true)
+                    Button("삭제") {}
+                        .buttonStyle(.appDestructive)
+                        .disabled(true)
+                }
+            }
+            .padding()
+            .appScreenBackground(),
+            named: "FilledConfirmButtons",
+            size: CGSize(width: 320, height: 160),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
+    @Test("요약 카드", arguments: conditions)
+    func summaryCard(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            AppSummaryCard {
+                AppKeyValueRow(title: "포함된 일정", value: "DAY 1")
+                AppKeyValueRow(title: "받은 반응", value: "2개")
+            }
+            .padding()
+            .appScreenBackground(),
+            named: "AppSummaryCard",
+            size: CGSize(width: 320, height: 160),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
     @Test("목록 행", arguments: conditions)
     func listRow(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
         let failure = Snapshot.compare(
