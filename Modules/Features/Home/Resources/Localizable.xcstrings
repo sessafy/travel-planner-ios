@@ -32,7 +32,13 @@
     "새 여행 만들기": {
       "extractionState": "manual"
     },
+    "아직 여행이 없어요": {
+      "extractionState": "manual"
+    },
     "여행가는구름": {
+      "extractionState": "manual"
+    },
+    "여행을 만들고 친구를 초대해\n함께 갈 곳을 정해보세요": {
       "extractionState": "manual"
     },
     "전체 보기": {
@@ -44,7 +50,13 @@
     "제주 서귀포시 · 02.03 - 02.06": {
       "extractionState": "manual"
     },
+    "초대 링크를 받았다면, 앱 설치 후\n받은 링크를 한 번 더 눌러주세요": {
+      "extractionState": "manual"
+    },
     "초대코드": {
+      "extractionState": "manual"
+    },
+    "초대코드로 참여하기": {
       "extractionState": "manual"
     },
     "초대코드를 입력하고 참여하기": {

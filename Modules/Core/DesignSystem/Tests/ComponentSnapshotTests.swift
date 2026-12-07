@@ -218,4 +218,35 @@ struct ComponentSnapshotTests {
 
         #expect(failure == nil, "\(failure ?? "")")
     }
+
+    /// 카운터가 도움말 줄 오른쪽에 붙고, 초과하면 오류 문구와 함께 위험 색으로 바뀌는지 본다.
+    @Test("글자 수 카운터 입력", arguments: conditions)
+    func textFieldCounter(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            VStack(spacing: 16) {
+                AppTextField(
+                    title: "닉네임",
+                    placeholder: "닉네임",
+                    text: .constant("여행가는구름"),
+                    helperText: "2~13자",
+                    characterLimit: 13
+                )
+                AppTextField(
+                    title: "닉네임",
+                    placeholder: "닉네임",
+                    text: .constant("여행가는구름여행가는구름여행"),
+                    state: .error("13자까지 쓸 수 있어요"),
+                    characterLimit: 13
+                )
+            }
+            .padding()
+            .appScreenBackground(),
+            named: "AppTextFieldCounter",
+            size: CGSize(width: 320, height: 260),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
 }

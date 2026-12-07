@@ -14,7 +14,21 @@ import UserNotifications
 /// `didFinishLaunching` 전에 생성되므로 라우터를 여기서 만들어 뷰에 넘긴다.
 @MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    let router = AppRouter(gate: AllowAllDeepLinkGate())
+    let router = AppRouter(
+        gate: AllowAllDeepLinkGate(),
+        initialPhase: AppDelegate.initialPhase(arguments: ProcessInfo.processInfo.arguments)
+    )
+
+    /// UI 테스트가 `UITestLaunchArgument.skipOnboarding` 으로 실행했으면 스플래시를 건너뛴다.
+    /// DEBUG 에서만 인자를 본다.
+    static func initialPhase(arguments: [String]) -> LaunchPhase {
+        #if DEBUG
+            if arguments.contains(UITestLaunchArgument.skipOnboarding) {
+                return .signedOut
+            }
+        #endif
+        return .splash
+    }
 
     func application(
         _ application: UIApplication,

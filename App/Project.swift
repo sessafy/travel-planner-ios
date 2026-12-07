@@ -15,9 +15,11 @@ let project = Project.app(
     dependencies: [
         .module(.feature("Home")),
         .module(.feature("Login")),
+        .module(.feature("My")),
         .module(.feature("Trip")),
         .module(.featureInterface("Home")),
         .module(.featureInterface("Login")),
+        .module(.featureInterface("My")),
         .module(.featureInterface("Trip")),
         .module(.data),
         .module(.domain),
@@ -43,6 +45,8 @@ let project = Project.app(
         .module(.diagnostics), // 진단 싱크·브레드크럼 테스트
         .module(.domain), // 캐시 비우기 연결 테스트의 SessionStatus
         .module(.featureFlags), // 플래그 제공자 선택 테스트
+        .module(.featureInterface("Login")), // AppRoute 테스트의 LoginRoute
+        .module(.featureInterface("My")), // AppRoute 테스트의 MyRoute
         .module(.featureInterface("Trip")), // Route·라우터 테스트의 TripRoute
         .module(.navigation), // AppRoute 테스트
         .module(.networking), // NetworkBreadcrumbAdapter 테스트

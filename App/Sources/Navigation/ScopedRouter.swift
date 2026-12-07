@@ -15,6 +15,8 @@ final class ScopedRouter: Routing {
         case tab(AppTab)
         /// 모달 하나. 그 모달이 떠 있는 동안만 요청을 반영한다.
         case presented(PresentedRoute.ID)
+        /// 로그인 흐름(로그인 화면 위 스택). 로그인 전에만 요청을 반영한다.
+        case auth
     }
 
     let scope: Scope
@@ -67,17 +69,23 @@ final class ScopedRouter: Routing {
             body(&appRouter[path: tab])
         case let .presented(id):
             body(&appRouter[presentedPath: id])
+        case .auth:
+            body(&appRouter.authPath)
         }
     }
 
-    /// 탭 문맥은 항상 유효하다. 모달 문맥은 자기 모달이 지금 떠 있을 때만 유효하다.
+    /// 탭 문맥은 로그인한 동안만 유효하다. 로그아웃 뒤 늦게 온 push 가 탭 스택에 쌓여 다음 로그인 때 이전 화면이 보이지 않게 한다.
+    /// 모달 문맥은 자기 모달이 지금 떠 있을 때만 유효하다.
     /// 모달이 닫힌 뒤 늦게 온 요청(비동기 작업 뒤의 push·dismiss 등)이 다음 모달을 바꾸지 않게 한다.
+    /// 로그인 흐름 문맥은 로그인 전에만 유효하다. 로그인 뒤 늦게 온 요청이 탭 위에 모달을 띄우지 않게 한다.
     private func isActive(in appRouter: AppRouter) -> Bool {
         switch scope {
         case .tab:
-            true
+            appRouter.phase == .signedIn
         case let .presented(id):
             appRouter.presented?.id == id
+        case .auth:
+            appRouter.phase == .signedOut
         }
     }
 }

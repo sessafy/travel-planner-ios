@@ -1,6 +1,12 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "%lld/%lld" : {
+      "shouldTranslate" : false
+    },
+    "%lld자 중 %lld자" : {
+
+    },
     "'%@'에 해당하는 항목을 찾지 못했습니다." : {
 
     },

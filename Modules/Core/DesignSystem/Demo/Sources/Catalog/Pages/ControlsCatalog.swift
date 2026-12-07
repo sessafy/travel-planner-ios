@@ -11,6 +11,8 @@ import SwiftUI
 struct ControlsCatalog: View {
     /// 칩 예시 문구.
     private static let chipTitles = ["전체", "진행 중", "완료"]
+    /// 카운터 예시의 글자 수 제한.
+    private static let nicknameLimit = 13
 
     @Environment(\.theme) private var theme
 
@@ -19,6 +21,7 @@ struct ControlsCatalog: View {
     @State private var text = ""
     @State private var errorText = "abc"
     @State private var keyword = ""
+    @State private var nickname = "여행가는구름"
     @State private var selectedChip = 0
 
     var body: some View {
@@ -76,6 +79,14 @@ struct ControlsCatalog: View {
                         text: $errorText,
                         state: .error("8자 이상 입력해야 합니다."),
                         isSecure: true
+                    )
+                    AppTextField(
+                        title: "닉네임",
+                        placeholder: "닉네임",
+                        text: $nickname,
+                        state: nickname.count > Self.nicknameLimit ? .error("13자까지 쓸 수 있어요") : .normal,
+                        helperText: "2~13자",
+                        characterLimit: Self.nicknameLimit
                     )
                     AppSearchField(placeholder: "검색", text: $keyword)
                 }

@@ -104,6 +104,18 @@ enum DesignSystemStrings {
         String(localized: "검색어 지우기", bundle: .module)
     }
 
+    // MARK: 글자 수 카운터
+
+    /// 입력 필드 아래 "6/13" 카운터.
+    static func characterCounter(count: Int, limit: Int) -> String {
+        String(localized: "\(count)/\(limit)", bundle: .module)
+    }
+
+    /// 카운터를 VoiceOver 로 읽을 때의 문장.
+    static func characterCountAccessibilityValue(count: Int, limit: Int) -> String {
+        String(localized: "\(limit)자 중 \(count)자", bundle: .module)
+    }
+
     // MARK: 알림 종류 (VoiceOver 접두어)
 
     static var kindInfo: String {
