@@ -42,4 +42,31 @@ struct TripRoutePathComponentsTests {
     func init_남는세그먼트_nil() {
         #expect(TripRoute(pathComponents: ["trips", "1", "x"]) == nil)
     }
+
+    // MARK: 초대 링크
+
+    @Test
+    func initInvitation_invite와코드_초대Route() {
+        #expect(TripRoute(invitationPathComponents: ["invite", "K7Q2MX"]) == .invitation(code: "K7Q2MX"))
+    }
+
+    @Test
+    func initInvitation_소문자코드_그대로둠() {
+        #expect(TripRoute(invitationPathComponents: ["invite", "k7q2mx"]) == .invitation(code: "k7q2mx"))
+    }
+
+    @Test
+    func initInvitation_대문자invite_초대Route() {
+        #expect(TripRoute(invitationPathComponents: ["Invite", "K7Q2MX"]) == .invitation(code: "K7Q2MX"))
+    }
+
+    @Test(arguments: [["invite"], ["invite", ""], ["invite", "A", "B"], ["trips", "1"], []])
+    func initInvitation_형식이다름_nil(components: [String]) {
+        #expect(TripRoute(invitationPathComponents: components) == nil)
+    }
+
+    @Test
+    func init_초대세그먼트_nil() {
+        #expect(TripRoute(pathComponents: ["invite", "K7Q2MX"]) == nil)
+    }
 }

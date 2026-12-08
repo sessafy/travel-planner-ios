@@ -2,7 +2,7 @@
 //  TripDemoApp.swift
 //  TripDemo
 //
-//  Trip 화면만 띄우는 데모 앱. 첫 화면에서 여행 만들기와 여행 상세로 간다.
+//  Trip 화면만 띄우는 데모 앱. 첫 화면에서 여행 만들기와 여행 상세, 초대 링크 진입으로 간다.
 //  앱의 RootView 가 하는 일(스택 생성, Route → 화면 매핑, 라우터 모달 표시)을 Trip 범위에서만 흉내 낸다.
 //
 
@@ -37,6 +37,13 @@ struct TripDemoApp: App {
                     Button("1인 여행 상세") {
                         router.push(TripRoute.detail(id: TripDetailViewState.soloSampleID))
                     }
+                    Section("초대 링크로 진입(동행자)") {
+                        ForEach(DemoInvitation.allCases, id: \.self) { invitation in
+                            Button(invitation.title) {
+                                router.present(TripRoute.invitation(code: invitation.code), style: .fullScreenCover)
+                            }
+                        }
+                    }
                 }
                 .navigationTitle("Trip Demo")
                 .navigationDestination(for: TripRoute.self) { route in
@@ -47,15 +54,20 @@ struct TripDemoApp: App {
                 NavigationStack { screen(for: modal.route) }
             }
             .fullScreenCover(item: modal(.fullScreenCover)) { modal in
-                NavigationStack { screen(for: modal.route) }
+                DemoModalStack(route: modal.route, parent: router, screen: screen(for:router:))
             }
             .theme(.standard)
         }
     }
 
-    /// 앱의 `AppContainer+Trip` 과 같은 매핑. 데모에는 탭·모달 문맥이 하나뿐이라 라우터도 하나다.
-    @ViewBuilder
+    /// 앱의 `AppContainer+Trip` 과 같은 매핑. 시트는 루트 라우터를 그대로 쓴다.
     private func screen(for route: TripRoute) -> some View {
+        screen(for: route, router: router)
+    }
+
+    /// 전체 화면 모달은 안에서 push 할 수 있게 모달 전용 라우터(`DemoModalRouter`)를 넘긴다.
+    @ViewBuilder
+    private func screen(for route: TripRoute, router: any Routing) -> some View {
         switch route {
         case .create:
             TripCreateView(state: .sample, router: router)
@@ -63,6 +75,12 @@ struct TripDemoApp: App {
             TripDetailView(state: .sample(for: id), router: router)
         case let .invite(id, isNewlyCreated):
             TripInviteView(state: .sample(for: id), isNewlyCreated: isNewlyCreated, router: router)
+        case let .invitation(code):
+            TripInvitationView(code: code, router: router)
+        case let .candidateReactions(tripID):
+            TripCandidateReactionView(state: .sample(for: tripID), router: router)
+        case let .suggestPlace(tripID):
+            TripPlaceSuggestView(state: .sample(for: tripID), router: router)
         case let .addCandidate(tripID):
             TripCandidateAddSheet(state: .sample(for: tripID), router: router)
         case let .duplicateCandidate(tripID, candidateID):
@@ -103,5 +121,95 @@ private struct DemoModal: Identifiable {
 
     var id: TripRoute {
         route
+    }
+}
+
+/// 데모 첫 화면에서 여는 초대 코드. 코드마다 다른 결과 화면이 뜬다.
+private enum DemoInvitation: CaseIterable {
+    case open
+    case confirmed
+    case full
+    case deleted
+    case offline
+    case invalid
+
+    var title: String {
+        switch self {
+        case .open: "참여 가능(7.1)"
+        case .confirmed: "확정된 여행(7.5)"
+        case .full: "인원 초과(9.x)"
+        case .deleted: "삭제된 여행(9.x)"
+        case .offline: "네트워크 오류(9.x)"
+        case .invalid: "유효하지 않은 링크(9.x)"
+        }
+    }
+
+    var code: String {
+        switch self {
+        case .open: TripInvitationOutcome.openSampleCode
+        case .confirmed: TripInvitationOutcome.confirmedSampleCode
+        case .full: TripInvitationOutcome.fullSampleCode
+        case .deleted: TripInvitationOutcome.deletedSampleCode
+        case .offline: TripInvitationOutcome.offlineSampleCode
+        case .invalid: DemoValue.invalidCode
+        }
+    }
+}
+
+private enum DemoValue {
+    static let invalidCode = "NOPE00"
+}
+
+/// 전체 화면 모달 안의 스택. 앱의 `RootView` 가 모달마다 라우터를 따로 두는 것을 흉내 낸다.
+private struct DemoModalStack<Screen: View>: View {
+    init(route: TripRoute, parent: Router, screen: @escaping (TripRoute, any Routing) -> Screen) {
+        self.route = route
+        self.screen = screen
+        _router = State(initialValue: DemoModalRouter(parent: parent))
+    }
+
+    private let route: TripRoute
+    private let screen: (TripRoute, any Routing) -> Screen
+    @State private var router: DemoModalRouter
+
+    var body: some View {
+        NavigationStack(path: $router.path) {
+            screen(route, router)
+                .navigationDestination(for: TripRoute.self) { route in
+                    screen(route, router)
+                }
+        }
+    }
+}
+
+/// 모달 안에서 쓰는 라우터. push 는 모달 스택에 쌓고, 모달 표시·닫기는 루트 라우터에 맡긴다.
+@Observable
+private final class DemoModalRouter: Routing {
+    init(parent: Router) {
+        self.parent = parent
+    }
+
+    var path = NavigationPath()
+    private let parent: Router
+
+    func push(_ route: some Route) {
+        path.append(route)
+    }
+
+    func pop() {
+        guard !path.isEmpty else { return }
+        path.removeLast()
+    }
+
+    func popToRoot() {
+        path.removeLast(path.count)
+    }
+
+    func present(_ route: some Route, style: PresentationStyle) {
+        parent.present(route, style: style)
+    }
+
+    func dismiss() {
+        parent.dismiss()
     }
 }

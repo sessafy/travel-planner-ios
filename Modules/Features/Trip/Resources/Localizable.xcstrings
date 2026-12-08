@@ -35,6 +35,12 @@
     "%@ · 좋아요 %lld": {
       "extractionState": "manual"
     },
+    "%@ 님이 제안": {
+      "extractionState": "manual"
+    },
+    "%@ 님이 초대했어요": {
+      "extractionState": "manual"
+    },
     "%@ 일정": {
       "extractionState": "manual"
     },
@@ -44,6 +50,9 @@
     "%@%@ 삭제할까요?": {
       "extractionState": "manual",
       "comment": "후보 이름과 받침에 맞춘 목적격 조사(을/를)"
+    },
+    "%lld/%lld": {
+      "extractionState": "manual"
     },
     "%lld/%lld명": {
       "extractionState": "manual"
@@ -55,6 +64,9 @@
       "extractionState": "manual"
     },
     "%lld곳 추가": {
+      "extractionState": "manual"
+    },
+    "%lld번째 후보, 총 %lld개": {
       "extractionState": "manual"
     },
     "'의견 받는 중'으로 돌아가요. 숨겨진 후보가 다시 보이고, 일정과 반응을 다시 수정할 수 있어요.": {
@@ -73,6 +85,9 @@
       "extractionState": "manual"
     },
     "12.27 (일)": {
+      "extractionState": "manual"
+    },
+    "12.27 (일) - 12.29 (화)": {
       "extractionState": "manual"
     },
     "12.27 - 12.29": {
@@ -97,6 +112,12 @@
       "extractionState": "manual"
     },
     "DAY %lld": {
+      "extractionState": "manual"
+    },
+    "가고 싶은 곳을\n제안해주세요": {
+      "extractionState": "manual"
+    },
+    "가고 싶은 장소 제안하기": {
       "extractionState": "manual"
     },
     "강릉": {
@@ -135,16 +156,34 @@
     "같은 이름의 후보가 이미 있어요": {
       "extractionState": "manual"
     },
+    "같이 가고 싶은 이유를 적어주세요": {
+      "extractionState": "manual"
+    },
     "같이 보고 싶은 이유를 적어주세요": {
       "extractionState": "manual"
     },
     "경포해변": {
       "extractionState": "manual"
     },
+    "계획자 %@ · %lld/%lld명": {
+      "extractionState": "manual"
+    },
+    "계획자가 여행을 삭제해 참여할 수 없어요": {
+      "extractionState": "manual"
+    },
+    "계획자가 일정을 확정하면\n같은 링크에서 확인할 수 있어요": {
+      "extractionState": "manual"
+    },
+    "계획자가 확정한 일정이에요. 보기만 할 수 있어요": {
+      "extractionState": "manual"
+    },
     "과반": {
       "extractionState": "manual"
     },
     "그래도 추가할까요?": {
+      "extractionState": "manual"
+    },
+    "기간": {
       "extractionState": "manual"
     },
     "나를 포함해 최대 4명까지 함께할 수 있어요": {
@@ -154,6 +193,9 @@
       "extractionState": "manual"
     },
     "날짜": {
+      "extractionState": "manual"
+    },
+    "네트워크 상태를 확인하고 다시 시도해주세요": {
       "extractionState": "manual"
     },
     "노을구름": {
@@ -183,7 +225,13 @@
     "둘째 날": {
       "extractionState": "manual"
     },
+    "뒤로": {
+      "extractionState": "manual"
+    },
     "링크 복사": {
+      "extractionState": "manual"
+    },
+    "링크가 맞는지 계획자에게 확인해주세요": {
       "extractionState": "manual"
     },
     "링크와 코드는 같아요. 확정 후에도 자리가 남아 있으면 참여할 수 있어요": {
@@ -195,6 +243,9 @@
     "멤버 %lld/%lld명": {
       "extractionState": "manual"
     },
+    "멤버 응답": {
+      "extractionState": "manual"
+    },
     "모두 좋아요": {
       "extractionState": "manual"
     },
@@ -204,6 +255,9 @@
     "바다구름": {
       "extractionState": "manual"
     },
+    "반응 수정하기": {
+      "extractionState": "manual"
+    },
     "반응 좋은 순이에요.": {
       "extractionState": "manual"
     },
@@ -211,6 +265,9 @@
       "extractionState": "manual"
     },
     "반응 현황은 준비 중이에요": {
+      "extractionState": "manual"
+    },
+    "반응을 모두 남겼어요": {
       "extractionState": "manual"
     },
     "받은 반응": {
@@ -232,6 +289,9 @@
       "extractionState": "manual"
     },
     "삭제": {
+      "extractionState": "manual"
+    },
+    "삭제된 여행이에요": {
       "extractionState": "manual"
     },
     "삭제하면 일정에서도 빠지고, 받은 반응도 함께 지워져요.": {
@@ -264,6 +324,9 @@
     "여행가는구름": {
       "extractionState": "manual"
     },
+    "여행에서 나가기": {
+      "extractionState": "manual"
+    },
     "여행은 2명 이상일 때 확정돼요. 후보와 일정은 지금처럼 계속 준비할 수 있어요.": {
       "extractionState": "manual"
     },
@@ -282,7 +345,13 @@
     "여행지별 반응": {
       "extractionState": "manual"
     },
+    "연결이 원활하지 않아요": {
+      "extractionState": "manual"
+    },
     "오죽헌": {
+      "extractionState": "manual"
+    },
+    "유효하지 않은 초대 링크예요": {
       "extractionState": "manual"
     },
     "응답 완료": {
@@ -298,6 +367,9 @@
       "extractionState": "manual"
     },
     "이 날 일정에 있어요": {
+      "extractionState": "manual"
+    },
+    "이 장소, 어때요?": {
       "extractionState": "manual"
     },
     "이 후보를 삭제할까요?": {
@@ -318,6 +390,9 @@
     "장소 정보를 직접 입력해주세요.": {
       "extractionState": "manual"
     },
+    "장소 제안": {
+      "extractionState": "manual"
+    },
     "장소명 *": {
       "extractionState": "manual"
     },
@@ -325,6 +400,15 @@
       "extractionState": "manual"
     },
     "점심은 여기서 회": {
+      "extractionState": "manual"
+    },
+    "제안하기": {
+      "extractionState": "manual"
+    },
+    "제안한 장소도 모두의 반응을 받아요": {
+      "extractionState": "manual"
+    },
+    "제안한 후보는 계획자만 수정·삭제할 수 있어요": {
       "extractionState": "manual"
     },
     "좋아요": {
@@ -342,7 +426,22 @@
     "주소": {
       "extractionState": "manual"
     },
+    "주소를 입력해주세요": {
+      "extractionState": "manual"
+    },
     "지역": {
+      "extractionState": "manual"
+    },
+    "참여 인원": {
+      "extractionState": "manual"
+    },
+    "참여 인원이 다 찼어요": {
+      "extractionState": "manual"
+    },
+    "참여하기": {
+      "extractionState": "manual"
+    },
+    "참여하면 후보에 좋아요·별로를 남기고\n가고 싶은 장소를 제안할 수 있어요": {
       "extractionState": "manual"
     },
     "첫째 날": {
@@ -372,13 +471,22 @@
     "포함된 일정": {
       "extractionState": "manual"
     },
+    "한 여행에는 계획자를 포함해\n최대 4명까지 참여할 수 있어요": {
+      "extractionState": "manual"
+    },
     "함께 갈 여행을 만들어요": {
+      "extractionState": "manual"
+    },
+    "홈으로": {
       "extractionState": "manual"
     },
     "확정": {
       "extractionState": "manual"
     },
     "확정 일정 보기": {
+      "extractionState": "manual"
+    },
+    "확정 전까지 반응을 바꿀 수 있어요": {
       "extractionState": "manual"
     },
     "확정 취소": {
@@ -397,6 +505,9 @@
       "extractionState": "manual"
     },
     "확정하면 일정·후보·반응을 수정할 수 없고, 일정에 없는 후보는 숨겨져요.": {
+      "extractionState": "manual"
+    },
+    "후보": {
       "extractionState": "manual"
     },
     "후보 %lld": {

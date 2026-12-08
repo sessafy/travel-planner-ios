@@ -249,6 +249,36 @@ struct FlowComponentSnapshotTests {
         #expect(failure == nil, "\(failure ?? "")")
     }
 
+    @Test("완료 화면 틀 - 제목 위 한 줄", arguments: conditions)
+    func completionLayoutWithEyebrow(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            AppCompletionLayout(
+                eyebrow: "여행가는구름 님이 초대했어요",
+                title: "강릉 바다 보러 가자",
+                onClose: {},
+                illustration: {
+                    AppIllustrationPlaceholder()
+                        .frame(width: 144, height: 120)
+                },
+                content: {
+                    AppSummaryCard {
+                        AppKeyValueRow(title: "지역", value: "강원 강릉")
+                    }
+                },
+                actions: {
+                    Button("참여하기") {}
+                        .buttonStyle(.appPrimary(size: .large))
+                }
+            ),
+            named: "AppCompletionLayout-eyebrow",
+            size: CGSize(width: 390, height: 700),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
     @Test("정보 띠", arguments: conditions)
     func inlineNotice(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
         let failure = Snapshot.compare(

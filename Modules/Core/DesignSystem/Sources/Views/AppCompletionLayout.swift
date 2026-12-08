@@ -15,7 +15,9 @@ import SwiftUI
 ///   `ViewThatFits`가 스크롤 없는 판과 스크롤 판을 함께 배치하므로 두 인스턴스가 생기고, 상태가 둘로 나뉜다.
 ///   상태는 이 틀을 쓰는 화면이 들고 값으로 넘긴다.
 public struct AppCompletionLayout<Illustration: View, Content: View, Actions: View>: View {
+    /// - Parameter eyebrow: 제목 바로 위에 보라 작은 글씨로 놓는 한 줄(예: 초대자). `nil`이면 그리지 않는다.
     public init(
+        eyebrow: String? = nil,
         title: String,
         subtitle: String? = nil,
         onClose: @escaping () -> Void,
@@ -23,6 +25,7 @@ public struct AppCompletionLayout<Illustration: View, Content: View, Actions: Vi
         @ViewBuilder content: () -> Content,
         @ViewBuilder actions: () -> Actions
     ) {
+        self.eyebrow = eyebrow
         self.title = title
         self.subtitle = subtitle
         self.onClose = onClose
@@ -31,6 +34,7 @@ public struct AppCompletionLayout<Illustration: View, Content: View, Actions: Vi
         self.actions = actions()
     }
 
+    public var eyebrow: String?
     public let title: String
     public var subtitle: String?
     public let onClose: () -> Void
@@ -76,6 +80,11 @@ public struct AppCompletionLayout<Illustration: View, Content: View, Actions: Vi
         VStack(spacing: spacing.xl) {
             VStack(spacing: spacing.md) {
                 illustration
+                if let eyebrow {
+                    // 제목 위에 둬서 VoiceOver도 "초대자 → 제목" 순서로 읽는다.
+                    Text(eyebrow)
+                        .appText(\.captionStrong, color: \.accentText)
+                }
                 Text(title)
                     .appText(\.titleMedium, color: \.textPrimary)
                     .accessibilityAddTraits(.isHeader)

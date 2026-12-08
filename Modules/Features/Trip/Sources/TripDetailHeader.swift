@@ -9,6 +9,8 @@ import SwiftUI
 /// 여행 상세 맨 위. 지역·기간 라벨과 진행 태그, 제목, 날짜·인원.
 struct TripDetailHeader: View {
     let state: TripDetailViewState
+    /// 셋째 줄. `nil`이면 `state.periodSummary`(날짜·인원)를 보인다.
+    var subtitle: String?
 
     @Environment(\.theme) private var theme
 
@@ -22,7 +24,7 @@ struct TripDetailHeader: View {
             Text(state.title)
                 .appText(\.titleLarge, color: \.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text(state.periodSummary)
+            Text(subtitle ?? state.periodSummary)
                 .appText(\.bodySmall, color: \.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

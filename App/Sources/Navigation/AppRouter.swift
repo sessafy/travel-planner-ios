@@ -184,10 +184,14 @@ final class AppRouter {
         phase = .signedOut
     }
 
+    /// 떠 있던 모달을 닫고 탭·스택을 바꾼 뒤, 링크에 모달이 있으면 그 위에 띄운다.
     private func apply(_ link: DeepLink) {
         presented = nil
         selectedTab = link.tab
         paths[link.tab] = link.path
+        if let modal = link.modal {
+            presented = PresentedRoute(root: modal.route, style: modal.style)
+        }
     }
 }
 

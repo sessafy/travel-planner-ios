@@ -17,6 +17,15 @@ public enum TripRoute: Route {
     /// 동행자 초대. 여행 만들기 2/2 단계로 push 되면 `isNewlyCreated` 가 `true` 이고,
     /// 상세에서 전체 화면으로 띄우면 `false` 다. 제목과 닫기 동작이 이 값으로 갈린다.
     case invite(id: TripID, isNewlyCreated: Bool)
+    /// 초대 링크로 들어온 동행자의 진입 화면. 계획자가 동행자를 부르는 `invite(id:isNewlyCreated:)` 와 다르다.
+    ///
+    /// 딥링크 대상이다(`init?(invitationPathComponents:)`). 코드는 외부 입력이라 화면이 조회 결과로
+    /// 초대 진입·확정 일정·오류 중 하나를 고른다.
+    case invitation(code: String)
+    /// 초대받은 동행자가 후보 카드에 차례로 반응하는 화면. 다 반응하면 같은 화면이 완료 상태로 바뀐다.
+    case candidateReactions(tripID: TripID)
+    /// 동행자가 가고 싶은 장소를 후보로 제안하는 화면.
+    case suggestPlace(tripID: TripID)
 
     // MARK: 상세에서 띄우는 화면
 
