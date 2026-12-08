@@ -18,10 +18,10 @@ public struct Terms: Identifiable, Equatable, Sendable {
     public let version: Int
     /// 필수 약관이면 `true`. 필수 약관에 모두 동의해야 다음으로 간다.
     public let isRequired: Bool
-    /// 약관 내용 페이지 주소.
-    public let contentURL: URL
+    /// 약관 내용 페이지 주소. 볼 내용이 없는 항목(만 14세 이상 확인)은 `nil` 이고, 이때는 [보기] 버튼을 숨긴다.
+    public let contentURL: URL?
 
-    public init(id: Int64, kind: TermsKind, title: String, version: Int, isRequired: Bool, contentURL: URL) {
+    public init(id: Int64, kind: TermsKind, title: String, version: Int, isRequired: Bool, contentURL: URL?) {
         self.id = id
         self.kind = kind
         self.title = title

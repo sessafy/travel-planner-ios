@@ -15,7 +15,20 @@ import Testing
 @Suite("RemoteMemberRepository")
 struct RemoteMemberRepositoryTests {
     private let reporter = SpyDiagnosticReporter()
-    private let response = Components.Schemas.MemberResponse(memberId: 7, nickname: "여행자1234", provider: .naver)
+    private let response = Components.Schemas.MemberResponse(
+        marketingAgreed: true,
+        memberId: 7,
+        nickname: "여행자1234",
+        profile: .init(character: "CAT", color: "MINT"),
+        provider: .naver
+    )
+    private let member = Member(
+        id: 7,
+        nickname: "여행자1234",
+        profile: MemberProfile(color: "MINT", character: "CAT"),
+        provider: .naver,
+        isMarketingAgreed: true
+    )
     private let errorBody = Components.Schemas.ErrorResponse(code: "CODE", message: "")
 
     @Test("내 정보 200 응답을 도메인 회원으로 변환한다")
@@ -24,7 +37,7 @@ struct RemoteMemberRepositoryTests {
 
         let member = try await repository.fetchMe()
 
-        #expect(member == Member(id: 7, nickname: "여행자1234", provider: .naver))
+        #expect(member == self.member)
     }
 
     @Test("내 정보 403 은 termsNotAgreed 로 바뀐다")
@@ -57,40 +70,59 @@ struct RemoteMemberRepositoryTests {
         #expect(reporter.reported.map(\.operationID) == ["getMe"])
     }
 
-    @Test("닉네임 수정 200 응답을 도메인 회원으로 변환한다")
-    func updateNickname_ok_mapsToDomain() async throws {
-        let repository = makeRepository(StubAPI(updateNickname: .success(.ok(.init(body: .json(response))))))
+    @Test("프로필 변경은 닉네임·색·캐릭터를 보내고 200 응답을 도메인 회원으로 변환한다")
+    func updateProfile_ok_sendsProfileAndMapsToDomain() async throws {
+        let client = StubAPI(updateProfile: .success(.ok(.init(body: .json(response)))))
+        let repository = makeRepository(client)
 
-        let member = try await repository.updateNickname("여행자1234")
+        let updated = try await repository.updateProfile(
+            nickname: "부산가자",
+            profile: MemberProfile(color: "CORAL", character: nil)
+        )
 
-        #expect(member == Member(id: 7, nickname: "여행자1234", provider: .naver))
+        #expect(updated == member)
+        let inputs = await client.recorder.updateProfileInputs
+        if case let .json(body) = inputs.first?.body {
+            #expect(body == .init(character: nil, color: "CORAL", nickname: "부산가자"))
+        } else {
+            Issue.record("프로필 변경 요청 본문이 없다")
+        }
     }
 
-    @Test("닉네임 수정 409 는 duplicateNickname 으로 바뀐다")
-    func updateNickname_conflict_throwsDuplicateNickname() async {
-        let repository = makeRepository(StubAPI(updateNickname: .success(.conflict(.init(body: .json(errorBody))))))
+    @Test("프로필 변경 409 는 duplicateNickname 으로 바뀐다")
+    func updateProfile_conflict_throwsDuplicateNickname() async {
+        let repository = makeRepository(StubAPI(updateProfile: .success(.conflict(.init(body: .json(errorBody))))))
 
         await #expect(throws: MemberError.duplicateNickname) {
-            try await repository.updateNickname("중복")
+            try await repository.updateProfile(nickname: "중복", profile: member.profile)
         }
     }
 
-    @Test("닉네임 수정 400 은 invalidNickname 으로 바뀐다")
-    func updateNickname_badRequest_throwsInvalidNickname() async {
-        let repository = makeRepository(StubAPI(updateNickname: .success(.badRequest(.init(body: .json(errorBody))))))
+    @Test("프로필 변경 400 은 invalidProfile 로 바뀐다")
+    func updateProfile_badRequest_throwsInvalidProfile() async {
+        let repository = makeRepository(StubAPI(updateProfile: .success(.badRequest(.init(body: .json(errorBody))))))
 
-        await #expect(throws: MemberError.invalidNickname) {
-            try await repository.updateNickname("")
+        await #expect(throws: MemberError.invalidProfile) {
+            try await repository.updateProfile(nickname: "a", profile: member.profile)
         }
     }
 
-    @Test("닉네임 수정 403 은 termsNotAgreed 로 바뀐다")
-    func updateNickname_forbidden_throwsTermsNotAgreed() async {
-        let repository = makeRepository(StubAPI(updateNickname: .success(.forbidden(.init(body: .json(errorBody))))))
+    @Test("마케팅 동의 변경 200 응답을 도메인 회원으로 변환한다")
+    func updateMarketingAgreement_ok_mapsToDomain() async throws {
+        let repository = makeRepository(StubAPI(updateMarketingAgreement: .success(.ok(.init(body: .json(response))))))
 
-        await #expect(throws: MemberError.termsNotAgreed) {
-            try await repository.updateNickname("여행자")
+        #expect(try await repository.updateMarketingAgreement(true) == member)
+    }
+
+    @Test("마케팅 동의 변경 전송 실패는 보고하고 unavailable 로 바뀐다")
+    func updateMarketingAgreement_transportFailure_reportsAndThrowsUnavailable() async {
+        let failure = wrappedByRuntime(URLError(.cannotConnectToHost), operationID: "updateMarketingAgreement")
+        let repository = makeRepository(StubAPI(updateMarketingAgreement: .failure(failure)))
+
+        await #expect(throws: MemberError.unavailable) {
+            try await repository.updateMarketingAgreement(false)
         }
+        #expect(reporter.reported.map(\.operationID) == ["updateMarketingAgreement"])
     }
 
     @Test("소셜 로그인 종류를 모두 도메인 값으로 바꾼다", arguments: [
@@ -102,7 +134,8 @@ struct RemoteMemberRepositoryTests {
         payload: Components.Schemas.MemberResponse.ProviderPayload,
         expected: SocialProvider
     ) async throws {
-        let response = Components.Schemas.MemberResponse(memberId: 1, nickname: "n", provider: payload)
+        var response = response
+        response.provider = payload
         let repository = makeRepository(StubAPI(getMe: .success(.ok(.init(body: .json(response))))))
 
         #expect(try await repository.fetchMe().provider == expected)

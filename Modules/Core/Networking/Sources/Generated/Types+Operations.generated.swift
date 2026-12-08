@@ -13,12 +13,17 @@ public import struct Foundation.Date
 public enum Operations {
     /// 소셜 로그인
     ///
-    /// 소셜 로그인 SDK가 준 토큰을 보내면, 서버가 소셜 서비스에 확인한 뒤 우리 토큰을 발급한다.
-    /// 처음 로그인한 사람은 이때 회원이 만들어지고, 닉네임은 서버가 자동으로 만든다.
+    /// 소셜 로그인 SDK가 준 토큰을 보내면, 서버가 소셜 서비스에 확인한다.
+    /// - 이미 가입한 회원: 우리 토큰을 준다 (signupRequired = false).
+    ///   약관이 바뀌었으면 termsAgreementRequired가 true다 → 다시 동의 화면, POST /terms/agreements
+    /// - 처음 온 사람: **회원을 저장하지 않고** 가입용 임시 토큰을 준다 (signupRequired = true).
+    ///   약관 동의 화면(1.6)을 보여 주고, 동의하면 POST /auth/signup을 보낸다.
+    ///   약관에 동의하기 전에는 개인정보(소셜 계정 번호)를 저장하지 않기 위해서다.
     ///
     /// 실패 code
     /// - 400 BAD_REQUEST: 필수 값 누락
     /// - 401 SOCIAL_AUTH_FAILED: 소셜 토큰 확인 실패
+    /// - 403 WITHDRAWN_MEMBER: 탈퇴한 지 30일이 안 된 소셜 계정 → 안내 팝업(1.3)을 보여 주고 로그인 화면에 머문다
     ///
     ///
     /// - Remark: HTTP `POST /auth/login`.
@@ -206,6 +211,57 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/auth/login/POST/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/auth/login/POST/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.Login.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.Login.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// WITHDRAWN_MEMBER
+            ///
+            /// - Remark: Generated from `#/paths//auth/login/post(login)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.Login.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.Login.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
                             response: self
                         )
                     }
@@ -630,6 +686,826 @@ public enum Operations {
             }
         }
     }
+    /// 회원가입 (약관 동의)
+    ///
+    /// 로그인 응답의 signupRequired가 true일 때, 약관 동의 화면(1.6)에서 '동의하고 시작하기'를 누르면 보낸다.
+    /// 서버는 이때 회원과 약관 동의 기록을 함께 저장하고, 닉네임과 프로필 색을 자동으로 만든 뒤 우리 토큰을 준다.
+    /// 마케팅 동의 여부도 이 값으로 저장된다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 필수 값 누락
+    /// - 400 REQUIRED_TERMS_NOT_AGREED: 필수 약관 중 동의하지 않은 것이 있음
+    /// - 401 INVALID_SIGNUP_TOKEN: 가입용 임시 토큰이 만료(10분)됐거나 가짜임 → 안내 후 로그인 화면으로 보낸다
+    /// - 409 ALREADY_SIGNED_UP: 이미 가입이 끝난 소셜 계정 (가입 버튼을 두 번 누른 경우 등) → 다시 로그인하면 된다
+    ///
+    ///
+    /// - Remark: HTTP `POST /auth/signup`.
+    /// - Remark: Generated from `#/paths//auth/signup/post(signup)`.
+    public enum Signup {
+        public static let id: Swift.String = "signup"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/auth/signup/POST/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.Signup.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.Signup.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.Signup.Input.Headers
+            /// - Remark: Generated from `#/paths/auth/signup/POST/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/auth/signup/POST/requestBody/content/application\/json`.
+                case json(Components.Schemas.SignupRequest)
+            }
+            public var body: Operations.Signup.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - headers:
+            ///   - body:
+            public init(
+                headers: Operations.Signup.Input.Headers = .init(),
+                body: Operations.Signup.Input.Body
+            ) {
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Created: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/auth/signup/POST/responses/201/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/auth/signup/POST/responses/201/content/application\/json`.
+                    case json(Components.Schemas.TokenResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.TokenResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.Signup.Output.Created.Body
+                /// Creates a new `Created`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.Signup.Output.Created.Body) {
+                    self.body = body
+                }
+            }
+            /// Created
+            ///
+            /// - Remark: Generated from `#/paths//auth/signup/post(signup)/responses/201`.
+            ///
+            /// HTTP response code: `201 created`.
+            case created(Operations.Signup.Output.Created)
+            /// The associated value of the enum case if `self` is `.created`.
+            ///
+            /// - Throws: An error if `self` is not `.created`.
+            /// - SeeAlso: `.created`.
+            public var created: Operations.Signup.Output.Created {
+                get throws {
+                    switch self {
+                    case let .created(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "created",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct BadRequest: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/auth/signup/POST/responses/400/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/auth/signup/POST/responses/400/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.Signup.Output.BadRequest.Body
+                /// Creates a new `BadRequest`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.Signup.Output.BadRequest.Body) {
+                    self.body = body
+                }
+            }
+            /// BAD_REQUEST 또는 REQUIRED_TERMS_NOT_AGREED
+            ///
+            /// - Remark: Generated from `#/paths//auth/signup/post(signup)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.Signup.Output.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Operations.Signup.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/auth/signup/POST/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/auth/signup/POST/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.Signup.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.Signup.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// INVALID_SIGNUP_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//auth/signup/post(signup)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.Signup.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.Signup.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/auth/signup/POST/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/auth/signup/POST/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.Signup.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.Signup.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// ALREADY_SIGNED_UP
+            ///
+            /// - Remark: Generated from `#/paths//auth/signup/post(signup)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.Signup.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.Signup.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 초대 링크로 여행 미리보기
+    ///
+    /// 초대 링크를 눌렀을 때 처음 부른다. 로그인 없이 부를 수 있다. (1차는 링크로만 참여하고, 코드 입력 칸은 없다)
+    /// 확정 여부와 관계없이 참여 화면(7.1)을 보여 준다. 로그인 전에는 확정 일정을 보여 주지 않는다.
+    /// 확정된 여행도 자리가 남아 있으면 참여할 수 있고, 참여한 뒤 여행 화면에서 확정 일정을 본다.
+    /// '참여하기'를 누르면 로그인 안 한 사람은 로그인 화면으로, 로그인한 사람은 POST /join을 부른 뒤 여행 화면으로 간다.
+    ///
+    /// 실패 code
+    /// - 404 INVITE_CODE_NOT_FOUND: 없는 코드이거나 형식이 틀림 → 잘못된 링크(9.3)
+    /// - 410 TRIP_DELETED: 삭제된 여행 → 삭제된 여행(9.4)
+    ///
+    ///
+    /// - Remark: HTTP `GET /invitations/{inviteCode}`.
+    /// - Remark: Generated from `#/paths//invitations/{inviteCode}/get(previewInvitation)`.
+    public enum PreviewInvitation {
+        public static let id: Swift.String = "previewInvitation"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/invitations/{inviteCode}/GET/path`.
+            public struct Path: Sendable, Hashable {
+                /// 초대 코드. 초대 링크에서 꺼낸 값. 영문 대문자와 숫자 6자리다. 소문자로 보내도 대문자로 처리한다
+                ///
+                /// - Remark: Generated from `#/paths/invitations/{inviteCode}/GET/path/inviteCode`.
+                public var inviteCode: Swift.String
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - inviteCode: 초대 코드. 초대 링크에서 꺼낸 값. 영문 대문자와 숫자 6자리다. 소문자로 보내도 대문자로 처리한다
+                public init(inviteCode: Swift.String) {
+                    self.inviteCode = inviteCode
+                }
+            }
+            public var path: Operations.PreviewInvitation.Input.Path
+            /// - Remark: Generated from `#/paths/invitations/{inviteCode}/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.PreviewInvitation.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.PreviewInvitation.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.PreviewInvitation.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.PreviewInvitation.Input.Path,
+                headers: Operations.PreviewInvitation.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/invitations/{inviteCode}/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/invitations/{inviteCode}/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.InvitationPreviewResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.InvitationPreviewResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.PreviewInvitation.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.PreviewInvitation.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//invitations/{inviteCode}/get(previewInvitation)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.PreviewInvitation.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.PreviewInvitation.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/invitations/{inviteCode}/GET/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/invitations/{inviteCode}/GET/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.PreviewInvitation.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.PreviewInvitation.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// INVITE_CODE_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//invitations/{inviteCode}/get(previewInvitation)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.PreviewInvitation.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.PreviewInvitation.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Gone: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/invitations/{inviteCode}/GET/responses/410/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/invitations/{inviteCode}/GET/responses/410/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.PreviewInvitation.Output.Gone.Body
+                /// Creates a new `Gone`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.PreviewInvitation.Output.Gone.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_DELETED
+            ///
+            /// - Remark: Generated from `#/paths//invitations/{inviteCode}/get(previewInvitation)/responses/410`.
+            ///
+            /// HTTP response code: `410 gone`.
+            case gone(Operations.PreviewInvitation.Output.Gone)
+            /// The associated value of the enum case if `self` is `.gone`.
+            ///
+            /// - Throws: An error if `self` is not `.gone`.
+            /// - SeeAlso: `.gone`.
+            public var gone: Operations.PreviewInvitation.Output.Gone {
+                get throws {
+                    switch self {
+                    case let .gone(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "gone",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 여행 참여
+    ///
+    /// 로그인한 뒤 '참여하기'를 누르면 부른다.
+    /// 로그인 화면을 거쳐 왔다면, 앱은 로그인 전에 받은 초대 코드를 기억했다가 여기에 넣는다.
+    /// 확정된 여행이어도 자리가 있으면 참여할 수 있다.
+    /// 이미 멤버(계획자 포함)라면 오류 없이 여행 정보를 그대로 돌려준다. 앱은 그 여행으로 들어가면 된다.
+    ///
+    /// 실패 code
+    /// - 409 TRIP_FULL: 인원이 가득 참 (최대 4명)
+    /// - 404 INVITE_CODE_NOT_FOUND, 410 TRIP_DELETED: 미리보기와 같음
+    ///
+    ///
+    /// - Remark: HTTP `POST /invitations/{inviteCode}/join`.
+    /// - Remark: Generated from `#/paths//invitations/{inviteCode}/join/post(joinTrip)`.
+    public enum JoinTrip {
+        public static let id: Swift.String = "joinTrip"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/invitations/{inviteCode}/join/POST/path`.
+            public struct Path: Sendable, Hashable {
+                /// 초대 코드. 초대 링크에서 꺼낸 값. 영문 대문자와 숫자 6자리다. 소문자로 보내도 대문자로 처리한다
+                ///
+                /// - Remark: Generated from `#/paths/invitations/{inviteCode}/join/POST/path/inviteCode`.
+                public var inviteCode: Swift.String
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - inviteCode: 초대 코드. 초대 링크에서 꺼낸 값. 영문 대문자와 숫자 6자리다. 소문자로 보내도 대문자로 처리한다
+                public init(inviteCode: Swift.String) {
+                    self.inviteCode = inviteCode
+                }
+            }
+            public var path: Operations.JoinTrip.Input.Path
+            /// - Remark: Generated from `#/paths/invitations/{inviteCode}/join/POST/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.JoinTrip.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.JoinTrip.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.JoinTrip.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.JoinTrip.Input.Path,
+                headers: Operations.JoinTrip.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/invitations/{inviteCode}/join/POST/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/invitations/{inviteCode}/join/POST/responses/200/content/application\/json`.
+                    case json(Components.Schemas.TripDetailResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.TripDetailResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.JoinTrip.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.JoinTrip.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//invitations/{inviteCode}/join/post(joinTrip)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.JoinTrip.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.JoinTrip.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/invitations/{inviteCode}/join/POST/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/invitations/{inviteCode}/join/POST/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.JoinTrip.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.JoinTrip.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//invitations/{inviteCode}/join/post(joinTrip)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.JoinTrip.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.JoinTrip.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/invitations/{inviteCode}/join/POST/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/invitations/{inviteCode}/join/POST/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.JoinTrip.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.JoinTrip.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// INVITE_CODE_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//invitations/{inviteCode}/join/post(joinTrip)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.JoinTrip.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.JoinTrip.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/invitations/{inviteCode}/join/POST/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/invitations/{inviteCode}/join/POST/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.JoinTrip.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.JoinTrip.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_FULL
+            ///
+            /// - Remark: Generated from `#/paths//invitations/{inviteCode}/join/post(joinTrip)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.JoinTrip.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.JoinTrip.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
     /// 내 정보
     ///
     /// 앱을 실행할 때 로그인 상태 확인과 마이페이지 프로필에 쓴다.
@@ -637,7 +1513,7 @@ public enum Operations {
     /// 실패 code
     /// - 401 TOKEN_EXPIRED: access token 만료 → POST /auth/refresh 후 다시 요청
     /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜 → 로그인 화면
-    /// - 403 TERMS_NOT_AGREED: 약관 동의 전 → 약관 동의 화면
+    /// - 403 TERMS_NOT_AGREED: 약관 동의 전이거나 약관이 바뀜 → 약관 동의 화면
     ///
     ///
     /// - Remark: HTTP `GET /members/me`.
@@ -745,7 +1621,7 @@ public enum Operations {
                     self.body = body
                 }
             }
-            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            /// INVALID_TOKEN 또는 TOKEN_EXPIRED
             ///
             /// - Remark: Generated from `#/paths//members/me/get(getMe)/responses/401`.
             ///
@@ -850,44 +1726,41 @@ public enum Operations {
             }
         }
     }
-    /// 닉네임 수정
+    /// 마케팅 정보 수신 동의 바꾸기
     ///
-    /// 실패 code
-    /// - 400 BAD_REQUEST: 닉네임이 비어 있음
-    /// - 409 DUPLICATE_NICKNAME: 다른 회원이 쓰는 닉네임
+    /// 마이페이지 토글에서 쓴다. 언제든 바꿀 수 있고, 서버는 바꾼 기록(언제, 무엇으로)을 남긴다.
     ///
-    ///
-    /// - Remark: HTTP `PATCH /members/me`.
-    /// - Remark: Generated from `#/paths//members/me/patch(updateNickname)`.
-    public enum UpdateNickname {
-        public static let id: Swift.String = "updateNickname"
+    /// - Remark: HTTP `PUT /members/me/marketing-agreement`.
+    /// - Remark: Generated from `#/paths//members/me/marketing-agreement/put(updateMarketingAgreement)`.
+    public enum UpdateMarketingAgreement {
+        public static let id: Swift.String = "updateMarketingAgreement"
         public struct Input: Sendable, Hashable {
-            /// - Remark: Generated from `#/paths/members/me/PATCH/header`.
+            /// - Remark: Generated from `#/paths/members/me/marketing-agreement/PUT/header`.
             public struct Headers: Sendable, Hashable {
-                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UpdateNickname.AcceptableContentType>]
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UpdateMarketingAgreement.AcceptableContentType>]
                 /// Creates a new `Headers`.
                 ///
                 /// - Parameters:
                 ///   - accept:
-                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UpdateNickname.AcceptableContentType>] = .defaultValues()) {
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UpdateMarketingAgreement.AcceptableContentType>] = .defaultValues()) {
                     self.accept = accept
                 }
             }
-            public var headers: Operations.UpdateNickname.Input.Headers
-            /// - Remark: Generated from `#/paths/members/me/PATCH/requestBody`.
+            public var headers: Operations.UpdateMarketingAgreement.Input.Headers
+            /// - Remark: Generated from `#/paths/members/me/marketing-agreement/PUT/requestBody`.
             @frozen public enum Body: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/members/me/PATCH/requestBody/content/application\/json`.
-                case json(Components.Schemas.NicknameUpdateRequest)
+                /// - Remark: Generated from `#/paths/members/me/marketing-agreement/PUT/requestBody/content/application\/json`.
+                case json(Components.Schemas.MarketingAgreementRequest)
             }
-            public var body: Operations.UpdateNickname.Input.Body
+            public var body: Operations.UpdateMarketingAgreement.Input.Body
             /// Creates a new `Input`.
             ///
             /// - Parameters:
             ///   - headers:
             ///   - body:
             public init(
-                headers: Operations.UpdateNickname.Input.Headers = .init(),
-                body: Operations.UpdateNickname.Input.Body
+                headers: Operations.UpdateMarketingAgreement.Input.Headers = .init(),
+                body: Operations.UpdateMarketingAgreement.Input.Body
             ) {
                 self.headers = headers
                 self.body = body
@@ -895,9 +1768,9 @@ public enum Operations {
         }
         @frozen public enum Output: Sendable, Hashable {
             public struct Ok: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/members/me/PATCH/responses/200/content`.
+                /// - Remark: Generated from `#/paths/members/me/marketing-agreement/PUT/responses/200/content`.
                 @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/members/me/PATCH/responses/200/content/application\/json`.
+                    /// - Remark: Generated from `#/paths/members/me/marketing-agreement/PUT/responses/200/content/application\/json`.
                     case json(Components.Schemas.MemberResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
@@ -913,26 +1786,26 @@ public enum Operations {
                     }
                 }
                 /// Received HTTP response body
-                public var body: Operations.UpdateNickname.Output.Ok.Body
+                public var body: Operations.UpdateMarketingAgreement.Output.Ok.Body
                 /// Creates a new `Ok`.
                 ///
                 /// - Parameters:
                 ///   - body: Received HTTP response body
-                public init(body: Operations.UpdateNickname.Output.Ok.Body) {
+                public init(body: Operations.UpdateMarketingAgreement.Output.Ok.Body) {
                     self.body = body
                 }
             }
             /// OK
             ///
-            /// - Remark: Generated from `#/paths//members/me/patch(updateNickname)/responses/200`.
+            /// - Remark: Generated from `#/paths//members/me/marketing-agreement/put(updateMarketingAgreement)/responses/200`.
             ///
             /// HTTP response code: `200 ok`.
-            case ok(Operations.UpdateNickname.Output.Ok)
+            case ok(Operations.UpdateMarketingAgreement.Output.Ok)
             /// The associated value of the enum case if `self` is `.ok`.
             ///
             /// - Throws: An error if `self` is not `.ok`.
             /// - SeeAlso: `.ok`.
-            public var ok: Operations.UpdateNickname.Output.Ok {
+            public var ok: Operations.UpdateMarketingAgreement.Output.Ok {
                 get throws {
                     switch self {
                     case let .ok(response):
@@ -945,61 +1818,10 @@ public enum Operations {
                     }
                 }
             }
-            public struct BadRequest: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/members/me/PATCH/responses/400/content`.
-                @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/members/me/PATCH/responses/400/content/application\/json`.
-                    case json(Components.Schemas.ErrorResponse)
-                    /// The associated value of the enum case if `self` is `.json`.
-                    ///
-                    /// - Throws: An error if `self` is not `.json`.
-                    /// - SeeAlso: `.json`.
-                    public var json: Components.Schemas.ErrorResponse {
-                        get throws {
-                            switch self {
-                            case let .json(body):
-                                return body
-                            }
-                        }
-                    }
-                }
-                /// Received HTTP response body
-                public var body: Operations.UpdateNickname.Output.BadRequest.Body
-                /// Creates a new `BadRequest`.
-                ///
-                /// - Parameters:
-                ///   - body: Received HTTP response body
-                public init(body: Operations.UpdateNickname.Output.BadRequest.Body) {
-                    self.body = body
-                }
-            }
-            /// BAD_REQUEST(빈 닉네임 등)
-            ///
-            /// - Remark: Generated from `#/paths//members/me/patch(updateNickname)/responses/400`.
-            ///
-            /// HTTP response code: `400 badRequest`.
-            case badRequest(Operations.UpdateNickname.Output.BadRequest)
-            /// The associated value of the enum case if `self` is `.badRequest`.
-            ///
-            /// - Throws: An error if `self` is not `.badRequest`.
-            /// - SeeAlso: `.badRequest`.
-            public var badRequest: Operations.UpdateNickname.Output.BadRequest {
-                get throws {
-                    switch self {
-                    case let .badRequest(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "badRequest",
-                            response: self
-                        )
-                    }
-                }
-            }
             public struct Unauthorized: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/members/me/PATCH/responses/401/content`.
+                /// - Remark: Generated from `#/paths/members/me/marketing-agreement/PUT/responses/401/content`.
                 @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/members/me/PATCH/responses/401/content/application\/json`.
+                    /// - Remark: Generated from `#/paths/members/me/marketing-agreement/PUT/responses/401/content/application\/json`.
                     case json(Components.Schemas.ErrorResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
@@ -1015,26 +1837,26 @@ public enum Operations {
                     }
                 }
                 /// Received HTTP response body
-                public var body: Operations.UpdateNickname.Output.Unauthorized.Body
+                public var body: Operations.UpdateMarketingAgreement.Output.Unauthorized.Body
                 /// Creates a new `Unauthorized`.
                 ///
                 /// - Parameters:
                 ///   - body: Received HTTP response body
-                public init(body: Operations.UpdateNickname.Output.Unauthorized.Body) {
+                public init(body: Operations.UpdateMarketingAgreement.Output.Unauthorized.Body) {
                     self.body = body
                 }
             }
             /// TOKEN_EXPIRED 또는 INVALID_TOKEN
             ///
-            /// - Remark: Generated from `#/paths//members/me/patch(updateNickname)/responses/401`.
+            /// - Remark: Generated from `#/paths//members/me/marketing-agreement/put(updateMarketingAgreement)/responses/401`.
             ///
             /// HTTP response code: `401 unauthorized`.
-            case unauthorized(Operations.UpdateNickname.Output.Unauthorized)
+            case unauthorized(Operations.UpdateMarketingAgreement.Output.Unauthorized)
             /// The associated value of the enum case if `self` is `.unauthorized`.
             ///
             /// - Throws: An error if `self` is not `.unauthorized`.
             /// - SeeAlso: `.unauthorized`.
-            public var unauthorized: Operations.UpdateNickname.Output.Unauthorized {
+            public var unauthorized: Operations.UpdateMarketingAgreement.Output.Unauthorized {
                 get throws {
                     switch self {
                     case let .unauthorized(response):
@@ -1047,10 +1869,141 @@ public enum Operations {
                     }
                 }
             }
-            public struct Forbidden: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/members/me/PATCH/responses/403/content`.
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// [변경 가능] 프로필 변경 (아이콘·닉네임)
+    ///
+    /// 프로필 변경 화면(8.6)의 저장 버튼에서 부른다. 닉네임, 색, 캐릭터를 한 번에 바꾼다.
+    /// 아이콘은 단색 6가지나 캐릭터 6가지 중 하나를 고른다. 단색을 고르면 character는 null이다.
+    /// 바꾸지 않은 값도 지금 값 그대로 보낸다.
+    /// 변경 가능한 부분: 색·캐릭터 이름표(각 6가지)는 디자인이 정하면 확정한다. 요청·응답 모양은 바뀌지 않을 예정이다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 닉네임이 2~13자가 아니거나 한글·영문·숫자 말고 다른 글자가 있음, 없는 색·캐릭터
+    /// - 409 DUPLICATE_NICKNAME: 다른 회원이 쓰는 닉네임
+    ///
+    ///
+    /// - Remark: HTTP `PUT /members/me/profile`.
+    /// - Remark: Generated from `#/paths//members/me/profile/put(updateProfile)`.
+    public enum UpdateProfile {
+        public static let id: Swift.String = "updateProfile"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/members/me/profile/PUT/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UpdateProfile.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UpdateProfile.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.UpdateProfile.Input.Headers
+            /// - Remark: Generated from `#/paths/members/me/profile/PUT/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/members/me/profile/PUT/requestBody/content/application\/json`.
+                case json(Components.Schemas.ProfileUpdateRequest)
+            }
+            public var body: Operations.UpdateProfile.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - headers:
+            ///   - body:
+            public init(
+                headers: Operations.UpdateProfile.Input.Headers = .init(),
+                body: Operations.UpdateProfile.Input.Body
+            ) {
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/members/me/profile/PUT/responses/200/content`.
                 @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/members/me/PATCH/responses/403/content/application\/json`.
+                    /// - Remark: Generated from `#/paths/members/me/profile/PUT/responses/200/content/application\/json`.
+                    case json(Components.Schemas.MemberResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.MemberResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateProfile.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateProfile.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//members/me/profile/put(updateProfile)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.UpdateProfile.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.UpdateProfile.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/members/me/profile/PUT/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/members/me/profile/PUT/responses/401/content/application\/json`.
                     case json(Components.Schemas.ErrorResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
@@ -1066,42 +2019,93 @@ public enum Operations {
                     }
                 }
                 /// Received HTTP response body
-                public var body: Operations.UpdateNickname.Output.Forbidden.Body
-                /// Creates a new `Forbidden`.
+                public var body: Operations.UpdateProfile.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
                 ///
                 /// - Parameters:
                 ///   - body: Received HTTP response body
-                public init(body: Operations.UpdateNickname.Output.Forbidden.Body) {
+                public init(body: Operations.UpdateProfile.Output.Unauthorized.Body) {
                     self.body = body
                 }
             }
-            /// TERMS_NOT_AGREED
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
             ///
-            /// - Remark: Generated from `#/paths//members/me/patch(updateNickname)/responses/403`.
+            /// - Remark: Generated from `#/paths//members/me/profile/put(updateProfile)/responses/401`.
             ///
-            /// HTTP response code: `403 forbidden`.
-            case forbidden(Operations.UpdateNickname.Output.Forbidden)
-            /// The associated value of the enum case if `self` is `.forbidden`.
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.UpdateProfile.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
             ///
-            /// - Throws: An error if `self` is not `.forbidden`.
-            /// - SeeAlso: `.forbidden`.
-            public var forbidden: Operations.UpdateNickname.Output.Forbidden {
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.UpdateProfile.Output.Unauthorized {
                 get throws {
                     switch self {
-                    case let .forbidden(response):
+                    case let .unauthorized(response):
                         return response
                     default:
                         try throwUnexpectedResponseStatus(
-                            expectedStatus: "forbidden",
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct BadRequest: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/members/me/profile/PUT/responses/400/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/members/me/profile/PUT/responses/400/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateProfile.Output.BadRequest.Body
+                /// Creates a new `BadRequest`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateProfile.Output.BadRequest.Body) {
+                    self.body = body
+                }
+            }
+            /// BAD_REQUEST
+            ///
+            /// - Remark: Generated from `#/paths//members/me/profile/put(updateProfile)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.UpdateProfile.Output.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Operations.UpdateProfile.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
                             response: self
                         )
                     }
                 }
             }
             public struct Conflict: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/members/me/PATCH/responses/409/content`.
+                /// - Remark: Generated from `#/paths/members/me/profile/PUT/responses/409/content`.
                 @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/members/me/PATCH/responses/409/content/application\/json`.
+                    /// - Remark: Generated from `#/paths/members/me/profile/PUT/responses/409/content/application\/json`.
                     case json(Components.Schemas.ErrorResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
@@ -1117,26 +2121,26 @@ public enum Operations {
                     }
                 }
                 /// Received HTTP response body
-                public var body: Operations.UpdateNickname.Output.Conflict.Body
+                public var body: Operations.UpdateProfile.Output.Conflict.Body
                 /// Creates a new `Conflict`.
                 ///
                 /// - Parameters:
                 ///   - body: Received HTTP response body
-                public init(body: Operations.UpdateNickname.Output.Conflict.Body) {
+                public init(body: Operations.UpdateProfile.Output.Conflict.Body) {
                     self.body = body
                 }
             }
             /// DUPLICATE_NICKNAME
             ///
-            /// - Remark: Generated from `#/paths//members/me/patch(updateNickname)/responses/409`.
+            /// - Remark: Generated from `#/paths//members/me/profile/put(updateProfile)/responses/409`.
             ///
             /// HTTP response code: `409 conflict`.
-            case conflict(Operations.UpdateNickname.Output.Conflict)
+            case conflict(Operations.UpdateProfile.Output.Conflict)
             /// The associated value of the enum case if `self` is `.conflict`.
             ///
             /// - Throws: An error if `self` is not `.conflict`.
             /// - SeeAlso: `.conflict`.
-            public var conflict: Operations.UpdateNickname.Output.Conflict {
+            public var conflict: Operations.UpdateProfile.Output.Conflict {
                 get throws {
                     switch self {
                     case let .conflict(response):
@@ -1180,19 +2184,25 @@ public enum Operations {
             }
         }
     }
-    /// 회원 탈퇴
+    /// [변경 가능] 회원 탈퇴
     ///
-    /// 회원 정보, 내가 만든 여행, 내가 남긴 반응을 삭제한다. 약관 동의 기록만 법적 보관을 위해 남긴다.
-    /// Apple로 가입한 회원은 서버가 Apple 연결 해제도 함께 처리한다.
+    /// 탈퇴하면 바로 쓸 수 없게 되고, 30일 동안 보관한 뒤 완전히 삭제한다.
+    /// 30일 안에는 고객센터(이메일)로 복구를 요청할 수 있고, 같은 소셜 계정으로 다시 가입할 수 없다.
+    /// 내가 제안한 후보는 남고, 내 반응은 지워진다.
+    /// 내가 계획자인 여행은 동행자가 있으면 가장 먼저 참여한 동행자가 계획자가 되고, 동행자가 없으면 여행이 삭제된다.
+    /// 서버는 소셜 서비스(카카오, 네이버, Apple)와의 연결도 끊는다.
+    /// 약관 동의 전이어도 부를 수 있다. (약관이 바뀌었을 때 "동의 또는 탈퇴"를 고를 수 있어야 하기 때문)
     /// 성공하면 앱은 저장된 토큰을 지우고 로그인 화면으로 보낸다.
     ///
+    /// 변경 가능한 부분: 30일 안에 복구할 때 반응·여행·계획자 권한을 어디까지 되살릴지는 기획 답변을 기다리는 중이다. 요청·응답 모양은 바뀌지 않을 예정이다.
     ///
-    /// - Remark: HTTP `DELETE /members/me`.
-    /// - Remark: Generated from `#/paths//members/me/delete(withdraw)`.
+    ///
+    /// - Remark: HTTP `POST /members/me/withdrawal`.
+    /// - Remark: Generated from `#/paths//members/me/withdrawal/post(withdraw)`.
     public enum Withdraw {
         public static let id: Swift.String = "withdraw"
         public struct Input: Sendable, Hashable {
-            /// - Remark: Generated from `#/paths/members/me/DELETE/header`.
+            /// - Remark: Generated from `#/paths/members/me/withdrawal/POST/header`.
             public struct Headers: Sendable, Hashable {
                 public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.Withdraw.AcceptableContentType>]
                 /// Creates a new `Headers`.
@@ -1204,12 +2214,23 @@ public enum Operations {
                 }
             }
             public var headers: Operations.Withdraw.Input.Headers
+            /// - Remark: Generated from `#/paths/members/me/withdrawal/POST/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/members/me/withdrawal/POST/requestBody/content/application\/json`.
+                case json(Components.Schemas.WithdrawalRequest)
+            }
+            public var body: Operations.Withdraw.Input.Body
             /// Creates a new `Input`.
             ///
             /// - Parameters:
             ///   - headers:
-            public init(headers: Operations.Withdraw.Input.Headers = .init()) {
+            ///   - body:
+            public init(
+                headers: Operations.Withdraw.Input.Headers = .init(),
+                body: Operations.Withdraw.Input.Body
+            ) {
                 self.headers = headers
+                self.body = body
             }
         }
         @frozen public enum Output: Sendable, Hashable {
@@ -1219,13 +2240,13 @@ public enum Operations {
             }
             /// No Content
             ///
-            /// - Remark: Generated from `#/paths//members/me/delete(withdraw)/responses/204`.
+            /// - Remark: Generated from `#/paths//members/me/withdrawal/post(withdraw)/responses/204`.
             ///
             /// HTTP response code: `204 noContent`.
             case noContent(Operations.Withdraw.Output.NoContent)
             /// No Content
             ///
-            /// - Remark: Generated from `#/paths//members/me/delete(withdraw)/responses/204`.
+            /// - Remark: Generated from `#/paths//members/me/withdrawal/post(withdraw)/responses/204`.
             ///
             /// HTTP response code: `204 noContent`.
             public static var noContent: Self {
@@ -1249,9 +2270,9 @@ public enum Operations {
                 }
             }
             public struct Unauthorized: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/members/me/DELETE/responses/401/content`.
+                /// - Remark: Generated from `#/paths/members/me/withdrawal/POST/responses/401/content`.
                 @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/members/me/DELETE/responses/401/content/application\/json`.
+                    /// - Remark: Generated from `#/paths/members/me/withdrawal/POST/responses/401/content/application\/json`.
                     case json(Components.Schemas.ErrorResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
@@ -1278,7 +2299,7 @@ public enum Operations {
             }
             /// TOKEN_EXPIRED 또는 INVALID_TOKEN
             ///
-            /// - Remark: Generated from `#/paths//members/me/delete(withdraw)/responses/401`.
+            /// - Remark: Generated from `#/paths//members/me/withdrawal/post(withdraw)/responses/401`.
             ///
             /// HTTP response code: `401 unauthorized`.
             case unauthorized(Operations.Withdraw.Output.Unauthorized)
@@ -1330,9 +2351,127 @@ public enum Operations {
             }
         }
     }
+    /// 지역 목록
+    ///
+    /// 여행 만들기(03)의 지역 선택에 쓴다. 전국 161개 지역을 시·도별로 묶어서 준다.
+    /// 첫 번째 칸에서 시·도(name)를, 두 번째 칸에서 그 안의 지역(regions)을 고른다.
+    /// 광주광역시와 전라남도는 2026년 7월 통합을 반영해 "전남광주" 하나로 묶는다. (예: 전남광주 광주, 경기 광주)
+    /// 로그인 없이 부를 수 있다. 목록은 거의 바뀌지 않으니 앱이 실행 중에 한 번 받아 두고 써도 된다.
+    ///
+    /// 지금 가짜 응답은 일부만 들어 있다. 실제 목록은 구현 때 채운다.
+    ///
+    ///
+    /// - Remark: HTTP `GET /regions`.
+    /// - Remark: Generated from `#/paths//regions/get(getRegions)`.
+    public enum GetRegions {
+        public static let id: Swift.String = "getRegions"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/regions/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetRegions.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetRegions.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.GetRegions.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - headers:
+            public init(headers: Operations.GetRegions.Input.Headers = .init()) {
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/regions/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/regions/GET/responses/200/content/application\/json`.
+                    case json([Components.Schemas.RegionGroupResponse])
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: [Components.Schemas.RegionGroupResponse] {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetRegions.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetRegions.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//regions/get(getRegions)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.GetRegions.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.GetRegions.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
     /// 약관 목록
     ///
-    /// 현재 버전의 약관 목록을 준다. 약관 동의 화면과 마이페이지 약관 보기에 쓴다.
+    /// 현재 버전의 약관 목록을 준다. 약관 동의 화면, 약관이 바뀌었을 때의 다시 동의 화면, 마이페이지 약관 보기에 쓴다.
     ///
     /// - Remark: HTTP `GET /terms`.
     /// - Remark: Generated from `#/paths//terms/get(getTerms)`.
@@ -1442,10 +2581,13 @@ public enum Operations {
             }
         }
     }
-    /// 약관 동의
+    /// 약관 다시 동의 (이미 가입한 회원)
     ///
-    /// 로그인 응답의 termsAgreementRequired가 true일 때, 약관 동의 화면에서 보낸다.
-    /// 성공하면 다른 API를 쓸 수 있다.
+    /// 약관이 바뀌어 이미 가입한 회원이 다시 동의할 때 쓴다.
+    /// 로그인 응답의 termsAgreementRequired가 true이거나, 다른 API가 TERMS_NOT_AGREED를 돌려줬을 때 보낸다.
+    /// 처음 가입할 때의 동의는 이 API가 아니라 POST /auth/signup으로 보낸다.
+    /// GET /terms로 받은 현재 약관 전체에 대한 동의 여부를 보낸다.
+    /// 성공하면 다른 API를 쓸 수 있다. 마케팅 동의 여부도 이 값으로 저장된다.
     ///
     /// 실패 code
     /// - 400 REQUIRED_TERMS_NOT_AGREED: 필수 약관 중 동의하지 않은 것이 있음
@@ -1523,6 +2665,57 @@ public enum Operations {
                     }
                 }
             }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/terms/agreements/POST/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/terms/agreements/POST/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.Agree.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.Agree.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//terms/agreements/post(agree)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.Agree.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.Agree.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
             public struct BadRequest: Sendable, Hashable {
                 /// - Remark: Generated from `#/paths/terms/agreements/POST/responses/400/content`.
                 @frozen public enum Body: Sendable, Hashable {
@@ -1574,10 +2767,125 @@ public enum Operations {
                     }
                 }
             }
-            public struct Unauthorized: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/terms/agreements/POST/responses/401/content`.
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 내 여행 목록 (홈)
+    ///
+    /// 내가 만든 여행과 참여한 여행을 "내 여행" 한 목록으로 준다. 순서는 서버가 정한 그대로 보여 준다.
+    /// 배지: ended가 true면 '끝남', 아니면 status대로 '의견 받는 중' / '확정'.
+    /// 목록이 비어 있으면 빈 홈(1.4)을 보여 준다.
+    ///
+    ///
+    /// - Remark: HTTP `GET /trips`.
+    /// - Remark: Generated from `#/paths//trips/get(getMyTrips)`.
+    public enum GetMyTrips {
+        public static let id: Swift.String = "getMyTrips"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetMyTrips.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetMyTrips.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.GetMyTrips.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - headers:
+            public init(headers: Operations.GetMyTrips.Input.Headers = .init()) {
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/GET/responses/200/content`.
                 @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/terms/agreements/POST/responses/401/content/application\/json`.
+                    /// - Remark: Generated from `#/paths/trips/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.MyTripsResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.MyTripsResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetMyTrips.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetMyTrips.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/get(getMyTrips)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.GetMyTrips.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.GetMyTrips.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/GET/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/GET/responses/401/content/application\/json`.
                     case json(Components.Schemas.ErrorResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
@@ -1593,26 +2901,26 @@ public enum Operations {
                     }
                 }
                 /// Received HTTP response body
-                public var body: Operations.Agree.Output.Unauthorized.Body
+                public var body: Operations.GetMyTrips.Output.Unauthorized.Body
                 /// Creates a new `Unauthorized`.
                 ///
                 /// - Parameters:
                 ///   - body: Received HTTP response body
-                public init(body: Operations.Agree.Output.Unauthorized.Body) {
+                public init(body: Operations.GetMyTrips.Output.Unauthorized.Body) {
                     self.body = body
                 }
             }
             /// TOKEN_EXPIRED 또는 INVALID_TOKEN
             ///
-            /// - Remark: Generated from `#/paths//terms/agreements/post(agree)/responses/401`.
+            /// - Remark: Generated from `#/paths//trips/get(getMyTrips)/responses/401`.
             ///
             /// HTTP response code: `401 unauthorized`.
-            case unauthorized(Operations.Agree.Output.Unauthorized)
+            case unauthorized(Operations.GetMyTrips.Output.Unauthorized)
             /// The associated value of the enum case if `self` is `.unauthorized`.
             ///
             /// - Throws: An error if `self` is not `.unauthorized`.
             /// - SeeAlso: `.unauthorized`.
-            public var unauthorized: Operations.Agree.Output.Unauthorized {
+            public var unauthorized: Operations.GetMyTrips.Output.Unauthorized {
                 get throws {
                     switch self {
                     case let .unauthorized(response):
@@ -1620,6 +2928,5763 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 여행 만들기
+    ///
+    /// 만든 사람이 계획자가 되고, 초대 코드가 함께 만들어진다.
+    /// 처음에는 계획자 혼자다. 혼자서도 후보 추가, 반응, 일정 짜기를 모두 할 수 있다. (확정만 2명 이상)
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 필수 값 누락, 이름이 15자 초과
+    /// - 400 REGION_NOT_FOUND: 없는 지역 코드
+    /// - 400 INVALID_TRIP_PERIOD: 시작일이 오늘(한국 시간)보다 앞, 종료일이 시작일보다 앞, 또는 99일 초과 (최대 98박 99일)
+    ///
+    ///
+    /// - Remark: HTTP `POST /trips`.
+    /// - Remark: Generated from `#/paths//trips/post(createTrip)`.
+    public enum CreateTrip {
+        public static let id: Swift.String = "createTrip"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/POST/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CreateTrip.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CreateTrip.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.CreateTrip.Input.Headers
+            /// - Remark: Generated from `#/paths/trips/POST/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/POST/requestBody/content/application\/json`.
+                case json(Components.Schemas.TripCreateRequest)
+            }
+            public var body: Operations.CreateTrip.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - headers:
+            ///   - body:
+            public init(
+                headers: Operations.CreateTrip.Input.Headers = .init(),
+                body: Operations.CreateTrip.Input.Body
+            ) {
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Created: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/POST/responses/201/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/POST/responses/201/content/application\/json`.
+                    case json(Components.Schemas.TripDetailResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.TripDetailResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CreateTrip.Output.Created.Body
+                /// Creates a new `Created`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CreateTrip.Output.Created.Body) {
+                    self.body = body
+                }
+            }
+            /// Created
+            ///
+            /// - Remark: Generated from `#/paths//trips/post(createTrip)/responses/201`.
+            ///
+            /// HTTP response code: `201 created`.
+            case created(Operations.CreateTrip.Output.Created)
+            /// The associated value of the enum case if `self` is `.created`.
+            ///
+            /// - Throws: An error if `self` is not `.created`.
+            /// - SeeAlso: `.created`.
+            public var created: Operations.CreateTrip.Output.Created {
+                get throws {
+                    switch self {
+                    case let .created(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "created",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/POST/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/POST/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CreateTrip.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CreateTrip.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/post(createTrip)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.CreateTrip.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.CreateTrip.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct BadRequest: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/POST/responses/400/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/POST/responses/400/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CreateTrip.Output.BadRequest.Body
+                /// Creates a new `BadRequest`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CreateTrip.Output.BadRequest.Body) {
+                    self.body = body
+                }
+            }
+            /// BAD_REQUEST 또는 INVALID_TRIP_PERIOD 또는 REGION_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/post(createTrip)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.CreateTrip.Output.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Operations.CreateTrip.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 여행 상세
+    ///
+    /// 여행 상세 화면 위쪽 정보와 멤버 목록. 후보, 반응 현황, 일정은 탭마다 따로 부른다.
+    ///
+    /// 실패 code
+    /// - 404 TRIP_NOT_FOUND: 없거나 삭제된 여행
+    /// - 403 NOT_TRIP_MEMBER: 이 여행의 멤버가 아님
+    ///
+    ///
+    /// - Remark: HTTP `GET /trips/{tripId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/get(getTrip)`.
+    public enum GetTrip {
+        public static let id: Swift.String = "getTrip"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/GET/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/GET/path/tripId`.
+                public var tripId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                public init(tripId: Swift.Int64) {
+                    self.tripId = tripId
+                }
+            }
+            public var path: Operations.GetTrip.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetTrip.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetTrip.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.GetTrip.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.GetTrip.Input.Path,
+                headers: Operations.GetTrip.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.TripDetailResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.TripDetailResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetTrip.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetTrip.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/get(getTrip)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.GetTrip.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.GetTrip.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/GET/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/GET/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetTrip.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetTrip.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/get(getTrip)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.GetTrip.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.GetTrip.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/GET/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/GET/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetTrip.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetTrip.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// NOT_TRIP_MEMBER
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/get(getTrip)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.GetTrip.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.GetTrip.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/GET/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/GET/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetTrip.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetTrip.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/get(getTrip)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.GetTrip.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.GetTrip.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 여행 수정
+    ///
+    /// 계획자만 할 수 있다. 이름과 날짜만 바꿀 수 있고, 지역은 바꿀 수 없다. (바꾸려면 여행을 새로 만든다)
+    /// 기간을 줄이면 범위 밖 DAY의 일정이 지워진다. 앱은 GET /trips/{tripId}/schedule로 지워질 일정이 있는지 보고 먼저 경고한다.
+    /// 확정된 여행은 수정할 수 없다. 확정을 취소한 뒤 수정한다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST, 400 INVALID_TRIP_PERIOD: 만들기와 같음
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `PUT /trips/{tripId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/put(updateTrip)`.
+    public enum UpdateTrip {
+        public static let id: Swift.String = "updateTrip"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/path/tripId`.
+                public var tripId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                public init(tripId: Swift.Int64) {
+                    self.tripId = tripId
+                }
+            }
+            public var path: Operations.UpdateTrip.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UpdateTrip.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UpdateTrip.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.UpdateTrip.Input.Headers
+            /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/requestBody/content/application\/json`.
+                case json(Components.Schemas.TripUpdateRequest)
+            }
+            public var body: Operations.UpdateTrip.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            public init(
+                path: Operations.UpdateTrip.Input.Path,
+                headers: Operations.UpdateTrip.Input.Headers = .init(),
+                body: Operations.UpdateTrip.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/200/content/application\/json`.
+                    case json(Components.Schemas.TripDetailResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.TripDetailResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateTrip.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateTrip.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/put(updateTrip)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.UpdateTrip.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.UpdateTrip.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateTrip.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateTrip.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/put(updateTrip)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.UpdateTrip.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.UpdateTrip.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct BadRequest: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/400/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/400/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateTrip.Output.BadRequest.Body
+                /// Creates a new `BadRequest`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateTrip.Output.BadRequest.Body) {
+                    self.body = body
+                }
+            }
+            /// BAD_REQUEST
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/put(updateTrip)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.UpdateTrip.Output.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Operations.UpdateTrip.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateTrip.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateTrip.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// NOT_TRIP_PLANNER
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/put(updateTrip)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.UpdateTrip.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.UpdateTrip.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateTrip.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateTrip.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/put(updateTrip)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.UpdateTrip.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.UpdateTrip.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/PUT/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateTrip.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateTrip.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_CONFIRMED
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/put(updateTrip)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.UpdateTrip.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.UpdateTrip.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 여행 삭제
+    ///
+    /// 계획자만 할 수 있다. 후보, 반응, 일정이 함께 지워지고, 초대 링크로 들어오면 '삭제된 여행' 안내가 나온다.
+    ///
+    /// 실패 code
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/delete(deleteTrip)`.
+    public enum DeleteTrip {
+        public static let id: Swift.String = "deleteTrip"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/DELETE/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/DELETE/path/tripId`.
+                public var tripId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                public init(tripId: Swift.Int64) {
+                    self.tripId = tripId
+                }
+            }
+            public var path: Operations.DeleteTrip.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/DELETE/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.DeleteTrip.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.DeleteTrip.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.DeleteTrip.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.DeleteTrip.Input.Path,
+                headers: Operations.DeleteTrip.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct NoContent: Sendable, Hashable {
+                /// Creates a new `NoContent`.
+                public init() {}
+            }
+            /// No Content
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/delete(deleteTrip)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            case noContent(Operations.DeleteTrip.Output.NoContent)
+            /// No Content
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/delete(deleteTrip)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            public static var noContent: Self {
+                .noContent(.init())
+            }
+            /// The associated value of the enum case if `self` is `.noContent`.
+            ///
+            /// - Throws: An error if `self` is not `.noContent`.
+            /// - SeeAlso: `.noContent`.
+            public var noContent: Operations.DeleteTrip.Output.NoContent {
+                get throws {
+                    switch self {
+                    case let .noContent(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "noContent",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/DELETE/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/DELETE/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.DeleteTrip.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.DeleteTrip.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/delete(deleteTrip)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.DeleteTrip.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.DeleteTrip.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/DELETE/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/DELETE/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.DeleteTrip.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.DeleteTrip.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// NOT_TRIP_PLANNER
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/delete(deleteTrip)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.DeleteTrip.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.DeleteTrip.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/DELETE/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/DELETE/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.DeleteTrip.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.DeleteTrip.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/delete(deleteTrip)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.DeleteTrip.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.DeleteTrip.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 후보 목록
+    ///
+    /// 후보 탭(04), 반응 카드(7.2), 일정에 장소 추가(5.1)에서 쓴다. 멤버 모두 볼 수 있다.
+    /// sort=ADDED(기본)는 추가한 순서, sort=REACTION은 반응 좋은 순서(좋아요 많은 순 → 별로 적은 순 → 추가한 순)다.
+    /// 확정된 여행이면 일정에 들어간 후보만 주고, 숨긴 개수를 hiddenCandidateCount로 알려 준다.
+    /// 7.2에서 아직 반응하지 않은 후보는 myReaction이 null인 것이다.
+    ///
+    /// 실패 code
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `GET /trips/{tripId}/candidates`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/get(getCandidates)`.
+    public enum GetCandidates {
+        public static let id: Swift.String = "getCandidates"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/path/tripId`.
+                public var tripId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                public init(tripId: Swift.Int64) {
+                    self.tripId = tripId
+                }
+            }
+            public var path: Operations.GetCandidates.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/query`.
+            public struct Query: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/query/sort`.
+                @frozen public enum SortPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                    case added = "ADDED"
+                    case reaction = "REACTION"
+                }
+                /// 정렬. 안 보내면 ADDED
+                ///
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/query/sort`.
+                public var sort: Operations.GetCandidates.Input.Query.SortPayload?
+                /// Creates a new `Query`.
+                ///
+                /// - Parameters:
+                ///   - sort: 정렬. 안 보내면 ADDED
+                public init(sort: Operations.GetCandidates.Input.Query.SortPayload? = nil) {
+                    self.sort = sort
+                }
+            }
+            public var query: Operations.GetCandidates.Input.Query
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetCandidates.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetCandidates.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.GetCandidates.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - query:
+            ///   - headers:
+            public init(
+                path: Operations.GetCandidates.Input.Path,
+                query: Operations.GetCandidates.Input.Query = .init(),
+                headers: Operations.GetCandidates.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.query = query
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.CandidateListResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.CandidateListResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetCandidates.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetCandidates.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/get(getCandidates)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.GetCandidates.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.GetCandidates.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetCandidates.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetCandidates.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/get(getCandidates)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.GetCandidates.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.GetCandidates.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/GET/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetCandidates.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetCandidates.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/get(getCandidates)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.GetCandidates.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.GetCandidates.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// [변경 가능] 후보 추가 (직접 입력)
+    ///
+    /// 멤버 모두 추가할 수 있다. 추가한 사람이 suggester로 남는다.
+    /// 같은 이름의 후보는 막지 않는다. 앱이 가진 후보 목록과 비교해서 "같은 이름의 후보가 이미 있어요"(9.1)를 먼저 띄우고,
+    /// 사용자가 '추가하기'를 누르면 이 API를 부른다.
+    /// 비교 규칙: 장소명만 본다(주소는 안 봄). 띄어쓰기, 영문 대소문자, 특수문자를 무시한다. 예: "강릉 중앙시장"과 "강릉중앙시장!"은 같다.
+    /// 변경 가능한 부분: 글자 수 제한은 기획에 없어 서버가 임시로 정했다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 장소명이 비었거나 글자 수 초과
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `POST /trips/{tripId}/candidates`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/post(createCandidate)`.
+    public enum CreateCandidate {
+        public static let id: Swift.String = "createCandidate"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/path/tripId`.
+                public var tripId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                public init(tripId: Swift.Int64) {
+                    self.tripId = tripId
+                }
+            }
+            public var path: Operations.CreateCandidate.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CreateCandidate.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CreateCandidate.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.CreateCandidate.Input.Headers
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/requestBody/content/application\/json`.
+                case json(Components.Schemas.CandidateRequest)
+            }
+            public var body: Operations.CreateCandidate.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            public init(
+                path: Operations.CreateCandidate.Input.Path,
+                headers: Operations.CreateCandidate.Input.Headers = .init(),
+                body: Operations.CreateCandidate.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Created: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/responses/201/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/responses/201/content/application\/json`.
+                    case json(Components.Schemas.CandidateResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.CandidateResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CreateCandidate.Output.Created.Body
+                /// Creates a new `Created`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CreateCandidate.Output.Created.Body) {
+                    self.body = body
+                }
+            }
+            /// Created
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/post(createCandidate)/responses/201`.
+            ///
+            /// HTTP response code: `201 created`.
+            case created(Operations.CreateCandidate.Output.Created)
+            /// The associated value of the enum case if `self` is `.created`.
+            ///
+            /// - Throws: An error if `self` is not `.created`.
+            /// - SeeAlso: `.created`.
+            public var created: Operations.CreateCandidate.Output.Created {
+                get throws {
+                    switch self {
+                    case let .created(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "created",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CreateCandidate.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CreateCandidate.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/post(createCandidate)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.CreateCandidate.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.CreateCandidate.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct BadRequest: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/responses/400/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/responses/400/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CreateCandidate.Output.BadRequest.Body
+                /// Creates a new `BadRequest`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CreateCandidate.Output.BadRequest.Body) {
+                    self.body = body
+                }
+            }
+            /// BAD_REQUEST
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/post(createCandidate)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.CreateCandidate.Output.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Operations.CreateCandidate.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CreateCandidate.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CreateCandidate.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/post(createCandidate)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.CreateCandidate.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.CreateCandidate.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/POST/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CreateCandidate.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CreateCandidate.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_CONFIRMED
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/post(createCandidate)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.CreateCandidate.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.CreateCandidate.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 후보 수정
+    ///
+    /// 계획자만 할 수 있다. 장소명, 주소, 메모를 모두 보낸다. (비우려면 null)
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 추가와 같음
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 CANDIDATE_NOT_FOUND: 없거나 이 여행의 후보가 아님
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `PUT /trips/{tripId}/candidates/{candidateId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/put(updateCandidate)`.
+    public enum UpdateCandidate {
+        public static let id: Swift.String = "updateCandidate"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/path/tripId`.
+                public var tripId: Swift.Int64
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/path/candidateId`.
+                public var candidateId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                ///   - candidateId:
+                public init(
+                    tripId: Swift.Int64,
+                    candidateId: Swift.Int64
+                ) {
+                    self.tripId = tripId
+                    self.candidateId = candidateId
+                }
+            }
+            public var path: Operations.UpdateCandidate.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UpdateCandidate.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UpdateCandidate.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.UpdateCandidate.Input.Headers
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/requestBody/content/application\/json`.
+                case json(Components.Schemas.CandidateRequest)
+            }
+            public var body: Operations.UpdateCandidate.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            public init(
+                path: Operations.UpdateCandidate.Input.Path,
+                headers: Operations.UpdateCandidate.Input.Headers = .init(),
+                body: Operations.UpdateCandidate.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/200/content/application\/json`.
+                    case json(Components.Schemas.CandidateResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.CandidateResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateCandidate.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateCandidate.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/put(updateCandidate)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.UpdateCandidate.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.UpdateCandidate.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateCandidate.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateCandidate.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/put(updateCandidate)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.UpdateCandidate.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.UpdateCandidate.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct BadRequest: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/400/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/400/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateCandidate.Output.BadRequest.Body
+                /// Creates a new `BadRequest`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateCandidate.Output.BadRequest.Body) {
+                    self.body = body
+                }
+            }
+            /// BAD_REQUEST
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/put(updateCandidate)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.UpdateCandidate.Output.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Operations.UpdateCandidate.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateCandidate.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateCandidate.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// NOT_TRIP_PLANNER
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/put(updateCandidate)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.UpdateCandidate.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.UpdateCandidate.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateCandidate.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateCandidate.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// CANDIDATE_NOT_FOUND 또는 TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/put(updateCandidate)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.UpdateCandidate.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.UpdateCandidate.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/PUT/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.UpdateCandidate.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.UpdateCandidate.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_CONFIRMED
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/put(updateCandidate)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.UpdateCandidate.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.UpdateCandidate.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 후보 삭제
+    ///
+    /// 계획자만 할 수 있다. 이 후보의 반응도 지워지고, 일정에 들어 있었다면 일정에서도 빠지며 뒤의 순서가 당겨진다.
+    /// 삭제 확인 창(3.4)의 '포함된 일정'은 scheduledDays, '받은 반응'은 likeCount + dislikeCount로 앱이 보여 준다.
+    ///
+    /// 실패 code
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 CANDIDATE_NOT_FOUND
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}/candidates/{candidateId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/delete(deleteCandidate)`.
+    public enum DeleteCandidate {
+        public static let id: Swift.String = "deleteCandidate"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/path/tripId`.
+                public var tripId: Swift.Int64
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/path/candidateId`.
+                public var candidateId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                ///   - candidateId:
+                public init(
+                    tripId: Swift.Int64,
+                    candidateId: Swift.Int64
+                ) {
+                    self.tripId = tripId
+                    self.candidateId = candidateId
+                }
+            }
+            public var path: Operations.DeleteCandidate.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.DeleteCandidate.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.DeleteCandidate.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.DeleteCandidate.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.DeleteCandidate.Input.Path,
+                headers: Operations.DeleteCandidate.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct NoContent: Sendable, Hashable {
+                /// Creates a new `NoContent`.
+                public init() {}
+            }
+            /// No Content
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/delete(deleteCandidate)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            case noContent(Operations.DeleteCandidate.Output.NoContent)
+            /// No Content
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/delete(deleteCandidate)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            public static var noContent: Self {
+                .noContent(.init())
+            }
+            /// The associated value of the enum case if `self` is `.noContent`.
+            ///
+            /// - Throws: An error if `self` is not `.noContent`.
+            /// - SeeAlso: `.noContent`.
+            public var noContent: Operations.DeleteCandidate.Output.NoContent {
+                get throws {
+                    switch self {
+                    case let .noContent(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "noContent",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.DeleteCandidate.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.DeleteCandidate.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/delete(deleteCandidate)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.DeleteCandidate.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.DeleteCandidate.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.DeleteCandidate.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.DeleteCandidate.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// NOT_TRIP_PLANNER
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/delete(deleteCandidate)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.DeleteCandidate.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.DeleteCandidate.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.DeleteCandidate.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.DeleteCandidate.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// CANDIDATE_NOT_FOUND 또는 TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/delete(deleteCandidate)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.DeleteCandidate.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.DeleteCandidate.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/DELETE/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.DeleteCandidate.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.DeleteCandidate.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_CONFIRMED
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/delete(deleteCandidate)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.DeleteCandidate.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.DeleteCandidate.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 반응 남기기·바꾸기
+    ///
+    /// 후보 하나에 좋아요 또는 별로를 남긴다. 계획자, 제안자 포함 멤버 모두 할 수 있다.
+    /// 이미 반응이 있으면 새 값으로 바꾼다. 같은 값을 다시 보내도 오류 없이 그대로다.
+    /// 응답은 바뀐 후보 카드다. 앱은 이 값으로 카드의 좋아요·별로 수를 바꾸면 된다.
+    ///
+    /// 실패 code
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 CANDIDATE_NOT_FOUND
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `PUT /trips/{tripId}/candidates/{candidateId}/reaction`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/put(react)`.
+    public enum React {
+        public static let id: Swift.String = "react"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/path/tripId`.
+                public var tripId: Swift.Int64
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/path/candidateId`.
+                public var candidateId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                ///   - candidateId:
+                public init(
+                    tripId: Swift.Int64,
+                    candidateId: Swift.Int64
+                ) {
+                    self.tripId = tripId
+                    self.candidateId = candidateId
+                }
+            }
+            public var path: Operations.React.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.React.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.React.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.React.Input.Headers
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/requestBody/content/application\/json`.
+                case json(Components.Schemas.ReactionRequest)
+            }
+            public var body: Operations.React.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            public init(
+                path: Operations.React.Input.Path,
+                headers: Operations.React.Input.Headers = .init(),
+                body: Operations.React.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/responses/200/content/application\/json`.
+                    case json(Components.Schemas.CandidateResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.CandidateResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.React.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.React.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/put(react)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.React.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.React.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.React.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.React.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/put(react)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.React.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.React.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.React.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.React.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// CANDIDATE_NOT_FOUND 또는 TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/put(react)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.React.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.React.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/PUT/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.React.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.React.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_CONFIRMED
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/put(react)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.React.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.React.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 반응 취소
+    ///
+    /// 내 반응을 지워서 아무것도 안 누른 상태로 돌린다. 이 후보는 다시 '응답 안 함'이 된다.
+    /// 반응이 없는데 불러도 오류 없이 그대로다.
+    ///
+    /// 실패 code
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 CANDIDATE_NOT_FOUND
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}/candidates/{candidateId}/reaction`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/delete(cancelReaction)`.
+    public enum CancelReaction {
+        public static let id: Swift.String = "cancelReaction"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/path/tripId`.
+                public var tripId: Swift.Int64
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/path/candidateId`.
+                public var candidateId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                ///   - candidateId:
+                public init(
+                    tripId: Swift.Int64,
+                    candidateId: Swift.Int64
+                ) {
+                    self.tripId = tripId
+                    self.candidateId = candidateId
+                }
+            }
+            public var path: Operations.CancelReaction.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CancelReaction.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CancelReaction.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.CancelReaction.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.CancelReaction.Input.Path,
+                headers: Operations.CancelReaction.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/responses/200/content/application\/json`.
+                    case json(Components.Schemas.CandidateResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.CandidateResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CancelReaction.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CancelReaction.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/delete(cancelReaction)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.CancelReaction.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.CancelReaction.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CancelReaction.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CancelReaction.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/delete(cancelReaction)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.CancelReaction.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.CancelReaction.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CancelReaction.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CancelReaction.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// CANDIDATE_NOT_FOUND 또는 TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/delete(cancelReaction)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.CancelReaction.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.CancelReaction.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/candidates/{candidateId}/reaction/DELETE/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CancelReaction.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CancelReaction.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_CONFIRMED
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/delete(cancelReaction)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.CancelReaction.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.CancelReaction.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 일정 확정
+    ///
+    /// 계획자만 할 수 있다. 여행 전체를 한 번에 확정한다. 응답을 안 한 멤버가 있어도 확정할 수 있다.
+    /// 확정하면 잠긴다: 후보 추가·수정·삭제, 반응, 일정 편집, 여행 수정이 모두 409 TRIP_CONFIRMED가 된다.
+    /// 확정 후 후보 목록은 일정에 들어간 후보만 보여 준다.
+    /// 앱은 멤버 수와 일정으로 '1명일 때 확정 불가'(30), 빈 일정 안내를 먼저 보여 줄 수 있다. 서버도 다시 검사한다.
+    ///
+    /// 실패 code
+    /// - 409 SCHEDULE_EMPTY: 모든 날 일정이 비어 있음
+    /// - 409 NOT_ENOUGH_MEMBERS: 멤버가 1명
+    /// - 409 TRIP_CONFIRMED: 이미 확정됨
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `POST /trips/{tripId}/confirmation`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/post(confirmTrip)`.
+    public enum ConfirmTrip {
+        public static let id: Swift.String = "confirmTrip"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/path/tripId`.
+                public var tripId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                public init(tripId: Swift.Int64) {
+                    self.tripId = tripId
+                }
+            }
+            public var path: Operations.ConfirmTrip.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ConfirmTrip.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ConfirmTrip.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.ConfirmTrip.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.ConfirmTrip.Input.Path,
+                headers: Operations.ConfirmTrip.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/responses/200/content/application\/json`.
+                    case json(Components.Schemas.TripDetailResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.TripDetailResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ConfirmTrip.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ConfirmTrip.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/post(confirmTrip)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.ConfirmTrip.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.ConfirmTrip.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ConfirmTrip.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ConfirmTrip.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/post(confirmTrip)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.ConfirmTrip.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.ConfirmTrip.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ConfirmTrip.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ConfirmTrip.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// NOT_TRIP_PLANNER
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/post(confirmTrip)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.ConfirmTrip.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.ConfirmTrip.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ConfirmTrip.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ConfirmTrip.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/post(confirmTrip)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.ConfirmTrip.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.ConfirmTrip.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/POST/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ConfirmTrip.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ConfirmTrip.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// NOT_ENOUGH_MEMBERS 또는 SCHEDULE_EMPTY 또는 TRIP_CONFIRMED
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/post(confirmTrip)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.ConfirmTrip.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.ConfirmTrip.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 확정 취소
+    ///
+    /// 계획자만 할 수 있다. 의견 받는 중으로 돌아가고, 숨겼던 후보와 반응이 다시 보이며 모두 다시 고칠 수 있다.
+    /// 멤버가 1명이어도 취소할 수 있다. (다시 확정하려면 동행자가 필요하다)
+    ///
+    /// 실패 code
+    /// - 409 TRIP_NOT_CONFIRMED: 확정된 여행이 아님
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}/confirmation`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/delete(cancelConfirmation)`.
+    public enum CancelConfirmation {
+        public static let id: Swift.String = "cancelConfirmation"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/path/tripId`.
+                public var tripId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                public init(tripId: Swift.Int64) {
+                    self.tripId = tripId
+                }
+            }
+            public var path: Operations.CancelConfirmation.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CancelConfirmation.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CancelConfirmation.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.CancelConfirmation.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.CancelConfirmation.Input.Path,
+                headers: Operations.CancelConfirmation.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/responses/200/content/application\/json`.
+                    case json(Components.Schemas.TripDetailResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.TripDetailResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CancelConfirmation.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CancelConfirmation.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/delete(cancelConfirmation)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.CancelConfirmation.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.CancelConfirmation.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CancelConfirmation.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CancelConfirmation.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/delete(cancelConfirmation)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.CancelConfirmation.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.CancelConfirmation.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CancelConfirmation.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CancelConfirmation.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// NOT_TRIP_PLANNER
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/delete(cancelConfirmation)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.CancelConfirmation.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.CancelConfirmation.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CancelConfirmation.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CancelConfirmation.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/delete(cancelConfirmation)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.CancelConfirmation.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.CancelConfirmation.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/confirmation/DELETE/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.CancelConfirmation.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.CancelConfirmation.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_CONFIRMED
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/delete(cancelConfirmation)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.CancelConfirmation.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.CancelConfirmation.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 여행 나가기
+    ///
+    /// 동행자만 할 수 있다. 확정된 여행에서도 나갈 수 있고, 확정 상태는 그대로다.
+    /// 내가 제안한 후보는 남고, 내 반응은 지워진다. 자리가 남아 있으면 초대 링크로 다시 참여할 수 있다.
+    ///
+    /// 실패 code
+    /// - 403 PLANNER_CANNOT_LEAVE: 계획자는 나갈 수 없음 (여행 삭제만 가능)
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}/members/me`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/members/me/delete(leaveTrip)`.
+    public enum LeaveTrip {
+        public static let id: Swift.String = "leaveTrip"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/members/me/DELETE/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/members/me/DELETE/path/tripId`.
+                public var tripId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                public init(tripId: Swift.Int64) {
+                    self.tripId = tripId
+                }
+            }
+            public var path: Operations.LeaveTrip.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/members/me/DELETE/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.LeaveTrip.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.LeaveTrip.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.LeaveTrip.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.LeaveTrip.Input.Path,
+                headers: Operations.LeaveTrip.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct NoContent: Sendable, Hashable {
+                /// Creates a new `NoContent`.
+                public init() {}
+            }
+            /// No Content
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/members/me/delete(leaveTrip)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            case noContent(Operations.LeaveTrip.Output.NoContent)
+            /// No Content
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/members/me/delete(leaveTrip)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            public static var noContent: Self {
+                .noContent(.init())
+            }
+            /// The associated value of the enum case if `self` is `.noContent`.
+            ///
+            /// - Throws: An error if `self` is not `.noContent`.
+            /// - SeeAlso: `.noContent`.
+            public var noContent: Operations.LeaveTrip.Output.NoContent {
+                get throws {
+                    switch self {
+                    case let .noContent(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "noContent",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/members/me/DELETE/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/members/me/DELETE/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.LeaveTrip.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.LeaveTrip.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/members/me/delete(leaveTrip)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.LeaveTrip.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.LeaveTrip.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/members/me/DELETE/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/members/me/DELETE/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.LeaveTrip.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.LeaveTrip.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// PLANNER_CANNOT_LEAVE
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/members/me/delete(leaveTrip)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.LeaveTrip.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.LeaveTrip.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/members/me/DELETE/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/members/me/DELETE/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.LeaveTrip.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.LeaveTrip.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/members/me/delete(leaveTrip)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.LeaveTrip.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.LeaveTrip.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// [변경 가능] 반응 현황
+    ///
+    /// 반응 현황 탭(4.1~4.3)에서 쓴다.
+    /// 계획자와 동행자 모두 같은 값을 받는다. 멤버별 응답 진행과 후보별 반응을 모두 준다.
+    /// '다시 보내기' 버튼은 계획자에게만 보여 준다. 여행 상세의 myRole이 PLANNER인지로 가린다.
+    /// 확정된 여행이면 일정에 들어간 후보만 놓고 센다.
+    ///
+    /// 묶음(group) 기준은 반응한 사람만 놓고 센다.
+    /// - ALL_LIKE: 모두 좋아요, MAJORITY_LIKE: 좋아요가 절반보다 많음, SPLIT: 좋아요와 별로가 같음
+    /// - DISLIKE: 별로가 절반보다 많음, NONE: 반응 없음 (보여 주지 않음)
+    /// - 2명 여행에서 '같음/다름'은 ALL_LIKE·DISLIKE(같음), SPLIT(다름)으로 보여 준다
+    ///
+    /// 변경 가능한 부분: 묶음 기준은 기획에서 아직 '제안' 상태다. 기준이 바뀌어도 서버만 고친다.
+    ///
+    /// 실패 code
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `GET /trips/{tripId}/reactions`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/reactions/get(getReactionStatus)`.
+    public enum GetReactionStatus {
+        public static let id: Swift.String = "getReactionStatus"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/reactions/GET/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/reactions/GET/path/tripId`.
+                public var tripId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                public init(tripId: Swift.Int64) {
+                    self.tripId = tripId
+                }
+            }
+            public var path: Operations.GetReactionStatus.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/reactions/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetReactionStatus.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetReactionStatus.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.GetReactionStatus.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.GetReactionStatus.Input.Path,
+                headers: Operations.GetReactionStatus.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/reactions/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/reactions/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.ReactionStatusResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ReactionStatusResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetReactionStatus.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetReactionStatus.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/reactions/get(getReactionStatus)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.GetReactionStatus.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.GetReactionStatus.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/reactions/GET/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/reactions/GET/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetReactionStatus.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetReactionStatus.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/reactions/get(getReactionStatus)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.GetReactionStatus.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.GetReactionStatus.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/reactions/GET/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/reactions/GET/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetReactionStatus.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetReactionStatus.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/reactions/get(getReactionStatus)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.GetReactionStatus.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.GetReactionStatus.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 일정 보기
+    ///
+    /// 일정 탭(05)에서 쓴다. 멤버 모두 볼 수 있다. DAY 1부터 마지막 날까지 빈 날도 포함해서 준다.
+    /// 확정 화면(5.3)의 날짜별 장소 수, 여행 수정 때 지워질 일정 경고도 이 응답으로 앱이 계산한다.
+    ///
+    /// 실패 code
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `GET /trips/{tripId}/schedule`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/get(getSchedule)`.
+    public enum GetSchedule {
+        public static let id: Swift.String = "getSchedule"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/GET/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/GET/path/tripId`.
+                public var tripId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                public init(tripId: Swift.Int64) {
+                    self.tripId = tripId
+                }
+            }
+            public var path: Operations.GetSchedule.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetSchedule.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetSchedule.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.GetSchedule.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.GetSchedule.Input.Path,
+                headers: Operations.GetSchedule.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.ScheduleResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ScheduleResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetSchedule.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetSchedule.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/get(getSchedule)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.GetSchedule.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.GetSchedule.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/GET/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/GET/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetSchedule.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetSchedule.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/get(getSchedule)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.GetSchedule.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.GetSchedule.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/GET/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/GET/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetSchedule.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetSchedule.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/get(getSchedule)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.GetSchedule.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.GetSchedule.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 일정에 장소 넣기
+    ///
+    /// 계획자만 할 수 있다. 일정에 장소 추가(5.1)에서 고른 후보들을 그날 일정 맨 뒤에 보낸 순서대로 붙인다.
+    /// 같은 후보를 다른 DAY에 넣을 수 있다. 같은 DAY에 이미 있는 후보도 막지 않는다.
+    /// 앱이 일정 응답으로 '이 날 일정에 있어요'를 먼저 표시해서 안내한다.
+    /// 응답은 바뀐 그날 일정이다.
+    ///
+    /// 실패 code
+    /// - 400 INVALID_SCHEDULE_DAY: 여행 기간에 없는 DAY
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 CANDIDATE_NOT_FOUND: 없거나 이 여행의 후보가 아닌 것이 섞여 있음
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `POST /trips/{tripId}/schedule/days/{day}/items`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/items/post(addScheduleItems)`.
+    public enum AddScheduleItems {
+        public static let id: Swift.String = "addScheduleItems"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/path/tripId`.
+                public var tripId: Swift.Int64
+                /// DAY 번호. 1부터 여행 일수까지
+                ///
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/path/day`.
+                public var day: Swift.Int32
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                ///   - day: DAY 번호. 1부터 여행 일수까지
+                public init(
+                    tripId: Swift.Int64,
+                    day: Swift.Int32
+                ) {
+                    self.tripId = tripId
+                    self.day = day
+                }
+            }
+            public var path: Operations.AddScheduleItems.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.AddScheduleItems.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.AddScheduleItems.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.AddScheduleItems.Input.Headers
+            /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/requestBody/content/application\/json`.
+                case json(Components.Schemas.ScheduleItemsAddRequest)
+            }
+            public var body: Operations.AddScheduleItems.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            public init(
+                path: Operations.AddScheduleItems.Input.Path,
+                headers: Operations.AddScheduleItems.Input.Headers = .init(),
+                body: Operations.AddScheduleItems.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/200/content/application\/json`.
+                    case json(Components.Schemas.ScheduleDayResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ScheduleDayResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.AddScheduleItems.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.AddScheduleItems.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/items/post(addScheduleItems)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.AddScheduleItems.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.AddScheduleItems.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.AddScheduleItems.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.AddScheduleItems.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/items/post(addScheduleItems)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.AddScheduleItems.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.AddScheduleItems.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct BadRequest: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/400/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/400/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.AddScheduleItems.Output.BadRequest.Body
+                /// Creates a new `BadRequest`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.AddScheduleItems.Output.BadRequest.Body) {
+                    self.body = body
+                }
+            }
+            /// INVALID_SCHEDULE_DAY
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/items/post(addScheduleItems)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.AddScheduleItems.Output.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Operations.AddScheduleItems.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.AddScheduleItems.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.AddScheduleItems.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// NOT_TRIP_PLANNER
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/items/post(addScheduleItems)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.AddScheduleItems.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.AddScheduleItems.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.AddScheduleItems.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.AddScheduleItems.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// CANDIDATE_NOT_FOUND 또는 TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/items/post(addScheduleItems)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.AddScheduleItems.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.AddScheduleItems.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/items/POST/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.AddScheduleItems.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.AddScheduleItems.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_CONFIRMED
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/items/post(addScheduleItems)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.AddScheduleItems.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.AddScheduleItems.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 그날 일정 순서 바꾸기
+    ///
+    /// 계획자만 할 수 있다. 드래그가 끝나면 그날의 일정 항목 ID 전체를 새 순서대로 보낸다.
+    /// 서버가 가진 그날 항목과 하나라도 다르면(빠짐, 추가, 다른 날 것) 거절한다. 앱은 일정을 다시 받아 오면 된다.
+    /// 응답은 바뀐 그날 일정이다.
+    ///
+    /// 실패 code
+    /// - 400 INVALID_SCHEDULE_DAY: 여행 기간에 없는 DAY
+    /// - 400 SCHEDULE_ORDER_MISMATCH: 보낸 목록이 그날 일정과 다름
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `PUT /trips/{tripId}/schedule/days/{day}/order`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/order/put(reorderScheduleItems)`.
+    public enum ReorderScheduleItems {
+        public static let id: Swift.String = "reorderScheduleItems"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/path/tripId`.
+                public var tripId: Swift.Int64
+                /// DAY 번호. 1부터 여행 일수까지
+                ///
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/path/day`.
+                public var day: Swift.Int32
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                ///   - day: DAY 번호. 1부터 여행 일수까지
+                public init(
+                    tripId: Swift.Int64,
+                    day: Swift.Int32
+                ) {
+                    self.tripId = tripId
+                    self.day = day
+                }
+            }
+            public var path: Operations.ReorderScheduleItems.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ReorderScheduleItems.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ReorderScheduleItems.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.ReorderScheduleItems.Input.Headers
+            /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/requestBody/content/application\/json`.
+                case json(Components.Schemas.ScheduleOrderRequest)
+            }
+            public var body: Operations.ReorderScheduleItems.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            public init(
+                path: Operations.ReorderScheduleItems.Input.Path,
+                headers: Operations.ReorderScheduleItems.Input.Headers = .init(),
+                body: Operations.ReorderScheduleItems.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/200/content/application\/json`.
+                    case json(Components.Schemas.ScheduleDayResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ScheduleDayResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ReorderScheduleItems.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ReorderScheduleItems.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// OK
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/order/put(reorderScheduleItems)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.ReorderScheduleItems.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.ReorderScheduleItems.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ReorderScheduleItems.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ReorderScheduleItems.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/order/put(reorderScheduleItems)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.ReorderScheduleItems.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.ReorderScheduleItems.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct BadRequest: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/400/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/400/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ReorderScheduleItems.Output.BadRequest.Body
+                /// Creates a new `BadRequest`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ReorderScheduleItems.Output.BadRequest.Body) {
+                    self.body = body
+                }
+            }
+            /// INVALID_SCHEDULE_DAY 또는 SCHEDULE_ORDER_MISMATCH
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/order/put(reorderScheduleItems)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.ReorderScheduleItems.Output.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Operations.ReorderScheduleItems.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ReorderScheduleItems.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ReorderScheduleItems.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// NOT_TRIP_PLANNER
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/order/put(reorderScheduleItems)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.ReorderScheduleItems.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.ReorderScheduleItems.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ReorderScheduleItems.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ReorderScheduleItems.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/order/put(reorderScheduleItems)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.ReorderScheduleItems.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.ReorderScheduleItems.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/days/{day}/order/PUT/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ReorderScheduleItems.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ReorderScheduleItems.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_CONFIRMED
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/order/put(reorderScheduleItems)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.ReorderScheduleItems.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.ReorderScheduleItems.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// 일정에서 장소 빼기
+    ///
+    /// 계획자만 할 수 있다. 일정에서만 빠지고 후보는 남는다. 뒤의 순서가 당겨진다.
+    ///
+    /// 실패 code
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 SCHEDULE_ITEM_NOT_FOUND: 없거나 이 여행의 일정이 아님
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}/schedule/items/{scheduleItemId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/items/{scheduleItemId}/delete(removeScheduleItem)`.
+    public enum RemoveScheduleItem {
+        public static let id: Swift.String = "removeScheduleItem"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/path/tripId`.
+                public var tripId: Swift.Int64
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/path/scheduleItemId`.
+                public var scheduleItemId: Swift.Int64
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - tripId:
+                ///   - scheduleItemId:
+                public init(
+                    tripId: Swift.Int64,
+                    scheduleItemId: Swift.Int64
+                ) {
+                    self.tripId = tripId
+                    self.scheduleItemId = scheduleItemId
+                }
+            }
+            public var path: Operations.RemoveScheduleItem.Input.Path
+            /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.RemoveScheduleItem.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.RemoveScheduleItem.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.RemoveScheduleItem.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.RemoveScheduleItem.Input.Path,
+                headers: Operations.RemoveScheduleItem.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct NoContent: Sendable, Hashable {
+                /// Creates a new `NoContent`.
+                public init() {}
+            }
+            /// No Content
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/items/{scheduleItemId}/delete(removeScheduleItem)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            case noContent(Operations.RemoveScheduleItem.Output.NoContent)
+            /// No Content
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/items/{scheduleItemId}/delete(removeScheduleItem)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            public static var noContent: Self {
+                .noContent(.init())
+            }
+            /// The associated value of the enum case if `self` is `.noContent`.
+            ///
+            /// - Throws: An error if `self` is not `.noContent`.
+            /// - SeeAlso: `.noContent`.
+            public var noContent: Operations.RemoveScheduleItem.Output.NoContent {
+                get throws {
+                    switch self {
+                    case let .noContent(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "noContent",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/responses/401/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/responses/401/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.RemoveScheduleItem.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.RemoveScheduleItem.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// TOKEN_EXPIRED 또는 INVALID_TOKEN
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/items/{scheduleItemId}/delete(removeScheduleItem)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.RemoveScheduleItem.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Operations.RemoveScheduleItem.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/responses/403/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/responses/403/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.RemoveScheduleItem.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.RemoveScheduleItem.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// NOT_TRIP_PLANNER
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/items/{scheduleItemId}/delete(removeScheduleItem)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.RemoveScheduleItem.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Operations.RemoveScheduleItem.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct NotFound: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/responses/404/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/responses/404/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.RemoveScheduleItem.Output.NotFound.Body
+                /// Creates a new `NotFound`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.RemoveScheduleItem.Output.NotFound.Body) {
+                    self.body = body
+                }
+            }
+            /// SCHEDULE_ITEM_NOT_FOUND 또는 TRIP_NOT_FOUND
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/items/{scheduleItemId}/delete(removeScheduleItem)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.RemoveScheduleItem.Output.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Operations.RemoveScheduleItem.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            public struct Conflict: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/responses/409/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/trips/{tripId}/schedule/items/{scheduleItemId}/DELETE/responses/409/content/application\/json`.
+                    case json(Components.Schemas.ErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.ErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.RemoveScheduleItem.Output.Conflict.Body
+                /// Creates a new `Conflict`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.RemoveScheduleItem.Output.Conflict.Body) {
+                    self.body = body
+                }
+            }
+            /// TRIP_CONFIRMED
+            ///
+            /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/items/{scheduleItemId}/delete(removeScheduleItem)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Operations.RemoveScheduleItem.Output.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Operations.RemoveScheduleItem.Output.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
                             response: self
                         )
                     }

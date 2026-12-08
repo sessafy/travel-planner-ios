@@ -10,7 +10,8 @@ import Networking
 
 /// 서버에 로그인하고 토큰을 `AuthSession` 에 맡기는 `AuthRepository` 구현.
 ///
-/// 로그인은 명세의 `login`, 로그아웃은 `logout`(최선을 다하는 서버 무효화) 뒤 로컬 토큰 삭제, 탈퇴는 `withdraw` 를 부른다.
+/// 로그인은 명세의 `login`, 가입은 `signup`, 로그아웃은 `logout`(최선을 다하는 서버 무효화) 뒤 로컬 토큰 삭제,
+/// 탈퇴는 `withdraw` 를 부른다.
 /// 토큰 저장·갱신·세션 상태는 `AuthSession` 이 맡는다. 인증 미들웨어와 같은 인스턴스를 써야 한다(App 이 조립한다).
 ///
 /// 보고 규칙: 생성 클라이언트를 부르는 `catch` 에서만 `reportNetworkFailure(_:)` 로
@@ -52,20 +53,77 @@ public struct RemoteAuthRepository: AuthRepository {
         case .unauthorized:
             // SOCIAL_AUTH_FAILED. 소셜 토큰이 만료됐거나 위조됐다.
             throw .socialAuthenticationFailed
+        case .forbidden:
+            // WITHDRAWN_MEMBER. 탈퇴한 지 30일이 안 된 소셜 계정이다.
+            throw .withdrawnMember
         case .badRequest, .undocumented:
             // 서버가 돌려준 응답이라 서버 로그에 남는다. 클라이언트는 보고하지 않는다.
             throw .unavailable
         }
 
+        if response.signupRequired {
+            // 처음 온 사람. 서버는 회원을 저장하지 않았으므로 세션도 만들지 않는다.
+            // 명세상 이때 signupToken 이 있다. 없으면 가입을 이어 갈 수 없어 다시 시도하게 한다.
+            guard let signupToken = response.signupToken else {
+                throw .unavailable
+            }
+            return .signupRequired(SignupToken(signupToken))
+        }
+
+        // 이미 가입한 회원. 명세상 이때 두 토큰이 있다.
+        guard let accessToken = response.accessToken, let refreshToken = response.refreshToken else {
+            throw .unavailable
+        }
+        try await startSession(with: AuthTokens(accessToken: accessToken, refreshToken: refreshToken))
+        return response.termsAgreementRequired ? .termsAgreementRequired : .completed
+    }
+
+    public func signUp(with token: SignupToken, agreements: [TermsAgreement]) async throws(AuthError) {
+        let body = Components.Schemas.SignupRequest(
+            agreements: agreements.map { .init(agreed: $0.agreed, termsId: $0.termsID) },
+            signupToken: token.rawValue
+        )
+        let output: Operations.Signup.Output
         do {
-            let tokens = AuthTokens(accessToken: response.accessToken, refreshToken: response.refreshToken)
+            output = try await client.signup(body: .json(body))
+        } catch {
+            reporter.reportNetworkFailure(error)
+            throw .unavailable
+        }
+
+        let response: Components.Schemas.TokenResponse
+        switch output {
+        case let .created(created):
+            guard let json = try? created.body.json else {
+                throw .unavailable
+            }
+            response = json
+        case let .badRequest(badRequest):
+            // 400 은 BAD_REQUEST(필수 값 누락)와 REQUIRED_TERMS_NOT_AGREED 두 가지라 code 로 나눈다.
+            let code = try? badRequest.body.json.code
+            throw code == ErrorCode.requiredTermsNotAgreed ? .requiredTermsNotAgreed : .unavailable
+        case .unauthorized:
+            // INVALID_SIGNUP_TOKEN. 가입용 임시 토큰이 만료(10분)됐거나 잘못됐다.
+            throw .signupTokenExpired
+        case .conflict:
+            // ALREADY_SIGNED_UP. 다시 로그인하면 된다.
+            throw .alreadySignedUp
+        case .undocumented:
+            throw .unavailable
+        }
+
+        try await startSession(with: AuthTokens(accessToken: response.accessToken, refreshToken: response.refreshToken))
+    }
+
+    /// 받은 토큰을 보관해 세션을 시작한다.
+    private func startSession(with tokens: AuthTokens) async throws(AuthError) {
+        do {
             try await session.signIn(with: tokens)
         } catch {
             // 토큰을 보관하지 못했거나(AuthSession 이 로그를 남긴다), 저장하는 동안 로그아웃이 먼저 끝났다.
             // 어느 쪽이든 로그인되지 않았으므로 사용자가 다시 시도하면 된다.
             throw .unavailable
         }
-        return response.termsAgreementRequired ? .termsAgreementRequired : .completed
     }
 
     /// access token 이 만료된 채 로그아웃하면 서버 호출 중 미들웨어가 갱신을 시도한다. 갱신까지 거절되면
@@ -84,10 +142,10 @@ public struct RemoteAuthRepository: AuthRepository {
         }
     }
 
-    public func withdraw() async throws(AuthError) {
+    public func withdraw(naverAccessToken: String?) async throws(AuthError) {
         let output: Operations.Withdraw.Output
         do {
-            output = try await client.withdraw()
+            output = try await client.withdraw(body: .json(.init(naverAccessToken: naverAccessToken)))
         } catch {
             reporter.reportNetworkFailure(error)
             throw .unavailable
@@ -161,4 +219,9 @@ public struct RemoteAuthRepository: AuthRepository {
             .expired
         }
     }
+}
+
+/// 실패 응답 `code` 중 같은 status 안에서 나눠야 하는 값.
+private enum ErrorCode {
+    static let requiredTermsNotAgreed = "REQUIRED_TERMS_NOT_AGREED"
 }

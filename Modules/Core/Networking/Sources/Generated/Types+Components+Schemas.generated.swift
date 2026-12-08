@@ -39,9 +39,344 @@ extension Components {
                 case termsId
             }
         }
+        /// - Remark: Generated from `#/components/schemas/CandidateListResponse`.
+        public struct CandidateListResponse: Codable, Hashable, Sendable {
+            /// 후보 목록. 확정된 여행이면 일정에 들어간 후보만 들어 있다
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateListResponse/candidates`.
+            public var candidates: [Components.Schemas.CandidateResponse]
+            /// 확정 때문에 숨긴 후보 수. '일정에 없는 후보 N개는 확정을 취소하면 다시 보여요'의 N. 확정 전에는 0
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateListResponse/hiddenCandidateCount`.
+            public var hiddenCandidateCount: Swift.Int32
+            /// Creates a new `CandidateListResponse`.
+            ///
+            /// - Parameters:
+            ///   - candidates: 후보 목록. 확정된 여행이면 일정에 들어간 후보만 들어 있다
+            ///   - hiddenCandidateCount: 확정 때문에 숨긴 후보 수. '일정에 없는 후보 N개는 확정을 취소하면 다시 보여요'의 N. 확정 전에는 0
+            public init(
+                candidates: [Components.Schemas.CandidateResponse],
+                hiddenCandidateCount: Swift.Int32
+            ) {
+                self.candidates = candidates
+                self.hiddenCandidateCount = hiddenCandidateCount
+            }
+            public enum CodingKeys: String, CodingKey {
+                case candidates
+                case hiddenCandidateCount
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse`.
+        public struct CandidateReactionResponse: Codable, Hashable, Sendable {
+            /// 후보 ID
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse/candidateId`.
+            public var candidateId: Swift.Int64
+            /// 별로 수
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse/dislikeCount`.
+            public var dislikeCount: Swift.Int32
+            /// [변경 가능] 묶음. 서버가 반응한 사람만 놓고 계산한다. NONE이면 어느 묶음에도 보여 주지 않는다
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse/group`.
+            @frozen public enum GroupPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case allLike = "ALL_LIKE"
+                case majorityLike = "MAJORITY_LIKE"
+                case split = "SPLIT"
+                case dislike = "DISLIKE"
+                case none = "NONE"
+            }
+            /// [변경 가능] 묶음. 서버가 반응한 사람만 놓고 계산한다. NONE이면 어느 묶음에도 보여 주지 않는다
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse/group`.
+            public var group: Components.Schemas.CandidateReactionResponse.GroupPayload
+            /// 좋아요 수
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse/likeCount`.
+            public var likeCount: Swift.Int32
+            /// 장소명
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse/name`.
+            public var name: Swift.String
+            /// 멤버별 반응. 반응하지 않은 멤버는 들어 있지 않다
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse/reactions`.
+            public var reactions: [Components.Schemas.MemberReactionResponse]
+            /// 이 후보가 들어 있는 DAY 번호. 없으면 빈 배열
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse/scheduledDays`.
+            public var scheduledDays: [Swift.Int32]
+            /// Creates a new `CandidateReactionResponse`.
+            ///
+            /// - Parameters:
+            ///   - candidateId: 후보 ID
+            ///   - dislikeCount: 별로 수
+            ///   - group: [변경 가능] 묶음. 서버가 반응한 사람만 놓고 계산한다. NONE이면 어느 묶음에도 보여 주지 않는다
+            ///   - likeCount: 좋아요 수
+            ///   - name: 장소명
+            ///   - reactions: 멤버별 반응. 반응하지 않은 멤버는 들어 있지 않다
+            ///   - scheduledDays: 이 후보가 들어 있는 DAY 번호. 없으면 빈 배열
+            public init(
+                candidateId: Swift.Int64,
+                dislikeCount: Swift.Int32,
+                group: Components.Schemas.CandidateReactionResponse.GroupPayload,
+                likeCount: Swift.Int32,
+                name: Swift.String,
+                reactions: [Components.Schemas.MemberReactionResponse],
+                scheduledDays: [Swift.Int32]
+            ) {
+                self.candidateId = candidateId
+                self.dislikeCount = dislikeCount
+                self.group = group
+                self.likeCount = likeCount
+                self.name = name
+                self.reactions = reactions
+                self.scheduledDays = scheduledDays
+            }
+            public enum CodingKeys: String, CodingKey {
+                case candidateId
+                case dislikeCount
+                case group
+                case likeCount
+                case name
+                case reactions
+                case scheduledDays
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/CandidateRequest`.
+        public struct CandidateRequest: Codable, Hashable, Sendable {
+            /// [변경 가능] 주소. 선택, 최대 100자
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateRequest/address`.
+            public var address: Swift.String?
+            /// [변경 가능] 메모. 선택, 최대 100자
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateRequest/memo`.
+            public var memo: Swift.String?
+            /// [변경 가능] 장소명. 필수, 최대 30자 (기획에 길이 제한이 없어 서버가 임시로 정함)
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateRequest/name`.
+            public var name: Swift.String
+            /// Creates a new `CandidateRequest`.
+            ///
+            /// - Parameters:
+            ///   - address: [변경 가능] 주소. 선택, 최대 100자
+            ///   - memo: [변경 가능] 메모. 선택, 최대 100자
+            ///   - name: [변경 가능] 장소명. 필수, 최대 30자 (기획에 길이 제한이 없어 서버가 임시로 정함)
+            public init(
+                address: Swift.String? = nil,
+                memo: Swift.String? = nil,
+                name: Swift.String
+            ) {
+                self.address = address
+                self.memo = memo
+                self.name = name
+            }
+            public enum CodingKeys: String, CodingKey {
+                case address
+                case memo
+                case name
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/CandidateResponse`.
+        public struct CandidateResponse: Codable, Hashable, Sendable {
+            /// 주소. 입력하지 않았으면 null
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateResponse/address`.
+            public var address: Swift.String?
+            /// 후보 ID
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateResponse/candidateId`.
+            public var candidateId: Swift.Int64
+            /// 별로 수
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateResponse/dislikeCount`.
+            public var dislikeCount: Swift.Int32
+            /// 좋아요 수
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateResponse/likeCount`.
+            public var likeCount: Swift.Int32
+            /// 메모. 입력하지 않았으면 null
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateResponse/memo`.
+            public var memo: Swift.String?
+            /// 내 반응. 아직 안 눌렀으면 null
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateResponse/myReaction`.
+            @frozen public enum MyReactionPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case like = "LIKE"
+                case dislike = "DISLIKE"
+            }
+            /// 내 반응. 아직 안 눌렀으면 null
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateResponse/myReaction`.
+            public var myReaction: Components.Schemas.CandidateResponse.MyReactionPayload?
+            /// 장소명
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateResponse/name`.
+            public var name: Swift.String
+            /// 이 후보가 들어 있는 DAY 번호 (작은 순, 겹치지 않음). 'DAY 1' 표시와 삭제 경고의 '포함된 일정'에 쓴다. 없으면 빈 배열
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateResponse/scheduledDays`.
+            public var scheduledDays: [Swift.Int32]
+            /// 추가한 사람. 탈퇴한 회원이면 null이고, 앱은 '탈퇴한 회원'으로 보여 준다
+            ///
+            /// - Remark: Generated from `#/components/schemas/CandidateResponse/suggester`.
+            public var suggester: Components.Schemas.SuggesterResponse?
+            /// Creates a new `CandidateResponse`.
+            ///
+            /// - Parameters:
+            ///   - address: 주소. 입력하지 않았으면 null
+            ///   - candidateId: 후보 ID
+            ///   - dislikeCount: 별로 수
+            ///   - likeCount: 좋아요 수
+            ///   - memo: 메모. 입력하지 않았으면 null
+            ///   - myReaction: 내 반응. 아직 안 눌렀으면 null
+            ///   - name: 장소명
+            ///   - scheduledDays: 이 후보가 들어 있는 DAY 번호 (작은 순, 겹치지 않음). 'DAY 1' 표시와 삭제 경고의 '포함된 일정'에 쓴다. 없으면 빈 배열
+            ///   - suggester: 추가한 사람. 탈퇴한 회원이면 null이고, 앱은 '탈퇴한 회원'으로 보여 준다
+            public init(
+                address: Swift.String? = nil,
+                candidateId: Swift.Int64,
+                dislikeCount: Swift.Int32,
+                likeCount: Swift.Int32,
+                memo: Swift.String? = nil,
+                myReaction: Components.Schemas.CandidateResponse.MyReactionPayload? = nil,
+                name: Swift.String,
+                scheduledDays: [Swift.Int32],
+                suggester: Components.Schemas.SuggesterResponse? = nil
+            ) {
+                self.address = address
+                self.candidateId = candidateId
+                self.dislikeCount = dislikeCount
+                self.likeCount = likeCount
+                self.memo = memo
+                self.myReaction = myReaction
+                self.name = name
+                self.scheduledDays = scheduledDays
+                self.suggester = suggester
+            }
+            public enum CodingKeys: String, CodingKey {
+                case address
+                case candidateId
+                case dislikeCount
+                case likeCount
+                case memo
+                case myReaction
+                case name
+                case scheduledDays
+                case suggester
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse`.
+        public struct InvitationPreviewResponse: Codable, Hashable, Sendable {
+            /// 지금까지 모인 후보 수. 참여 화면(7.1)의 '후보 n곳'
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/candidateCount`.
+            public var candidateCount: Swift.Int32
+            /// 종료일
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/endDate`.
+            public var endDate: Swift.String
+            /// 최대 인원 (계획자 포함)
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/maxMemberCount`.
+            public var maxMemberCount: Swift.Int32
+            /// 지금 멤버 수 (계획자 포함)
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/memberCount`.
+            public var memberCount: Swift.Int32
+            /// 계획자 닉네임
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/plannerNickname`.
+            public var plannerNickname: Swift.String
+            /// 계획자 프로필
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/plannerProfile`.
+            public var plannerProfile: Components.Schemas.ProfileResponse
+            /// 지역
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/region`.
+            public var region: Components.Schemas.RegionResponse
+            /// 시작일
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/startDate`.
+            public var startDate: Swift.String
+            /// COLLECTING: 의견 받는 중, CONFIRMED: 확정. 어느 쪽이든 참여 화면(7.1)을 보여 주고, 상태 표시에만 쓴다
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/status`.
+            @frozen public enum StatusPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case collecting = "COLLECTING"
+                case confirmed = "CONFIRMED"
+            }
+            /// COLLECTING: 의견 받는 중, CONFIRMED: 확정. 어느 쪽이든 참여 화면(7.1)을 보여 주고, 상태 표시에만 쓴다
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/status`.
+            public var status: Components.Schemas.InvitationPreviewResponse.StatusPayload
+            /// 여행 이름
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/title`.
+            public var title: Swift.String
+            /// 여행 ID. 참여한 뒤 여행 화면으로 갈 때 쓴다
+            ///
+            /// - Remark: Generated from `#/components/schemas/InvitationPreviewResponse/tripId`.
+            public var tripId: Swift.Int64
+            /// Creates a new `InvitationPreviewResponse`.
+            ///
+            /// - Parameters:
+            ///   - candidateCount: 지금까지 모인 후보 수. 참여 화면(7.1)의 '후보 n곳'
+            ///   - endDate: 종료일
+            ///   - maxMemberCount: 최대 인원 (계획자 포함)
+            ///   - memberCount: 지금 멤버 수 (계획자 포함)
+            ///   - plannerNickname: 계획자 닉네임
+            ///   - plannerProfile: 계획자 프로필
+            ///   - region: 지역
+            ///   - startDate: 시작일
+            ///   - status: COLLECTING: 의견 받는 중, CONFIRMED: 확정. 어느 쪽이든 참여 화면(7.1)을 보여 주고, 상태 표시에만 쓴다
+            ///   - title: 여행 이름
+            ///   - tripId: 여행 ID. 참여한 뒤 여행 화면으로 갈 때 쓴다
+            public init(
+                candidateCount: Swift.Int32,
+                endDate: Swift.String,
+                maxMemberCount: Swift.Int32,
+                memberCount: Swift.Int32,
+                plannerNickname: Swift.String,
+                plannerProfile: Components.Schemas.ProfileResponse,
+                region: Components.Schemas.RegionResponse,
+                startDate: Swift.String,
+                status: Components.Schemas.InvitationPreviewResponse.StatusPayload,
+                title: Swift.String,
+                tripId: Swift.Int64
+            ) {
+                self.candidateCount = candidateCount
+                self.endDate = endDate
+                self.maxMemberCount = maxMemberCount
+                self.memberCount = memberCount
+                self.plannerNickname = plannerNickname
+                self.plannerProfile = plannerProfile
+                self.region = region
+                self.startDate = startDate
+                self.status = status
+                self.title = title
+                self.tripId = tripId
+            }
+            public enum CodingKeys: String, CodingKey {
+                case candidateCount
+                case endDate
+                case maxMemberCount
+                case memberCount
+                case plannerNickname
+                case plannerProfile
+                case region
+                case startDate
+                case status
+                case title
+                case tripId
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/LoginRequest`.
         public struct LoginRequest: Codable, Hashable, Sendable {
-            /// Apple 로그인일 때만 보낸다. 회원 탈퇴 때 Apple 연결 해제에 필요하다. 카카오·네이버는 null
+            /// Apple 로그인일 때만 보낸다. 회원 탈퇴 때 Apple 연결 해제에 필요하다. 처음 온 사람이면 서버가 가입이 끝날 때까지 임시로 들고 있으므로 가입 요청에 다시 보내지 않는다. 카카오·네이버는 null
             ///
             /// - Remark: Generated from `#/components/schemas/LoginRequest/authorizationCode`.
             public var authorizationCode: Swift.String?
@@ -64,7 +399,7 @@ extension Components {
             /// Creates a new `LoginRequest`.
             ///
             /// - Parameters:
-            ///   - authorizationCode: Apple 로그인일 때만 보낸다. 회원 탈퇴 때 Apple 연결 해제에 필요하다. 카카오·네이버는 null
+            ///   - authorizationCode: Apple 로그인일 때만 보낸다. 회원 탈퇴 때 Apple 연결 해제에 필요하다. 처음 온 사람이면 서버가 가입이 끝날 때까지 임시로 들고 있으므로 가입 요청에 다시 보내지 않는다. 카카오·네이버는 null
             ///   - provider: 소셜 로그인 종류
             ///   - token: 소셜 로그인 SDK가 앱에 준 토큰. 카카오·네이버는 access token, Apple은 identity token
             public init(
@@ -84,36 +419,52 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/LoginResponse`.
         public struct LoginResponse: Codable, Hashable, Sendable {
-            /// 모든 API 요청에 붙이는 토큰. 짧게 만료된다
+            /// 모든 API 요청에 붙이는 토큰. 짧게 만료된다. signupRequired가 true면 null
             ///
             /// - Remark: Generated from `#/components/schemas/LoginResponse/accessToken`.
-            public var accessToken: Swift.String
-            /// access token이 만료됐을 때 새 토큰을 받는 데 쓴다. 기기에 안전하게 보관한다(Keychain)
+            public var accessToken: Swift.String?
+            /// access token이 만료됐을 때 새 토큰을 받는 데 쓴다. 기기에 안전하게 보관한다(Keychain). signupRequired가 true면 null
             ///
             /// - Remark: Generated from `#/components/schemas/LoginResponse/refreshToken`.
-            public var refreshToken: Swift.String
-            /// true면 약관 동의 화면을 보여 줘야 한다. 약관에 동의하기 전에는 다른 API가 TERMS_NOT_AGREED로 막힌다
+            public var refreshToken: Swift.String?
+            /// true면 처음 온 사람이다. 약관 동의 화면을 보여 주고, 동의하면 POST /auth/signup에 signupToken을 보낸다
+            ///
+            /// - Remark: Generated from `#/components/schemas/LoginResponse/signupRequired`.
+            public var signupRequired: Swift.Bool
+            /// 가입용 임시 토큰. signupRequired가 true일 때만 있다. 10분 뒤 만료된다. 가입이 끝나면 버린다
+            ///
+            /// - Remark: Generated from `#/components/schemas/LoginResponse/signupToken`.
+            public var signupToken: Swift.String?
+            /// 이미 가입한 회원인데 약관이 바뀌어 다시 동의가 필요하면 true다. true면 다시 동의 화면을 보여 주고 POST /terms/agreements를 보낸다. 동의하기 전에는 다른 API가 TERMS_NOT_AGREED로 막힌다(탈퇴는 가능). signupRequired가 true면 항상 false
             ///
             /// - Remark: Generated from `#/components/schemas/LoginResponse/termsAgreementRequired`.
             public var termsAgreementRequired: Swift.Bool
             /// Creates a new `LoginResponse`.
             ///
             /// - Parameters:
-            ///   - accessToken: 모든 API 요청에 붙이는 토큰. 짧게 만료된다
-            ///   - refreshToken: access token이 만료됐을 때 새 토큰을 받는 데 쓴다. 기기에 안전하게 보관한다(Keychain)
-            ///   - termsAgreementRequired: true면 약관 동의 화면을 보여 줘야 한다. 약관에 동의하기 전에는 다른 API가 TERMS_NOT_AGREED로 막힌다
+            ///   - accessToken: 모든 API 요청에 붙이는 토큰. 짧게 만료된다. signupRequired가 true면 null
+            ///   - refreshToken: access token이 만료됐을 때 새 토큰을 받는 데 쓴다. 기기에 안전하게 보관한다(Keychain). signupRequired가 true면 null
+            ///   - signupRequired: true면 처음 온 사람이다. 약관 동의 화면을 보여 주고, 동의하면 POST /auth/signup에 signupToken을 보낸다
+            ///   - signupToken: 가입용 임시 토큰. signupRequired가 true일 때만 있다. 10분 뒤 만료된다. 가입이 끝나면 버린다
+            ///   - termsAgreementRequired: 이미 가입한 회원인데 약관이 바뀌어 다시 동의가 필요하면 true다. true면 다시 동의 화면을 보여 주고 POST /terms/agreements를 보낸다. 동의하기 전에는 다른 API가 TERMS_NOT_AGREED로 막힌다(탈퇴는 가능). signupRequired가 true면 항상 false
             public init(
-                accessToken: Swift.String,
-                refreshToken: Swift.String,
+                accessToken: Swift.String? = nil,
+                refreshToken: Swift.String? = nil,
+                signupRequired: Swift.Bool,
+                signupToken: Swift.String? = nil,
                 termsAgreementRequired: Swift.Bool
             ) {
                 self.accessToken = accessToken
                 self.refreshToken = refreshToken
+                self.signupRequired = signupRequired
+                self.signupToken = signupToken
                 self.termsAgreementRequired = termsAgreementRequired
             }
             public enum CodingKeys: String, CodingKey {
                 case accessToken
                 case refreshToken
+                case signupRequired
+                case signupToken
                 case termsAgreementRequired
             }
         }
@@ -134,17 +485,127 @@ extension Components {
                 case refreshToken
             }
         }
+        /// - Remark: Generated from `#/components/schemas/MarketingAgreementRequest`.
+        public struct MarketingAgreementRequest: Codable, Hashable, Sendable {
+            /// 마케팅 정보 수신 동의 여부
+            ///
+            /// - Remark: Generated from `#/components/schemas/MarketingAgreementRequest/agreed`.
+            public var agreed: Swift.Bool
+            /// Creates a new `MarketingAgreementRequest`.
+            ///
+            /// - Parameters:
+            ///   - agreed: 마케팅 정보 수신 동의 여부
+            public init(agreed: Swift.Bool) {
+                self.agreed = agreed
+            }
+            public enum CodingKeys: String, CodingKey {
+                case agreed
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/MemberProgressResponse`.
+        public struct MemberProgressResponse: Codable, Hashable, Sendable {
+            /// 회원 ID
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberProgressResponse/memberId`.
+            public var memberId: Swift.Int64
+            /// 닉네임
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberProgressResponse/nickname`.
+            public var nickname: Swift.String
+            /// 프로필
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberProgressResponse/profile`.
+            public var profile: Components.Schemas.ProfileResponse
+            /// 반응한 후보 수
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberProgressResponse/reactedCount`.
+            public var reactedCount: Swift.Int32
+            /// 모든 후보에 반응했으면 true (응답 완료). 후보가 새로 늘면 다시 false가 된다
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberProgressResponse/responded`.
+            public var responded: Swift.Bool
+            /// Creates a new `MemberProgressResponse`.
+            ///
+            /// - Parameters:
+            ///   - memberId: 회원 ID
+            ///   - nickname: 닉네임
+            ///   - profile: 프로필
+            ///   - reactedCount: 반응한 후보 수
+            ///   - responded: 모든 후보에 반응했으면 true (응답 완료). 후보가 새로 늘면 다시 false가 된다
+            public init(
+                memberId: Swift.Int64,
+                nickname: Swift.String,
+                profile: Components.Schemas.ProfileResponse,
+                reactedCount: Swift.Int32,
+                responded: Swift.Bool
+            ) {
+                self.memberId = memberId
+                self.nickname = nickname
+                self.profile = profile
+                self.reactedCount = reactedCount
+                self.responded = responded
+            }
+            public enum CodingKeys: String, CodingKey {
+                case memberId
+                case nickname
+                case profile
+                case reactedCount
+                case responded
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/MemberReactionResponse`.
+        public struct MemberReactionResponse: Codable, Hashable, Sendable {
+            /// 회원 ID. members의 memberId와 맞춰서 프로필을 찾는다
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberReactionResponse/memberId`.
+            public var memberId: Swift.Int64
+            /// LIKE: 좋아요, DISLIKE: 별로
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberReactionResponse/type`.
+            @frozen public enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case like = "LIKE"
+                case dislike = "DISLIKE"
+            }
+            /// LIKE: 좋아요, DISLIKE: 별로
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberReactionResponse/type`.
+            public var _type: Components.Schemas.MemberReactionResponse._TypePayload
+            /// Creates a new `MemberReactionResponse`.
+            ///
+            /// - Parameters:
+            ///   - memberId: 회원 ID. members의 memberId와 맞춰서 프로필을 찾는다
+            ///   - _type: LIKE: 좋아요, DISLIKE: 별로
+            public init(
+                memberId: Swift.Int64,
+                _type: Components.Schemas.MemberReactionResponse._TypePayload
+            ) {
+                self.memberId = memberId
+                self._type = _type
+            }
+            public enum CodingKeys: String, CodingKey {
+                case memberId
+                case _type = "type"
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/MemberResponse`.
         public struct MemberResponse: Codable, Hashable, Sendable {
-            /// 회원 ID
+            /// 마케팅 정보 수신 동의 여부. 마이페이지 토글에 쓴다
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberResponse/marketingAgreed`.
+            public var marketingAgreed: Swift.Bool
+            /// 회원 ID. 여행 멤버 목록, 반응 등에서 '나'를 찾을 때 비교에 쓴다
             ///
             /// - Remark: Generated from `#/components/schemas/MemberResponse/memberId`.
             public var memberId: Swift.Int64
-            /// 닉네임. 가입할 때 서버가 자동으로 만들고, 마이페이지에서 바꿀 수 있다
+            /// 닉네임. 가입할 때 서버가 자동으로 만들고, 프로필 변경에서 바꿀 수 있다
             ///
             /// - Remark: Generated from `#/components/schemas/MemberResponse/nickname`.
             public var nickname: Swift.String
-            /// 가입한 소셜 로그인 종류
+            /// 프로필
+            ///
+            /// - Remark: Generated from `#/components/schemas/MemberResponse/profile`.
+            public var profile: Components.Schemas.ProfileResponse
+            /// 가입한 소셜 로그인 종류. 본인에게만 보여 준다
             ///
             /// - Remark: Generated from `#/components/schemas/MemberResponse/provider`.
             @frozen public enum ProviderPayload: String, Codable, Hashable, Sendable, CaseIterable {
@@ -152,45 +613,427 @@ extension Components {
                 case naver = "NAVER"
                 case apple = "APPLE"
             }
-            /// 가입한 소셜 로그인 종류
+            /// 가입한 소셜 로그인 종류. 본인에게만 보여 준다
             ///
             /// - Remark: Generated from `#/components/schemas/MemberResponse/provider`.
             public var provider: Components.Schemas.MemberResponse.ProviderPayload
             /// Creates a new `MemberResponse`.
             ///
             /// - Parameters:
-            ///   - memberId: 회원 ID
-            ///   - nickname: 닉네임. 가입할 때 서버가 자동으로 만들고, 마이페이지에서 바꿀 수 있다
-            ///   - provider: 가입한 소셜 로그인 종류
+            ///   - marketingAgreed: 마케팅 정보 수신 동의 여부. 마이페이지 토글에 쓴다
+            ///   - memberId: 회원 ID. 여행 멤버 목록, 반응 등에서 '나'를 찾을 때 비교에 쓴다
+            ///   - nickname: 닉네임. 가입할 때 서버가 자동으로 만들고, 프로필 변경에서 바꿀 수 있다
+            ///   - profile: 프로필
+            ///   - provider: 가입한 소셜 로그인 종류. 본인에게만 보여 준다
             public init(
+                marketingAgreed: Swift.Bool,
                 memberId: Swift.Int64,
                 nickname: Swift.String,
+                profile: Components.Schemas.ProfileResponse,
                 provider: Components.Schemas.MemberResponse.ProviderPayload
             ) {
+                self.marketingAgreed = marketingAgreed
                 self.memberId = memberId
                 self.nickname = nickname
+                self.profile = profile
                 self.provider = provider
             }
             public enum CodingKeys: String, CodingKey {
+                case marketingAgreed
                 case memberId
                 case nickname
+                case profile
                 case provider
             }
         }
-        /// - Remark: Generated from `#/components/schemas/NicknameUpdateRequest`.
-        public struct NicknameUpdateRequest: Codable, Hashable, Sendable {
-            /// 새 닉네임. 다른 회원과 겹칠 수 없다. 길이와 쓸 수 있는 문자는 아직 미정
+        /// - Remark: Generated from `#/components/schemas/MyTripsResponse`.
+        public struct MyTripsResponse: Codable, Hashable, Sendable {
+            /// 내 여행 목록. 끝나지 않은 여행이 출발일 빠른 순으로 먼저, 끝난 여행(ended = true)이 맨 뒤
             ///
-            /// - Remark: Generated from `#/components/schemas/NicknameUpdateRequest/nickname`.
-            public var nickname: Swift.String
-            /// Creates a new `NicknameUpdateRequest`.
+            /// - Remark: Generated from `#/components/schemas/MyTripsResponse/trips`.
+            public var trips: [Components.Schemas.TripSummaryResponse]
+            /// Creates a new `MyTripsResponse`.
             ///
             /// - Parameters:
-            ///   - nickname: 새 닉네임. 다른 회원과 겹칠 수 없다. 길이와 쓸 수 있는 문자는 아직 미정
-            public init(nickname: Swift.String) {
+            ///   - trips: 내 여행 목록. 끝나지 않은 여행이 출발일 빠른 순으로 먼저, 끝난 여행(ended = true)이 맨 뒤
+            public init(trips: [Components.Schemas.TripSummaryResponse]) {
+                self.trips = trips
+            }
+            public enum CodingKeys: String, CodingKey {
+                case trips
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ProfileResponse`.
+        public struct ProfileResponse: Codable, Hashable, Sendable {
+            /// [변경 가능] 캐릭터 이름표. 캐릭터를 고르지 않았으면 null이고, 이때는 단색만 보여 준다. 캐릭터 목록은 디자인이 정하면 확정한다
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfileResponse/character`.
+            public var character: Swift.String?
+            /// [변경 가능] 배경 색 이름표. 가입할 때 서버가 무작위로 고르고, 프로필 변경에서 바꿀 수 있다. 색 목록은 디자인이 정하면 확정한다
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfileResponse/color`.
+            public var color: Swift.String
+            /// Creates a new `ProfileResponse`.
+            ///
+            /// - Parameters:
+            ///   - character: [변경 가능] 캐릭터 이름표. 캐릭터를 고르지 않았으면 null이고, 이때는 단색만 보여 준다. 캐릭터 목록은 디자인이 정하면 확정한다
+            ///   - color: [변경 가능] 배경 색 이름표. 가입할 때 서버가 무작위로 고르고, 프로필 변경에서 바꿀 수 있다. 색 목록은 디자인이 정하면 확정한다
+            public init(
+                character: Swift.String? = nil,
+                color: Swift.String
+            ) {
+                self.character = character
+                self.color = color
+            }
+            public enum CodingKeys: String, CodingKey {
+                case character
+                case color
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ProfileUpdateRequest`.
+        public struct ProfileUpdateRequest: Codable, Hashable, Sendable {
+            /// [변경 가능] 캐릭터 이름표. null이면 캐릭터 없이 단색만 보여 준다. 캐릭터 목록은 디자인이 정하면 확정한다
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfileUpdateRequest/character`.
+            public var character: Swift.String?
+            /// [변경 가능] 배경 색 이름표. 색 목록은 디자인이 정하면 확정한다
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfileUpdateRequest/color`.
+            public var color: Swift.String
+            /// 닉네임. 2~13자, 한글(완성된 글자)·영문·숫자만. 띄어쓰기, 특수문자, 이모지는 안 된다. 다른 회원과 겹칠 수 없다
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfileUpdateRequest/nickname`.
+            public var nickname: Swift.String
+            /// Creates a new `ProfileUpdateRequest`.
+            ///
+            /// - Parameters:
+            ///   - character: [변경 가능] 캐릭터 이름표. null이면 캐릭터 없이 단색만 보여 준다. 캐릭터 목록은 디자인이 정하면 확정한다
+            ///   - color: [변경 가능] 배경 색 이름표. 색 목록은 디자인이 정하면 확정한다
+            ///   - nickname: 닉네임. 2~13자, 한글(완성된 글자)·영문·숫자만. 띄어쓰기, 특수문자, 이모지는 안 된다. 다른 회원과 겹칠 수 없다
+            public init(
+                character: Swift.String? = nil,
+                color: Swift.String,
+                nickname: Swift.String
+            ) {
+                self.character = character
+                self.color = color
                 self.nickname = nickname
             }
             public enum CodingKeys: String, CodingKey {
+                case character
+                case color
+                case nickname
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ReactionRequest`.
+        public struct ReactionRequest: Codable, Hashable, Sendable {
+            /// LIKE: 좋아요, DISLIKE: 별로
+            ///
+            /// - Remark: Generated from `#/components/schemas/ReactionRequest/type`.
+            @frozen public enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case like = "LIKE"
+                case dislike = "DISLIKE"
+            }
+            /// LIKE: 좋아요, DISLIKE: 별로
+            ///
+            /// - Remark: Generated from `#/components/schemas/ReactionRequest/type`.
+            public var _type: Components.Schemas.ReactionRequest._TypePayload
+            /// Creates a new `ReactionRequest`.
+            ///
+            /// - Parameters:
+            ///   - _type: LIKE: 좋아요, DISLIKE: 별로
+            public init(_type: Components.Schemas.ReactionRequest._TypePayload) {
+                self._type = _type
+            }
+            public enum CodingKeys: String, CodingKey {
+                case _type = "type"
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ReactionStatusResponse`.
+        public struct ReactionStatusResponse: Codable, Hashable, Sendable {
+            /// 후보별 반응. 추가한 순서. 확정된 여행이면 일정에 들어간 후보만
+            ///
+            /// - Remark: Generated from `#/components/schemas/ReactionStatusResponse/candidates`.
+            public var candidates: [Components.Schemas.CandidateReactionResponse]
+            /// 멤버 수 (계획자 포함). '응답 n/m명'에서 m
+            ///
+            /// - Remark: Generated from `#/components/schemas/ReactionStatusResponse/memberCount`.
+            public var memberCount: Swift.Int32
+            /// 멤버별 응답 진행
+            ///
+            /// - Remark: Generated from `#/components/schemas/ReactionStatusResponse/members`.
+            public var members: [Components.Schemas.MemberProgressResponse]
+            /// 응답을 끝낸 멤버 수. '응답 n/m명'에서 n
+            ///
+            /// - Remark: Generated from `#/components/schemas/ReactionStatusResponse/respondedMemberCount`.
+            public var respondedMemberCount: Swift.Int32
+            /// Creates a new `ReactionStatusResponse`.
+            ///
+            /// - Parameters:
+            ///   - candidates: 후보별 반응. 추가한 순서. 확정된 여행이면 일정에 들어간 후보만
+            ///   - memberCount: 멤버 수 (계획자 포함). '응답 n/m명'에서 m
+            ///   - members: 멤버별 응답 진행
+            ///   - respondedMemberCount: 응답을 끝낸 멤버 수. '응답 n/m명'에서 n
+            public init(
+                candidates: [Components.Schemas.CandidateReactionResponse],
+                memberCount: Swift.Int32,
+                members: [Components.Schemas.MemberProgressResponse],
+                respondedMemberCount: Swift.Int32
+            ) {
+                self.candidates = candidates
+                self.memberCount = memberCount
+                self.members = members
+                self.respondedMemberCount = respondedMemberCount
+            }
+            public enum CodingKeys: String, CodingKey {
+                case candidates
+                case memberCount
+                case members
+                case respondedMemberCount
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/RegionGroupResponse`.
+        public struct RegionGroupResponse: Codable, Hashable, Sendable {
+            /// 시·도 이름. 첫 번째 선택 칸에 보여 준다
+            ///
+            /// - Remark: Generated from `#/components/schemas/RegionGroupResponse/name`.
+            public var name: Swift.String
+            /// 이 시·도의 지역 목록. 서버가 정한 순서대로 보여 준다. 특별시·광역시는 자기 자신 하나만 들어 있다
+            ///
+            /// - Remark: Generated from `#/components/schemas/RegionGroupResponse/regions`.
+            public var regions: [Components.Schemas.RegionResponse]
+            /// Creates a new `RegionGroupResponse`.
+            ///
+            /// - Parameters:
+            ///   - name: 시·도 이름. 첫 번째 선택 칸에 보여 준다
+            ///   - regions: 이 시·도의 지역 목록. 서버가 정한 순서대로 보여 준다. 특별시·광역시는 자기 자신 하나만 들어 있다
+            public init(
+                name: Swift.String,
+                regions: [Components.Schemas.RegionResponse]
+            ) {
+                self.name = name
+                self.regions = regions
+            }
+            public enum CodingKeys: String, CodingKey {
+                case name
+                case regions
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/RegionResponse`.
+        public struct RegionResponse: Codable, Hashable, Sendable {
+            /// [변경 가능] 지역 코드. 여행을 만들 때 이 값을 보낸다. 행정구역 코드 기반 5자리 문자열이며, 실제 값은 코드표와 대조한 뒤 확정한다
+            ///
+            /// - Remark: Generated from `#/components/schemas/RegionResponse/code`.
+            public var code: Swift.String
+            /// 도 이름을 붙인 전체 이름. 홈 카드, 여행 상세 등 지역을 보여 주는 모든 곳에 쓴다. 특별시·광역시는 도 이름 없이 그대로다 (예: 서울)
+            ///
+            /// - Remark: Generated from `#/components/schemas/RegionResponse/fullName`.
+            public var fullName: Swift.String
+            /// 시·군 이름. 여행 만들기의 두 번째 선택 칸에 보여 준다
+            ///
+            /// - Remark: Generated from `#/components/schemas/RegionResponse/name`.
+            public var name: Swift.String
+            /// Creates a new `RegionResponse`.
+            ///
+            /// - Parameters:
+            ///   - code: [변경 가능] 지역 코드. 여행을 만들 때 이 값을 보낸다. 행정구역 코드 기반 5자리 문자열이며, 실제 값은 코드표와 대조한 뒤 확정한다
+            ///   - fullName: 도 이름을 붙인 전체 이름. 홈 카드, 여행 상세 등 지역을 보여 주는 모든 곳에 쓴다. 특별시·광역시는 도 이름 없이 그대로다 (예: 서울)
+            ///   - name: 시·군 이름. 여행 만들기의 두 번째 선택 칸에 보여 준다
+            public init(
+                code: Swift.String,
+                fullName: Swift.String,
+                name: Swift.String
+            ) {
+                self.code = code
+                self.fullName = fullName
+                self.name = name
+            }
+            public enum CodingKeys: String, CodingKey {
+                case code
+                case fullName
+                case name
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ScheduleDayResponse`.
+        public struct ScheduleDayResponse: Codable, Hashable, Sendable {
+            /// 그날 날짜. '첫째 날 12.27' 탭에 쓴다
+            ///
+            /// - Remark: Generated from `#/components/schemas/ScheduleDayResponse/date`.
+            public var date: Swift.String
+            /// DAY 번호. 1부터 시작
+            ///
+            /// - Remark: Generated from `#/components/schemas/ScheduleDayResponse/day`.
+            public var day: Swift.Int32
+            /// 그날 일정. 방문 순서대로. 비어 있으면 빈 배열
+            ///
+            /// - Remark: Generated from `#/components/schemas/ScheduleDayResponse/items`.
+            public var items: [Components.Schemas.ScheduleItemResponse]
+            /// Creates a new `ScheduleDayResponse`.
+            ///
+            /// - Parameters:
+            ///   - date: 그날 날짜. '첫째 날 12.27' 탭에 쓴다
+            ///   - day: DAY 번호. 1부터 시작
+            ///   - items: 그날 일정. 방문 순서대로. 비어 있으면 빈 배열
+            public init(
+                date: Swift.String,
+                day: Swift.Int32,
+                items: [Components.Schemas.ScheduleItemResponse]
+            ) {
+                self.date = date
+                self.day = day
+                self.items = items
+            }
+            public enum CodingKeys: String, CodingKey {
+                case date
+                case day
+                case items
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ScheduleItemResponse`.
+        public struct ScheduleItemResponse: Codable, Hashable, Sendable {
+            /// 주소. 없으면 null
+            ///
+            /// - Remark: Generated from `#/components/schemas/ScheduleItemResponse/address`.
+            public var address: Swift.String?
+            /// 어떤 후보인지
+            ///
+            /// - Remark: Generated from `#/components/schemas/ScheduleItemResponse/candidateId`.
+            public var candidateId: Swift.Int64
+            /// 장소명
+            ///
+            /// - Remark: Generated from `#/components/schemas/ScheduleItemResponse/name`.
+            public var name: Swift.String
+            /// 일정 항목 ID. 빼기, 순서 바꾸기에 쓴다
+            ///
+            /// - Remark: Generated from `#/components/schemas/ScheduleItemResponse/scheduleItemId`.
+            public var scheduleItemId: Swift.Int64
+            /// Creates a new `ScheduleItemResponse`.
+            ///
+            /// - Parameters:
+            ///   - address: 주소. 없으면 null
+            ///   - candidateId: 어떤 후보인지
+            ///   - name: 장소명
+            ///   - scheduleItemId: 일정 항목 ID. 빼기, 순서 바꾸기에 쓴다
+            public init(
+                address: Swift.String? = nil,
+                candidateId: Swift.Int64,
+                name: Swift.String,
+                scheduleItemId: Swift.Int64
+            ) {
+                self.address = address
+                self.candidateId = candidateId
+                self.name = name
+                self.scheduleItemId = scheduleItemId
+            }
+            public enum CodingKeys: String, CodingKey {
+                case address
+                case candidateId
+                case name
+                case scheduleItemId
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ScheduleItemsAddRequest`.
+        public struct ScheduleItemsAddRequest: Codable, Hashable, Sendable {
+            /// 넣을 후보 ID. 보낸 순서대로 그날 일정 맨 뒤에 붙는다
+            ///
+            /// - Remark: Generated from `#/components/schemas/ScheduleItemsAddRequest/candidateIds`.
+            public var candidateIds: [Swift.Int64]
+            /// Creates a new `ScheduleItemsAddRequest`.
+            ///
+            /// - Parameters:
+            ///   - candidateIds: 넣을 후보 ID. 보낸 순서대로 그날 일정 맨 뒤에 붙는다
+            public init(candidateIds: [Swift.Int64]) {
+                self.candidateIds = candidateIds
+            }
+            public enum CodingKeys: String, CodingKey {
+                case candidateIds
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ScheduleOrderRequest`.
+        public struct ScheduleOrderRequest: Codable, Hashable, Sendable {
+            /// 그날 일정 항목 ID 전체를 새 순서대로
+            ///
+            /// - Remark: Generated from `#/components/schemas/ScheduleOrderRequest/scheduleItemIds`.
+            public var scheduleItemIds: [Swift.Int64]
+            /// Creates a new `ScheduleOrderRequest`.
+            ///
+            /// - Parameters:
+            ///   - scheduleItemIds: 그날 일정 항목 ID 전체를 새 순서대로
+            public init(scheduleItemIds: [Swift.Int64]) {
+                self.scheduleItemIds = scheduleItemIds
+            }
+            public enum CodingKeys: String, CodingKey {
+                case scheduleItemIds
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ScheduleResponse`.
+        public struct ScheduleResponse: Codable, Hashable, Sendable {
+            /// DAY 1부터 마지막 날까지 하루도 빠짐없이. 일정이 없는 날도 들어 있다
+            ///
+            /// - Remark: Generated from `#/components/schemas/ScheduleResponse/days`.
+            public var days: [Components.Schemas.ScheduleDayResponse]
+            /// Creates a new `ScheduleResponse`.
+            ///
+            /// - Parameters:
+            ///   - days: DAY 1부터 마지막 날까지 하루도 빠짐없이. 일정이 없는 날도 들어 있다
+            public init(days: [Components.Schemas.ScheduleDayResponse]) {
+                self.days = days
+            }
+            public enum CodingKeys: String, CodingKey {
+                case days
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/SignupRequest`.
+        public struct SignupRequest: Codable, Hashable, Sendable {
+            /// GET /terms로 받은 모든 약관에 대한 동의 여부. 모양은 POST /terms/agreements와 같다
+            ///
+            /// - Remark: Generated from `#/components/schemas/SignupRequest/agreements`.
+            public var agreements: [Components.Schemas.Agreement]
+            /// 로그인 응답으로 받은 가입용 임시 토큰
+            ///
+            /// - Remark: Generated from `#/components/schemas/SignupRequest/signupToken`.
+            public var signupToken: Swift.String
+            /// Creates a new `SignupRequest`.
+            ///
+            /// - Parameters:
+            ///   - agreements: GET /terms로 받은 모든 약관에 대한 동의 여부. 모양은 POST /terms/agreements와 같다
+            ///   - signupToken: 로그인 응답으로 받은 가입용 임시 토큰
+            public init(
+                agreements: [Components.Schemas.Agreement],
+                signupToken: Swift.String
+            ) {
+                self.agreements = agreements
+                self.signupToken = signupToken
+            }
+            public enum CodingKeys: String, CodingKey {
+                case agreements
+                case signupToken
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/SuggesterResponse`.
+        public struct SuggesterResponse: Codable, Hashable, Sendable {
+            /// 회원 ID
+            ///
+            /// - Remark: Generated from `#/components/schemas/SuggesterResponse/memberId`.
+            public var memberId: Swift.Int64
+            /// 닉네임. '여행가는구름 제안'처럼 보여 준다
+            ///
+            /// - Remark: Generated from `#/components/schemas/SuggesterResponse/nickname`.
+            public var nickname: Swift.String
+            /// Creates a new `SuggesterResponse`.
+            ///
+            /// - Parameters:
+            ///   - memberId: 회원 ID
+            ///   - nickname: 닉네임. '여행가는구름 제안'처럼 보여 준다
+            public init(
+                memberId: Swift.Int64,
+                nickname: Swift.String
+            ) {
+                self.memberId = memberId
+                self.nickname = nickname
+            }
+            public enum CodingKeys: String, CodingKey {
+                case memberId
                 case nickname
             }
         }
@@ -213,10 +1056,10 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/TermsResponse`.
         public struct TermsResponse: Codable, Hashable, Sendable {
-            /// 약관 내용 페이지 주소
+            /// 약관 내용 페이지 주소. 볼 내용이 없는 항목(만 14세 이상 확인)은 null이고, 이때는 [보기] 버튼을 숨긴다
             ///
             /// - Remark: Generated from `#/components/schemas/TermsResponse/contentUrl`.
-            public var contentUrl: Swift.String
+            public var contentUrl: Swift.String?
             /// 필수 약관이면 true. 필수 약관에 모두 동의해야 다음으로 간다
             ///
             /// - Remark: Generated from `#/components/schemas/TermsResponse/required`.
@@ -249,14 +1092,14 @@ extension Components {
             /// Creates a new `TermsResponse`.
             ///
             /// - Parameters:
-            ///   - contentUrl: 약관 내용 페이지 주소
+            ///   - contentUrl: 약관 내용 페이지 주소. 볼 내용이 없는 항목(만 14세 이상 확인)은 null이고, 이때는 [보기] 버튼을 숨긴다
             ///   - required: 필수 약관이면 true. 필수 약관에 모두 동의해야 다음으로 간다
             ///   - termsId: 약관 ID. 동의를 보낼 때 이 값을 쓴다
             ///   - title: 화면에 보여 줄 약관 이름
             ///   - _type: 약관 종류
             ///   - version: 약관 버전. 약관이 바뀌면 올라간다
             public init(
-                contentUrl: Swift.String,
+                contentUrl: Swift.String? = nil,
                 required: Swift.Bool,
                 termsId: Swift.Int64,
                 title: Swift.String,
@@ -323,13 +1166,337 @@ extension Components {
                 case refreshToken
             }
         }
+        /// - Remark: Generated from `#/components/schemas/TripCreateRequest`.
+        public struct TripCreateRequest: Codable, Hashable, Sendable {
+            /// 종료일. 시작일과 같거나 뒤여야 하고, 여행은 최대 98박 99일이다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripCreateRequest/endDate`.
+            public var endDate: Swift.String
+            /// GET /regions로 받은 지역 코드
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripCreateRequest/regionCode`.
+            public var regionCode: Swift.String
+            /// 시작일. 오늘(한국 시간) 이후여야 한다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripCreateRequest/startDate`.
+            public var startDate: Swift.String
+            /// 여행 이름. 최대 15자. 비우거나 null이면 서버가 "시도 시군구 N박 M일"로 만든다 (예: 강원 강릉 2박 3일). 가장 긴 자동 이름도 15자다 (예: 전남광주 순천 98박 99일)
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripCreateRequest/title`.
+            public var title: Swift.String?
+            /// Creates a new `TripCreateRequest`.
+            ///
+            /// - Parameters:
+            ///   - endDate: 종료일. 시작일과 같거나 뒤여야 하고, 여행은 최대 98박 99일이다
+            ///   - regionCode: GET /regions로 받은 지역 코드
+            ///   - startDate: 시작일. 오늘(한국 시간) 이후여야 한다
+            ///   - title: 여행 이름. 최대 15자. 비우거나 null이면 서버가 "시도 시군구 N박 M일"로 만든다 (예: 강원 강릉 2박 3일). 가장 긴 자동 이름도 15자다 (예: 전남광주 순천 98박 99일)
+            public init(
+                endDate: Swift.String,
+                regionCode: Swift.String,
+                startDate: Swift.String,
+                title: Swift.String? = nil
+            ) {
+                self.endDate = endDate
+                self.regionCode = regionCode
+                self.startDate = startDate
+                self.title = title
+            }
+            public enum CodingKeys: String, CodingKey {
+                case endDate
+                case regionCode
+                case startDate
+                case title
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/TripDetailResponse`.
+        public struct TripDetailResponse: Codable, Hashable, Sendable {
+            /// 종료일
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/endDate`.
+            public var endDate: Swift.String
+            /// [변경 가능] 초대 코드. 앱이 이 코드를 넣어 초대 링크를 만든다 (링크 복사, 카카오톡 공유). 사용자에게 코드 자체를 보여 주지는 않는다. 여행당 하나이고 확정 후에도 바뀌지 않는다. 변경 가능한 부분: 링크를 계획자가 새로 발급할 수 있는지 기획 미정
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/inviteCode`.
+            public var inviteCode: Swift.String
+            /// 최대 인원 (계획자 포함)
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/maxMemberCount`.
+            public var maxMemberCount: Swift.Int32
+            /// 멤버 목록. 계획자가 맨 앞, 나머지는 참여한 순서
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/members`.
+            public var members: [Components.Schemas.TripMemberResponse]
+            /// 이 여행에서 나의 역할. 계획자만 보이는 버튼(수정, 삭제, 확정 등)을 가릴 때 쓴다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/myRole`.
+            @frozen public enum MyRolePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case planner = "PLANNER"
+                case companion = "COMPANION"
+            }
+            /// 이 여행에서 나의 역할. 계획자만 보이는 버튼(수정, 삭제, 확정 등)을 가릴 때 쓴다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/myRole`.
+            public var myRole: Components.Schemas.TripDetailResponse.MyRolePayload
+            /// 지역
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/region`.
+            public var region: Components.Schemas.RegionResponse
+            /// 시작일
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/startDate`.
+            public var startDate: Swift.String
+            /// COLLECTING: 의견 받는 중, CONFIRMED: 확정
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/status`.
+            @frozen public enum StatusPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case collecting = "COLLECTING"
+                case confirmed = "CONFIRMED"
+            }
+            /// COLLECTING: 의견 받는 중, CONFIRMED: 확정
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/status`.
+            public var status: Components.Schemas.TripDetailResponse.StatusPayload
+            /// 여행 이름
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/title`.
+            public var title: Swift.String
+            /// 여행 ID
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripDetailResponse/tripId`.
+            public var tripId: Swift.Int64
+            /// Creates a new `TripDetailResponse`.
+            ///
+            /// - Parameters:
+            ///   - endDate: 종료일
+            ///   - inviteCode: [변경 가능] 초대 코드. 앱이 이 코드를 넣어 초대 링크를 만든다 (링크 복사, 카카오톡 공유). 사용자에게 코드 자체를 보여 주지는 않는다. 여행당 하나이고 확정 후에도 바뀌지 않는다. 변경 가능한 부분: 링크를 계획자가 새로 발급할 수 있는지 기획 미정
+            ///   - maxMemberCount: 최대 인원 (계획자 포함)
+            ///   - members: 멤버 목록. 계획자가 맨 앞, 나머지는 참여한 순서
+            ///   - myRole: 이 여행에서 나의 역할. 계획자만 보이는 버튼(수정, 삭제, 확정 등)을 가릴 때 쓴다
+            ///   - region: 지역
+            ///   - startDate: 시작일
+            ///   - status: COLLECTING: 의견 받는 중, CONFIRMED: 확정
+            ///   - title: 여행 이름
+            ///   - tripId: 여행 ID
+            public init(
+                endDate: Swift.String,
+                inviteCode: Swift.String,
+                maxMemberCount: Swift.Int32,
+                members: [Components.Schemas.TripMemberResponse],
+                myRole: Components.Schemas.TripDetailResponse.MyRolePayload,
+                region: Components.Schemas.RegionResponse,
+                startDate: Swift.String,
+                status: Components.Schemas.TripDetailResponse.StatusPayload,
+                title: Swift.String,
+                tripId: Swift.Int64
+            ) {
+                self.endDate = endDate
+                self.inviteCode = inviteCode
+                self.maxMemberCount = maxMemberCount
+                self.members = members
+                self.myRole = myRole
+                self.region = region
+                self.startDate = startDate
+                self.status = status
+                self.title = title
+                self.tripId = tripId
+            }
+            public enum CodingKeys: String, CodingKey {
+                case endDate
+                case inviteCode
+                case maxMemberCount
+                case members
+                case myRole
+                case region
+                case startDate
+                case status
+                case title
+                case tripId
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/TripMemberResponse`.
+        public struct TripMemberResponse: Codable, Hashable, Sendable {
+            /// 회원 ID. GET /members/me의 memberId와 같으면 나다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripMemberResponse/memberId`.
+            public var memberId: Swift.Int64
+            /// 닉네임
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripMemberResponse/nickname`.
+            public var nickname: Swift.String
+            /// 프로필
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripMemberResponse/profile`.
+            public var profile: Components.Schemas.ProfileResponse
+            /// PLANNER: 계획자, COMPANION: 동행자
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripMemberResponse/role`.
+            @frozen public enum RolePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case planner = "PLANNER"
+                case companion = "COMPANION"
+            }
+            /// PLANNER: 계획자, COMPANION: 동행자
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripMemberResponse/role`.
+            public var role: Components.Schemas.TripMemberResponse.RolePayload
+            /// Creates a new `TripMemberResponse`.
+            ///
+            /// - Parameters:
+            ///   - memberId: 회원 ID. GET /members/me의 memberId와 같으면 나다
+            ///   - nickname: 닉네임
+            ///   - profile: 프로필
+            ///   - role: PLANNER: 계획자, COMPANION: 동행자
+            public init(
+                memberId: Swift.Int64,
+                nickname: Swift.String,
+                profile: Components.Schemas.ProfileResponse,
+                role: Components.Schemas.TripMemberResponse.RolePayload
+            ) {
+                self.memberId = memberId
+                self.nickname = nickname
+                self.profile = profile
+                self.role = role
+            }
+            public enum CodingKeys: String, CodingKey {
+                case memberId
+                case nickname
+                case profile
+                case role
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/TripSummaryResponse`.
+        public struct TripSummaryResponse: Codable, Hashable, Sendable {
+            /// 종료일
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/endDate`.
+            public var endDate: Swift.String
+            /// 끝난 여행이면 true (종료일이 오늘보다 앞, 한국 시간). true면 status와 상관없이 '끝남' 배지를 보여 준다. 목록 정렬과 같은 기준이다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/ended`.
+            public var ended: Swift.Bool
+            /// 지역
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/region`.
+            public var region: Components.Schemas.RegionResponse
+            /// 시작일
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/startDate`.
+            public var startDate: Swift.String
+            /// COLLECTING: 의견 받는 중, CONFIRMED: 확정
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/status`.
+            @frozen public enum StatusPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case collecting = "COLLECTING"
+                case confirmed = "CONFIRMED"
+            }
+            /// COLLECTING: 의견 받는 중, CONFIRMED: 확정
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/status`.
+            public var status: Components.Schemas.TripSummaryResponse.StatusPayload
+            /// 여행 이름
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/title`.
+            public var title: Swift.String
+            /// 여행 ID
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/tripId`.
+            public var tripId: Swift.Int64
+            /// Creates a new `TripSummaryResponse`.
+            ///
+            /// - Parameters:
+            ///   - endDate: 종료일
+            ///   - ended: 끝난 여행이면 true (종료일이 오늘보다 앞, 한국 시간). true면 status와 상관없이 '끝남' 배지를 보여 준다. 목록 정렬과 같은 기준이다
+            ///   - region: 지역
+            ///   - startDate: 시작일
+            ///   - status: COLLECTING: 의견 받는 중, CONFIRMED: 확정
+            ///   - title: 여행 이름
+            ///   - tripId: 여행 ID
+            public init(
+                endDate: Swift.String,
+                ended: Swift.Bool,
+                region: Components.Schemas.RegionResponse,
+                startDate: Swift.String,
+                status: Components.Schemas.TripSummaryResponse.StatusPayload,
+                title: Swift.String,
+                tripId: Swift.Int64
+            ) {
+                self.endDate = endDate
+                self.ended = ended
+                self.region = region
+                self.startDate = startDate
+                self.status = status
+                self.title = title
+                self.tripId = tripId
+            }
+            public enum CodingKeys: String, CodingKey {
+                case endDate
+                case ended
+                case region
+                case startDate
+                case status
+                case title
+                case tripId
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/TripUpdateRequest`.
+        public struct TripUpdateRequest: Codable, Hashable, Sendable {
+            /// 종료일. 최대 98박 99일. 기간을 줄이면 범위 밖 DAY의 일정은 지워진다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripUpdateRequest/endDate`.
+            public var endDate: Swift.String
+            /// 시작일
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripUpdateRequest/startDate`.
+            public var startDate: Swift.String
+            /// 여행 이름. 최대 15자. 비우거나 null이면 서버가 "시도 시군구 N박 M일"로 다시 만든다
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripUpdateRequest/title`.
+            public var title: Swift.String?
+            /// Creates a new `TripUpdateRequest`.
+            ///
+            /// - Parameters:
+            ///   - endDate: 종료일. 최대 98박 99일. 기간을 줄이면 범위 밖 DAY의 일정은 지워진다
+            ///   - startDate: 시작일
+            ///   - title: 여행 이름. 최대 15자. 비우거나 null이면 서버가 "시도 시군구 N박 M일"로 다시 만든다
+            public init(
+                endDate: Swift.String,
+                startDate: Swift.String,
+                title: Swift.String? = nil
+            ) {
+                self.endDate = endDate
+                self.startDate = startDate
+                self.title = title
+            }
+            public enum CodingKeys: String, CodingKey {
+                case endDate
+                case startDate
+                case title
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/WithdrawalRequest`.
+        public struct WithdrawalRequest: Codable, Hashable, Sendable {
+            /// [변경 가능] 네이버로 가입한 회원만 보낸다. 네이버 로그인 SDK가 가진 현재 access token. 카카오·Apple은 null
+            ///
+            /// - Remark: Generated from `#/components/schemas/WithdrawalRequest/naverAccessToken`.
+            public var naverAccessToken: Swift.String?
+            /// Creates a new `WithdrawalRequest`.
+            ///
+            /// - Parameters:
+            ///   - naverAccessToken: [변경 가능] 네이버로 가입한 회원만 보낸다. 네이버 로그인 SDK가 가진 현재 access token. 카카오·Apple은 null
+            public init(naverAccessToken: Swift.String? = nil) {
+                self.naverAccessToken = naverAccessToken
+            }
+            public enum CodingKeys: String, CodingKey {
+                case naverAccessToken
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/ErrorResponse`.
         public struct ErrorResponse: Codable, Hashable, Sendable {
             /// 실패 원인 코드(예: TOKEN_EXPIRED)
             ///
             /// - Remark: Generated from `#/components/schemas/ErrorResponse/code`.
             public var code: Swift.String
-            /// 사람이 읽는 실패 설명
+            /// 개발용 실패 설명. 화면에 그대로 쓰지 않는다
             ///
             /// - Remark: Generated from `#/components/schemas/ErrorResponse/message`.
             public var message: Swift.String
@@ -337,7 +1504,7 @@ extension Components {
             ///
             /// - Parameters:
             ///   - code: 실패 원인 코드(예: TOKEN_EXPIRED)
-            ///   - message: 사람이 읽는 실패 설명
+            ///   - message: 개발용 실패 설명. 화면에 그대로 쓰지 않는다
             public init(
                 code: Swift.String,
                 message: Swift.String
