@@ -116,9 +116,9 @@ public func fetchMe() async throws(MemberError) -> Member {
    mise exec -- tuist generate --no-open
    ```
 
-4. 원본에서 `security` 가 없는 operation(토큰 없이 호출)이면 `PublicOperation.ids` 에 `operationId` 를 넣는다.
+4. 원본에서 `security` 가 없는 operation(토큰 없이 호출)이면 `PublicOperation.ids` 에 `operationId`(보정 후 이름) 를 넣는다.
    생성기는 `security` 를 해석하지 않는다. 빠지면 그 operation 의 401(예: 로그인 실패)이 토큰 갱신을 일으킨다.
-5. 실패 status 가 설명에만 있으면 `openapi-patch.jq` 의 operation 별 에러 응답에 더한다.
+5. 실패 status 는 설명의 "실패 code" 목록에서 자동으로 더해진다. 서버가 operation 을 늘려 `_1` 같은 번호 이름이 생기면 `openapi-patch.jq` 7번에 이름을 더한다.
 6. Data 에 매핑(`Components.Schemas.<Name>+Domain.swift`)과 Repository 호출을 추가·수정한다.
 7. 원본·보정 필터·`Sources/Generated/` 를 함께 커밋한다.
 
@@ -140,9 +140,11 @@ Scripts/openapi-generate.sh --check
 | `servers` 를 비운다 | 원본에 임시 IP 가 박혀 있다. base URL 은 `API_BASE_URL` 로 런타임에 주입한다 |
 | 응답 content type `*/*` → `application/json` | 생성기는 `application/json` 만 Codable 로 만든다. `*/*` 는 원시 `HTTPBody` 가 된다 |
 | `ErrorResponse{code, message}` 스키마 추가 | 공통 규칙상 실패 응답 모양인데 원본에 스키마가 없다 |
-| operation 별 실패 status 추가 | 설명에만 적혀 있어 4xx 가 모두 `.undocumented` 로 떨어진다. 설명에 있는 status 만 넣고 `default` 는 쓰지 않는다(HTML 502 같은 응답까지 JSON 디코딩을 시도하게 된다) |
-| 응답 스키마 `required` 채움 | 없으면 생성 프로퍼티가 모두 Optional 이 된다. 서버가 필드를 빼면 디코딩 실패 → `.unavailable` 로 드러난다 |
+| operation 별 실패 status 추가 | 설명에만 적혀 있어 4xx 가 모두 `.undocumented` 로 떨어진다. 설명의 `- 409 TRIP_CONFIRMED: ...` 줄에서 status 를 읽어 자동으로 넣고, 보호된 operation 에는 401 을, `refresh` 에는 400 을 더한다. `default` 는 쓰지 않는다(HTML 502 같은 응답까지 JSON 디코딩을 시도하게 된다) |
+| `*Response` 스키마 `required` 채움 | 없으면 생성 프로퍼티가 모두 Optional 이 된다. null 이 올 수 있는 프로퍼티는 뺀다. 서버가 필드를 빼면 디코딩 실패 → `.unavailable` 로 드러난다 |
 | `Agreement.agreed` required | 앱은 항상 보낸다. 요청 스키마를 응답과 같은 기준으로 맞춘다 |
+| `$ref` 옆의 `"type": "null"` 제거 | 서버가 null 가능 참조(예: `CandidateResponse.suggester`)를 이렇게 내보내는데 3.1 에선 null 만 허용하는 뜻이 된다 |
+| `operationId` 이름 바꾸기 | 서버는 겹치는 이름에 `create_1` 처럼 번호를 붙이고, 번호는 서버 코드 순서에 따라 바뀔 수 있다. 메서드·경로로 찾아 `createCandidate` 같은 이름을 준다. `PublicOperation.ids` 와 로그도 바뀐 이름을 쓴다 |
 
 ### 테스트
 

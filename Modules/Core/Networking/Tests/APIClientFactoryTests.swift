@@ -90,16 +90,36 @@ private struct StubRefreshAPI: APIProtocol {
         try unexpected("logout")
     }
 
+    func signup(_: Operations.Signup.Input) async throws -> Operations.Signup.Output {
+        try unexpected("signup")
+    }
+
+    func previewInvitation(_: Operations.PreviewInvitation.Input) async throws -> Operations.PreviewInvitation.Output {
+        try unexpected("previewInvitation")
+    }
+
+    func joinTrip(_: Operations.JoinTrip.Input) async throws -> Operations.JoinTrip.Output {
+        try unexpected("joinTrip")
+    }
+
     func getMe(_: Operations.GetMe.Input) async throws -> Operations.GetMe.Output {
         try unexpected("getMe")
     }
 
-    func updateNickname(_: Operations.UpdateNickname.Input) async throws -> Operations.UpdateNickname.Output {
-        try unexpected("updateNickname")
+    func updateMarketingAgreement(_: Operations.UpdateMarketingAgreement.Input) async throws -> Operations.UpdateMarketingAgreement.Output {
+        try unexpected("updateMarketingAgreement")
+    }
+
+    func updateProfile(_: Operations.UpdateProfile.Input) async throws -> Operations.UpdateProfile.Output {
+        try unexpected("updateProfile")
     }
 
     func withdraw(_: Operations.Withdraw.Input) async throws -> Operations.Withdraw.Output {
         try unexpected("withdraw")
+    }
+
+    func getRegions(_: Operations.GetRegions.Input) async throws -> Operations.GetRegions.Output {
+        try unexpected("getRegions")
     }
 
     func getTerms(_: Operations.GetTerms.Input) async throws -> Operations.GetTerms.Output {
@@ -108,6 +128,82 @@ private struct StubRefreshAPI: APIProtocol {
 
     func agree(_: Operations.Agree.Input) async throws -> Operations.Agree.Output {
         try unexpected("agree")
+    }
+
+    func getMyTrips(_: Operations.GetMyTrips.Input) async throws -> Operations.GetMyTrips.Output {
+        try unexpected("getMyTrips")
+    }
+
+    func createTrip(_: Operations.CreateTrip.Input) async throws -> Operations.CreateTrip.Output {
+        try unexpected("createTrip")
+    }
+
+    func getTrip(_: Operations.GetTrip.Input) async throws -> Operations.GetTrip.Output {
+        try unexpected("getTrip")
+    }
+
+    func updateTrip(_: Operations.UpdateTrip.Input) async throws -> Operations.UpdateTrip.Output {
+        try unexpected("updateTrip")
+    }
+
+    func deleteTrip(_: Operations.DeleteTrip.Input) async throws -> Operations.DeleteTrip.Output {
+        try unexpected("deleteTrip")
+    }
+
+    func getCandidates(_: Operations.GetCandidates.Input) async throws -> Operations.GetCandidates.Output {
+        try unexpected("getCandidates")
+    }
+
+    func createCandidate(_: Operations.CreateCandidate.Input) async throws -> Operations.CreateCandidate.Output {
+        try unexpected("createCandidate")
+    }
+
+    func updateCandidate(_: Operations.UpdateCandidate.Input) async throws -> Operations.UpdateCandidate.Output {
+        try unexpected("updateCandidate")
+    }
+
+    func deleteCandidate(_: Operations.DeleteCandidate.Input) async throws -> Operations.DeleteCandidate.Output {
+        try unexpected("deleteCandidate")
+    }
+
+    func react(_: Operations.React.Input) async throws -> Operations.React.Output {
+        try unexpected("react")
+    }
+
+    func cancelReaction(_: Operations.CancelReaction.Input) async throws -> Operations.CancelReaction.Output {
+        try unexpected("cancelReaction")
+    }
+
+    func confirmTrip(_: Operations.ConfirmTrip.Input) async throws -> Operations.ConfirmTrip.Output {
+        try unexpected("confirmTrip")
+    }
+
+    func cancelConfirmation(_: Operations.CancelConfirmation.Input) async throws -> Operations.CancelConfirmation.Output {
+        try unexpected("cancelConfirmation")
+    }
+
+    func leaveTrip(_: Operations.LeaveTrip.Input) async throws -> Operations.LeaveTrip.Output {
+        try unexpected("leaveTrip")
+    }
+
+    func getReactionStatus(_: Operations.GetReactionStatus.Input) async throws -> Operations.GetReactionStatus.Output {
+        try unexpected("getReactionStatus")
+    }
+
+    func getSchedule(_: Operations.GetSchedule.Input) async throws -> Operations.GetSchedule.Output {
+        try unexpected("getSchedule")
+    }
+
+    func addScheduleItems(_: Operations.AddScheduleItems.Input) async throws -> Operations.AddScheduleItems.Output {
+        try unexpected("addScheduleItems")
+    }
+
+    func reorderScheduleItems(_: Operations.ReorderScheduleItems.Input) async throws -> Operations.ReorderScheduleItems.Output {
+        try unexpected("reorderScheduleItems")
+    }
+
+    func removeScheduleItem(_: Operations.RemoveScheduleItem.Input) async throws -> Operations.RemoveScheduleItem.Output {
+        try unexpected("removeScheduleItem")
     }
 
     private func unexpected<Output>(_ operationID: String) throws -> Output {

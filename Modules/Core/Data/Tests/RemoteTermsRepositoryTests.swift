@@ -48,6 +48,14 @@ struct RemoteTermsRepositoryTests {
         #expect(try await repository.fetchTerms().map(\.kind) == [expected])
     }
 
+    @Test("약관 주소가 null 이면 주소 없는 약관으로 바꾼다")
+    func fetchTerms_nullURL_mapsToNilContentURL() async throws {
+        let response = makeResponse(id: 1, type: .age14, contentUrl: nil)
+        let repository = makeRepository(StubAPI(getTerms: .success(.ok(.init(body: .json([response]))))))
+
+        #expect(try await repository.fetchTerms().map(\.contentURL) == [nil])
+    }
+
     @Test("약관 주소가 http(s) 절대 주소가 아니면 그 약관을 빼지 않고 invalidData 를 던진다", arguments: [
         "",
         "/terms/1",
@@ -118,7 +126,7 @@ struct RemoteTermsRepositoryTests {
     private func makeResponse(
         id: Int64,
         type: Components.Schemas.TermsResponse._TypePayload,
-        contentUrl: String
+        contentUrl: String?
     ) -> Components.Schemas.TermsResponse {
         .init(contentUrl: contentUrl, required: true, termsId: id, title: "약관", _type: type, version: 2)
     }

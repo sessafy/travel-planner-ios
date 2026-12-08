@@ -11,17 +11,20 @@ import Domain
 /// `sessionStatuses()` 는 `statuses` 를 차례로 보낸 뒤 끝난다.
 public struct StubAuthRepository: AuthRepository {
     private let signInResult: Result<SignInResult, AuthError>
+    private let signUpResult: Result<Void, AuthError>
     private let signOutResult: Result<Void, AuthError>
     private let withdrawResult: Result<Void, AuthError>
     private let statuses: [SessionStatus]
 
     public init(
         signInResult: Result<SignInResult, AuthError> = .success(.completed),
+        signUpResult: Result<Void, AuthError> = .success(()),
         signOutResult: Result<Void, AuthError> = .success(()),
         withdrawResult: Result<Void, AuthError> = .success(()),
         statuses: [SessionStatus] = [.signedOut]
     ) {
         self.signInResult = signInResult
+        self.signUpResult = signUpResult
         self.signOutResult = signOutResult
         self.withdrawResult = withdrawResult
         self.statuses = statuses
@@ -31,11 +34,15 @@ public struct StubAuthRepository: AuthRepository {
         try signInResult.get()
     }
 
+    public func signUp(with _: SignupToken, agreements _: [TermsAgreement]) async throws(AuthError) {
+        try signUpResult.get()
+    }
+
     public func signOut() async throws(AuthError) {
         try signOutResult.get()
     }
 
-    public func withdraw() async throws(AuthError) {
+    public func withdraw(naverAccessToken _: String?) async throws(AuthError) {
         try withdrawResult.get()
     }
 

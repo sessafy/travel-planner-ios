@@ -10,11 +10,35 @@ public import struct Foundation.Data
 public import struct Foundation.Date
 #endif
 import HTTPTypes
-/// 여행 계획 앱 서버 API 문서입니다.
+/// 여행 계획 앱 서버 API 문서입니다. 지금은 **1차 출시 API 약속**이고, 응답은 가짜 값입니다.
 ///
+/// ## 응답
 /// - 성공 응답은 데이터를 그대로 돌려줍니다. 성공/실패는 HTTP 상태 코드로 판단합니다.
-/// - 실패 응답은 항상 `{ "code": "...", "message": "..." }` 모양입니다. 화면 분기는 `code`로 합니다.
+/// - 실패 응답은 항상 `{ "code": "...", "message": "..." }` 모양입니다. 화면 분기는 `code`로 합니다. `message`는 개발용이라 화면에 그대로 쓰지 않습니다.
+/// - 목록은 배열을 그대로 돌려줍니다. 1차에는 페이지 나누기가 없습니다.
+///
+/// ## 인증
 /// - 자물쇠 표시가 있는 API는 `Authorization: Bearer {accessToken}` 헤더가 필요합니다.
+/// - 자물쇠가 없는 API는 로그인 없이 부를 수 있습니다. (로그인, 회원가입, 토큰 재발급, 약관 목록, 지역 목록, 초대 링크로 여행 미리보기)
+/// - 확정된 여행은 잠깁니다. 후보 추가·수정·삭제, 반응, 일정 편집, 여행 수정은 `409 TRIP_CONFIRMED`를 돌려줍니다.
+///   앱은 확정 후 이 버튼들을 숨기지만, 화면을 연 사이에 계획자가 확정하면 숨기기 전 화면에서 요청이 올 수 있습니다.
+///   `409 TRIP_CONFIRMED`를 받으면 "여행이 확정됐어요" 같은 안내를 띄우고 화면을 새로 불러오면 됩니다.
+///
+/// ## 주소
+/// - 여행에 속한 것은 여행 주소 아래에 둡니다. 예: `/trips/{tripId}/candidates/{candidateId}`
+/// - 내 것은 `/me`로 부릅니다. 예: `/members/me`
+///
+/// ## ID
+/// - 회원, 여행, 후보, 일정 항목 ID는 숫자입니다.
+/// - 소셜 계정 번호(카카오 회원번호 등)는 내려주지 않습니다.
+/// - 초대 코드는 숫자 ID와 별개인 문자열입니다. 초대 링크 안에 들어가며, 사용자에게 직접 보여 주지 않습니다.
+///
+/// ## 날짜와 시각
+/// - 날짜는 `2026-12-22` 모양입니다. (ISO 8601)
+/// - 시각은 `2026-12-22T14:30:00+09:00` 모양입니다. 서버는 한국 시간으로 판단합니다. (예: "오늘 이전 날짜 불가")
+///
+/// ## 바뀔 수 있는 API
+/// 설명 맨 앞에 **[변경 가능]** 이 붙은 API는 기획 답변을 기다리는 중이라 모양이 바뀔 수 있습니다.
 ///
 public struct Client: APIProtocol {
     /// The underlying HTTP client.
@@ -45,12 +69,17 @@ public struct Client: APIProtocol {
     }
     /// 소셜 로그인
     ///
-    /// 소셜 로그인 SDK가 준 토큰을 보내면, 서버가 소셜 서비스에 확인한 뒤 우리 토큰을 발급한다.
-    /// 처음 로그인한 사람은 이때 회원이 만들어지고, 닉네임은 서버가 자동으로 만든다.
+    /// 소셜 로그인 SDK가 준 토큰을 보내면, 서버가 소셜 서비스에 확인한다.
+    /// - 이미 가입한 회원: 우리 토큰을 준다 (signupRequired = false).
+    ///   약관이 바뀌었으면 termsAgreementRequired가 true다 → 다시 동의 화면, POST /terms/agreements
+    /// - 처음 온 사람: **회원을 저장하지 않고** 가입용 임시 토큰을 준다 (signupRequired = true).
+    ///   약관 동의 화면(1.6)을 보여 주고, 동의하면 POST /auth/signup을 보낸다.
+    ///   약관에 동의하기 전에는 개인정보(소셜 계정 번호)를 저장하지 않기 위해서다.
     ///
     /// 실패 code
     /// - 400 BAD_REQUEST: 필수 값 누락
     /// - 401 SOCIAL_AUTH_FAILED: 소셜 토큰 확인 실패
+    /// - 403 WITHDRAWN_MEMBER: 탈퇴한 지 30일이 안 된 소셜 계정 → 안내 팝업(1.3)을 보여 주고 로그인 화면에 머문다
     ///
     ///
     /// - Remark: HTTP `POST /auth/login`.
@@ -152,6 +181,28 @@ public struct Client: APIProtocol {
                         preconditionFailure("bestContentType chose an invalid content type.")
                     }
                     return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.Login.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
                 default:
                     return .undocumented(
                         statusCode: response.status.code,
@@ -357,6 +408,406 @@ public struct Client: APIProtocol {
             }
         )
     }
+    /// 회원가입 (약관 동의)
+    ///
+    /// 로그인 응답의 signupRequired가 true일 때, 약관 동의 화면(1.6)에서 '동의하고 시작하기'를 누르면 보낸다.
+    /// 서버는 이때 회원과 약관 동의 기록을 함께 저장하고, 닉네임과 프로필 색을 자동으로 만든 뒤 우리 토큰을 준다.
+    /// 마케팅 동의 여부도 이 값으로 저장된다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 필수 값 누락
+    /// - 400 REQUIRED_TERMS_NOT_AGREED: 필수 약관 중 동의하지 않은 것이 있음
+    /// - 401 INVALID_SIGNUP_TOKEN: 가입용 임시 토큰이 만료(10분)됐거나 가짜임 → 안내 후 로그인 화면으로 보낸다
+    /// - 409 ALREADY_SIGNED_UP: 이미 가입이 끝난 소셜 계정 (가입 버튼을 두 번 누른 경우 등) → 다시 로그인하면 된다
+    ///
+    ///
+    /// - Remark: HTTP `POST /auth/signup`.
+    /// - Remark: Generated from `#/paths//auth/signup/post(signup)`.
+    public func signup(_ input: Operations.Signup.Input) async throws -> Operations.Signup.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.Signup.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/auth/signup",
+                    parameters: []
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .post
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 201:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.Signup.Output.Created.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.TokenResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .created(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.Signup.Output.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.Signup.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.Signup.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 초대 링크로 여행 미리보기
+    ///
+    /// 초대 링크를 눌렀을 때 처음 부른다. 로그인 없이 부를 수 있다. (1차는 링크로만 참여하고, 코드 입력 칸은 없다)
+    /// 확정 여부와 관계없이 참여 화면(7.1)을 보여 준다. 로그인 전에는 확정 일정을 보여 주지 않는다.
+    /// 확정된 여행도 자리가 남아 있으면 참여할 수 있고, 참여한 뒤 여행 화면에서 확정 일정을 본다.
+    /// '참여하기'를 누르면 로그인 안 한 사람은 로그인 화면으로, 로그인한 사람은 POST /join을 부른 뒤 여행 화면으로 간다.
+    ///
+    /// 실패 code
+    /// - 404 INVITE_CODE_NOT_FOUND: 없는 코드이거나 형식이 틀림 → 잘못된 링크(9.3)
+    /// - 410 TRIP_DELETED: 삭제된 여행 → 삭제된 여행(9.4)
+    ///
+    ///
+    /// - Remark: HTTP `GET /invitations/{inviteCode}`.
+    /// - Remark: Generated from `#/paths//invitations/{inviteCode}/get(previewInvitation)`.
+    public func previewInvitation(_ input: Operations.PreviewInvitation.Input) async throws -> Operations.PreviewInvitation.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.PreviewInvitation.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/invitations/{}",
+                    parameters: [
+                        input.path.inviteCode
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.PreviewInvitation.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.InvitationPreviewResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.PreviewInvitation.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 410:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.PreviewInvitation.Output.Gone.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .gone(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 여행 참여
+    ///
+    /// 로그인한 뒤 '참여하기'를 누르면 부른다.
+    /// 로그인 화면을 거쳐 왔다면, 앱은 로그인 전에 받은 초대 코드를 기억했다가 여기에 넣는다.
+    /// 확정된 여행이어도 자리가 있으면 참여할 수 있다.
+    /// 이미 멤버(계획자 포함)라면 오류 없이 여행 정보를 그대로 돌려준다. 앱은 그 여행으로 들어가면 된다.
+    ///
+    /// 실패 code
+    /// - 409 TRIP_FULL: 인원이 가득 참 (최대 4명)
+    /// - 404 INVITE_CODE_NOT_FOUND, 410 TRIP_DELETED: 미리보기와 같음
+    ///
+    ///
+    /// - Remark: HTTP `POST /invitations/{inviteCode}/join`.
+    /// - Remark: Generated from `#/paths//invitations/{inviteCode}/join/post(joinTrip)`.
+    public func joinTrip(_ input: Operations.JoinTrip.Input) async throws -> Operations.JoinTrip.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.JoinTrip.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/invitations/{}/join",
+                    parameters: [
+                        input.path.inviteCode
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .post
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.JoinTrip.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.TripDetailResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.JoinTrip.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.JoinTrip.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.JoinTrip.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
     /// 내 정보
     ///
     /// 앱을 실행할 때 로그인 상태 확인과 마이페이지 프로필에 쓴다.
@@ -364,7 +815,7 @@ public struct Client: APIProtocol {
     /// 실패 code
     /// - 401 TOKEN_EXPIRED: access token 만료 → POST /auth/refresh 후 다시 요청
     /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜 → 로그인 화면
-    /// - 403 TERMS_NOT_AGREED: 약관 동의 전 → 약관 동의 화면
+    /// - 403 TERMS_NOT_AGREED: 약관 동의 전이거나 약관이 바뀜 → 약관 동의 화면
     ///
     ///
     /// - Remark: HTTP `GET /members/me`.
@@ -469,27 +920,24 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// 닉네임 수정
+    /// 마케팅 정보 수신 동의 바꾸기
     ///
-    /// 실패 code
-    /// - 400 BAD_REQUEST: 닉네임이 비어 있음
-    /// - 409 DUPLICATE_NICKNAME: 다른 회원이 쓰는 닉네임
+    /// 마이페이지 토글에서 쓴다. 언제든 바꿀 수 있고, 서버는 바꾼 기록(언제, 무엇으로)을 남긴다.
     ///
-    ///
-    /// - Remark: HTTP `PATCH /members/me`.
-    /// - Remark: Generated from `#/paths//members/me/patch(updateNickname)`.
-    public func updateNickname(_ input: Operations.UpdateNickname.Input) async throws -> Operations.UpdateNickname.Output {
+    /// - Remark: HTTP `PUT /members/me/marketing-agreement`.
+    /// - Remark: Generated from `#/paths//members/me/marketing-agreement/put(updateMarketingAgreement)`.
+    public func updateMarketingAgreement(_ input: Operations.UpdateMarketingAgreement.Input) async throws -> Operations.UpdateMarketingAgreement.Output {
         try await client.send(
             input: input,
-            forOperation: Operations.UpdateNickname.id,
+            forOperation: Operations.UpdateMarketingAgreement.id,
             serializer: { input in
                 let path = try converter.renderedPath(
-                    template: "/members/me",
+                    template: "/members/me/marketing-agreement",
                     parameters: []
                 )
                 var request: HTTPTypes.HTTPRequest = .init(
                     soar_path: path,
-                    method: .patch
+                    method: .put
                 )
                 suppressMutabilityWarning(&request)
                 converter.setAcceptHeader(
@@ -511,7 +959,7 @@ public struct Client: APIProtocol {
                 switch response.status.code {
                 case 200:
                     let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.UpdateNickname.Output.Ok.Body
+                    let body: Operations.UpdateMarketingAgreement.Output.Ok.Body
                     let chosenContentType = try converter.bestContentType(
                         received: contentType,
                         options: [
@@ -531,31 +979,9 @@ public struct Client: APIProtocol {
                         preconditionFailure("bestContentType chose an invalid content type.")
                     }
                     return .ok(.init(body: body))
-                case 400:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.UpdateNickname.Output.BadRequest.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.ErrorResponse.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .badRequest(.init(body: body))
                 case 401:
                     let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.UpdateNickname.Output.Unauthorized.Body
+                    let body: Operations.UpdateMarketingAgreement.Output.Unauthorized.Body
                     let chosenContentType = try converter.bestContentType(
                         received: contentType,
                         options: [
@@ -575,9 +1001,88 @@ public struct Client: APIProtocol {
                         preconditionFailure("bestContentType chose an invalid content type.")
                     }
                     return .unauthorized(.init(body: body))
-                case 403:
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// [변경 가능] 프로필 변경 (아이콘·닉네임)
+    ///
+    /// 프로필 변경 화면(8.6)의 저장 버튼에서 부른다. 닉네임, 색, 캐릭터를 한 번에 바꾼다.
+    /// 아이콘은 단색 6가지나 캐릭터 6가지 중 하나를 고른다. 단색을 고르면 character는 null이다.
+    /// 바꾸지 않은 값도 지금 값 그대로 보낸다.
+    /// 변경 가능한 부분: 색·캐릭터 이름표(각 6가지)는 디자인이 정하면 확정한다. 요청·응답 모양은 바뀌지 않을 예정이다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 닉네임이 2~13자가 아니거나 한글·영문·숫자 말고 다른 글자가 있음, 없는 색·캐릭터
+    /// - 409 DUPLICATE_NICKNAME: 다른 회원이 쓰는 닉네임
+    ///
+    ///
+    /// - Remark: HTTP `PUT /members/me/profile`.
+    /// - Remark: Generated from `#/paths//members/me/profile/put(updateProfile)`.
+    public func updateProfile(_ input: Operations.UpdateProfile.Input) async throws -> Operations.UpdateProfile.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.UpdateProfile.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/members/me/profile",
+                    parameters: []
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .put
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
                     let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.UpdateNickname.Output.Forbidden.Body
+                    let body: Operations.UpdateProfile.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.MemberResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateProfile.Output.Unauthorized.Body
                     let chosenContentType = try converter.bestContentType(
                         received: contentType,
                         options: [
@@ -596,10 +1101,32 @@ public struct Client: APIProtocol {
                     default:
                         preconditionFailure("bestContentType chose an invalid content type.")
                     }
-                    return .forbidden(.init(body: body))
+                    return .unauthorized(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateProfile.Output.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
                 case 409:
                     let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.UpdateNickname.Output.Conflict.Body
+                    let body: Operations.UpdateProfile.Output.Conflict.Body
                     let chosenContentType = try converter.bestContentType(
                         received: contentType,
                         options: [
@@ -631,34 +1158,49 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// 회원 탈퇴
+    /// [변경 가능] 회원 탈퇴
     ///
-    /// 회원 정보, 내가 만든 여행, 내가 남긴 반응을 삭제한다. 약관 동의 기록만 법적 보관을 위해 남긴다.
-    /// Apple로 가입한 회원은 서버가 Apple 연결 해제도 함께 처리한다.
+    /// 탈퇴하면 바로 쓸 수 없게 되고, 30일 동안 보관한 뒤 완전히 삭제한다.
+    /// 30일 안에는 고객센터(이메일)로 복구를 요청할 수 있고, 같은 소셜 계정으로 다시 가입할 수 없다.
+    /// 내가 제안한 후보는 남고, 내 반응은 지워진다.
+    /// 내가 계획자인 여행은 동행자가 있으면 가장 먼저 참여한 동행자가 계획자가 되고, 동행자가 없으면 여행이 삭제된다.
+    /// 서버는 소셜 서비스(카카오, 네이버, Apple)와의 연결도 끊는다.
+    /// 약관 동의 전이어도 부를 수 있다. (약관이 바뀌었을 때 "동의 또는 탈퇴"를 고를 수 있어야 하기 때문)
     /// 성공하면 앱은 저장된 토큰을 지우고 로그인 화면으로 보낸다.
     ///
+    /// 변경 가능한 부분: 30일 안에 복구할 때 반응·여행·계획자 권한을 어디까지 되살릴지는 기획 답변을 기다리는 중이다. 요청·응답 모양은 바뀌지 않을 예정이다.
     ///
-    /// - Remark: HTTP `DELETE /members/me`.
-    /// - Remark: Generated from `#/paths//members/me/delete(withdraw)`.
+    ///
+    /// - Remark: HTTP `POST /members/me/withdrawal`.
+    /// - Remark: Generated from `#/paths//members/me/withdrawal/post(withdraw)`.
     public func withdraw(_ input: Operations.Withdraw.Input) async throws -> Operations.Withdraw.Output {
         try await client.send(
             input: input,
             forOperation: Operations.Withdraw.id,
             serializer: { input in
                 let path = try converter.renderedPath(
-                    template: "/members/me",
+                    template: "/members/me/withdrawal",
                     parameters: []
                 )
                 var request: HTTPTypes.HTTPRequest = .init(
                     soar_path: path,
-                    method: .delete
+                    method: .post
                 )
                 suppressMutabilityWarning(&request)
                 converter.setAcceptHeader(
                     in: &request.headerFields,
                     contentTypes: input.headers.accept
                 )
-                return (request, nil)
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
             },
             deserializer: { response, responseBody in
                 switch response.status.code {
@@ -698,9 +1240,77 @@ public struct Client: APIProtocol {
             }
         )
     }
+    /// 지역 목록
+    ///
+    /// 여행 만들기(03)의 지역 선택에 쓴다. 전국 161개 지역을 시·도별로 묶어서 준다.
+    /// 첫 번째 칸에서 시·도(name)를, 두 번째 칸에서 그 안의 지역(regions)을 고른다.
+    /// 광주광역시와 전라남도는 2026년 7월 통합을 반영해 "전남광주" 하나로 묶는다. (예: 전남광주 광주, 경기 광주)
+    /// 로그인 없이 부를 수 있다. 목록은 거의 바뀌지 않으니 앱이 실행 중에 한 번 받아 두고 써도 된다.
+    ///
+    /// 지금 가짜 응답은 일부만 들어 있다. 실제 목록은 구현 때 채운다.
+    ///
+    ///
+    /// - Remark: HTTP `GET /regions`.
+    /// - Remark: Generated from `#/paths//regions/get(getRegions)`.
+    public func getRegions(_ input: Operations.GetRegions.Input) async throws -> Operations.GetRegions.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.GetRegions.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/regions",
+                    parameters: []
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetRegions.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            [Components.Schemas.RegionGroupResponse].self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
     /// 약관 목록
     ///
-    /// 현재 버전의 약관 목록을 준다. 약관 동의 화면과 마이페이지 약관 보기에 쓴다.
+    /// 현재 버전의 약관 목록을 준다. 약관 동의 화면, 약관이 바뀌었을 때의 다시 동의 화면, 마이페이지 약관 보기에 쓴다.
     ///
     /// - Remark: HTTP `GET /terms`.
     /// - Remark: Generated from `#/paths//terms/get(getTerms)`.
@@ -760,10 +1370,13 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// 약관 동의
+    /// 약관 다시 동의 (이미 가입한 회원)
     ///
-    /// 로그인 응답의 termsAgreementRequired가 true일 때, 약관 동의 화면에서 보낸다.
-    /// 성공하면 다른 API를 쓸 수 있다.
+    /// 약관이 바뀌어 이미 가입한 회원이 다시 동의할 때 쓴다.
+    /// 로그인 응답의 termsAgreementRequired가 true이거나, 다른 API가 TERMS_NOT_AGREED를 돌려줬을 때 보낸다.
+    /// 처음 가입할 때의 동의는 이 API가 아니라 POST /auth/signup으로 보낸다.
+    /// GET /terms로 받은 현재 약관 전체에 대한 동의 여부를 보낸다.
+    /// 성공하면 다른 API를 쓸 수 있다. 마케팅 동의 여부도 이 값으로 저장된다.
     ///
     /// 실패 code
     /// - 400 REQUIRED_TERMS_NOT_AGREED: 필수 약관 중 동의하지 않은 것이 있음
@@ -804,28 +1417,6 @@ public struct Client: APIProtocol {
                 switch response.status.code {
                 case 204:
                     return .noContent(.init())
-                case 400:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.Agree.Output.BadRequest.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.ErrorResponse.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .badRequest(.init(body: body))
                 case 401:
                     let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
                     let body: Operations.Agree.Output.Unauthorized.Body
@@ -848,6 +1439,2793 @@ public struct Client: APIProtocol {
                         preconditionFailure("bestContentType chose an invalid content type.")
                     }
                     return .unauthorized(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.Agree.Output.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 내 여행 목록 (홈)
+    ///
+    /// 내가 만든 여행과 참여한 여행을 "내 여행" 한 목록으로 준다. 순서는 서버가 정한 그대로 보여 준다.
+    /// 배지: ended가 true면 '끝남', 아니면 status대로 '의견 받는 중' / '확정'.
+    /// 목록이 비어 있으면 빈 홈(1.4)을 보여 준다.
+    ///
+    ///
+    /// - Remark: HTTP `GET /trips`.
+    /// - Remark: Generated from `#/paths//trips/get(getMyTrips)`.
+    public func getMyTrips(_ input: Operations.GetMyTrips.Input) async throws -> Operations.GetMyTrips.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.GetMyTrips.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips",
+                    parameters: []
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetMyTrips.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.MyTripsResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetMyTrips.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 여행 만들기
+    ///
+    /// 만든 사람이 계획자가 되고, 초대 코드가 함께 만들어진다.
+    /// 처음에는 계획자 혼자다. 혼자서도 후보 추가, 반응, 일정 짜기를 모두 할 수 있다. (확정만 2명 이상)
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 필수 값 누락, 이름이 15자 초과
+    /// - 400 REGION_NOT_FOUND: 없는 지역 코드
+    /// - 400 INVALID_TRIP_PERIOD: 시작일이 오늘(한국 시간)보다 앞, 종료일이 시작일보다 앞, 또는 99일 초과 (최대 98박 99일)
+    ///
+    ///
+    /// - Remark: HTTP `POST /trips`.
+    /// - Remark: Generated from `#/paths//trips/post(createTrip)`.
+    public func createTrip(_ input: Operations.CreateTrip.Input) async throws -> Operations.CreateTrip.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.CreateTrip.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips",
+                    parameters: []
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .post
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 201:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CreateTrip.Output.Created.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.TripDetailResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .created(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CreateTrip.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CreateTrip.Output.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 여행 상세
+    ///
+    /// 여행 상세 화면 위쪽 정보와 멤버 목록. 후보, 반응 현황, 일정은 탭마다 따로 부른다.
+    ///
+    /// 실패 code
+    /// - 404 TRIP_NOT_FOUND: 없거나 삭제된 여행
+    /// - 403 NOT_TRIP_MEMBER: 이 여행의 멤버가 아님
+    ///
+    ///
+    /// - Remark: HTTP `GET /trips/{tripId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/get(getTrip)`.
+    public func getTrip(_ input: Operations.GetTrip.Input) async throws -> Operations.GetTrip.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.GetTrip.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}",
+                    parameters: [
+                        input.path.tripId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetTrip.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.TripDetailResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetTrip.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetTrip.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetTrip.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 여행 수정
+    ///
+    /// 계획자만 할 수 있다. 이름과 날짜만 바꿀 수 있고, 지역은 바꿀 수 없다. (바꾸려면 여행을 새로 만든다)
+    /// 기간을 줄이면 범위 밖 DAY의 일정이 지워진다. 앱은 GET /trips/{tripId}/schedule로 지워질 일정이 있는지 보고 먼저 경고한다.
+    /// 확정된 여행은 수정할 수 없다. 확정을 취소한 뒤 수정한다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST, 400 INVALID_TRIP_PERIOD: 만들기와 같음
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `PUT /trips/{tripId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/put(updateTrip)`.
+    public func updateTrip(_ input: Operations.UpdateTrip.Input) async throws -> Operations.UpdateTrip.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.UpdateTrip.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}",
+                    parameters: [
+                        input.path.tripId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .put
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateTrip.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.TripDetailResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateTrip.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateTrip.Output.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateTrip.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateTrip.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateTrip.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 여행 삭제
+    ///
+    /// 계획자만 할 수 있다. 후보, 반응, 일정이 함께 지워지고, 초대 링크로 들어오면 '삭제된 여행' 안내가 나온다.
+    ///
+    /// 실패 code
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/delete(deleteTrip)`.
+    public func deleteTrip(_ input: Operations.DeleteTrip.Input) async throws -> Operations.DeleteTrip.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.DeleteTrip.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}",
+                    parameters: [
+                        input.path.tripId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .delete
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 204:
+                    return .noContent(.init())
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.DeleteTrip.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.DeleteTrip.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.DeleteTrip.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 후보 목록
+    ///
+    /// 후보 탭(04), 반응 카드(7.2), 일정에 장소 추가(5.1)에서 쓴다. 멤버 모두 볼 수 있다.
+    /// sort=ADDED(기본)는 추가한 순서, sort=REACTION은 반응 좋은 순서(좋아요 많은 순 → 별로 적은 순 → 추가한 순)다.
+    /// 확정된 여행이면 일정에 들어간 후보만 주고, 숨긴 개수를 hiddenCandidateCount로 알려 준다.
+    /// 7.2에서 아직 반응하지 않은 후보는 myReaction이 null인 것이다.
+    ///
+    /// 실패 code
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `GET /trips/{tripId}/candidates`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/get(getCandidates)`.
+    public func getCandidates(_ input: Operations.GetCandidates.Input) async throws -> Operations.GetCandidates.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.GetCandidates.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/candidates",
+                    parameters: [
+                        input.path.tripId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "sort",
+                    value: input.query.sort
+                )
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetCandidates.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.CandidateListResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetCandidates.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetCandidates.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// [변경 가능] 후보 추가 (직접 입력)
+    ///
+    /// 멤버 모두 추가할 수 있다. 추가한 사람이 suggester로 남는다.
+    /// 같은 이름의 후보는 막지 않는다. 앱이 가진 후보 목록과 비교해서 "같은 이름의 후보가 이미 있어요"(9.1)를 먼저 띄우고,
+    /// 사용자가 '추가하기'를 누르면 이 API를 부른다.
+    /// 비교 규칙: 장소명만 본다(주소는 안 봄). 띄어쓰기, 영문 대소문자, 특수문자를 무시한다. 예: "강릉 중앙시장"과 "강릉중앙시장!"은 같다.
+    /// 변경 가능한 부분: 글자 수 제한은 기획에 없어 서버가 임시로 정했다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 장소명이 비었거나 글자 수 초과
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `POST /trips/{tripId}/candidates`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/post(createCandidate)`.
+    public func createCandidate(_ input: Operations.CreateCandidate.Input) async throws -> Operations.CreateCandidate.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.CreateCandidate.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/candidates",
+                    parameters: [
+                        input.path.tripId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .post
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 201:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CreateCandidate.Output.Created.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.CandidateResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .created(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CreateCandidate.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CreateCandidate.Output.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CreateCandidate.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CreateCandidate.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 후보 수정
+    ///
+    /// 계획자만 할 수 있다. 장소명, 주소, 메모를 모두 보낸다. (비우려면 null)
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 추가와 같음
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 CANDIDATE_NOT_FOUND: 없거나 이 여행의 후보가 아님
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `PUT /trips/{tripId}/candidates/{candidateId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/put(updateCandidate)`.
+    public func updateCandidate(_ input: Operations.UpdateCandidate.Input) async throws -> Operations.UpdateCandidate.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.UpdateCandidate.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/candidates/{}",
+                    parameters: [
+                        input.path.tripId,
+                        input.path.candidateId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .put
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateCandidate.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.CandidateResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateCandidate.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateCandidate.Output.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateCandidate.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateCandidate.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.UpdateCandidate.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 후보 삭제
+    ///
+    /// 계획자만 할 수 있다. 이 후보의 반응도 지워지고, 일정에 들어 있었다면 일정에서도 빠지며 뒤의 순서가 당겨진다.
+    /// 삭제 확인 창(3.4)의 '포함된 일정'은 scheduledDays, '받은 반응'은 likeCount + dislikeCount로 앱이 보여 준다.
+    ///
+    /// 실패 code
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 CANDIDATE_NOT_FOUND
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}/candidates/{candidateId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/delete(deleteCandidate)`.
+    public func deleteCandidate(_ input: Operations.DeleteCandidate.Input) async throws -> Operations.DeleteCandidate.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.DeleteCandidate.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/candidates/{}",
+                    parameters: [
+                        input.path.tripId,
+                        input.path.candidateId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .delete
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 204:
+                    return .noContent(.init())
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.DeleteCandidate.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.DeleteCandidate.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.DeleteCandidate.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.DeleteCandidate.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 반응 남기기·바꾸기
+    ///
+    /// 후보 하나에 좋아요 또는 별로를 남긴다. 계획자, 제안자 포함 멤버 모두 할 수 있다.
+    /// 이미 반응이 있으면 새 값으로 바꾼다. 같은 값을 다시 보내도 오류 없이 그대로다.
+    /// 응답은 바뀐 후보 카드다. 앱은 이 값으로 카드의 좋아요·별로 수를 바꾸면 된다.
+    ///
+    /// 실패 code
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 CANDIDATE_NOT_FOUND
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `PUT /trips/{tripId}/candidates/{candidateId}/reaction`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/put(react)`.
+    public func react(_ input: Operations.React.Input) async throws -> Operations.React.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.React.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/candidates/{}/reaction",
+                    parameters: [
+                        input.path.tripId,
+                        input.path.candidateId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .put
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.React.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.CandidateResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.React.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.React.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.React.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 반응 취소
+    ///
+    /// 내 반응을 지워서 아무것도 안 누른 상태로 돌린다. 이 후보는 다시 '응답 안 함'이 된다.
+    /// 반응이 없는데 불러도 오류 없이 그대로다.
+    ///
+    /// 실패 code
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 CANDIDATE_NOT_FOUND
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}/candidates/{candidateId}/reaction`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/candidates/{candidateId}/reaction/delete(cancelReaction)`.
+    public func cancelReaction(_ input: Operations.CancelReaction.Input) async throws -> Operations.CancelReaction.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.CancelReaction.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/candidates/{}/reaction",
+                    parameters: [
+                        input.path.tripId,
+                        input.path.candidateId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .delete
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CancelReaction.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.CandidateResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CancelReaction.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CancelReaction.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CancelReaction.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 일정 확정
+    ///
+    /// 계획자만 할 수 있다. 여행 전체를 한 번에 확정한다. 응답을 안 한 멤버가 있어도 확정할 수 있다.
+    /// 확정하면 잠긴다: 후보 추가·수정·삭제, 반응, 일정 편집, 여행 수정이 모두 409 TRIP_CONFIRMED가 된다.
+    /// 확정 후 후보 목록은 일정에 들어간 후보만 보여 준다.
+    /// 앱은 멤버 수와 일정으로 '1명일 때 확정 불가'(30), 빈 일정 안내를 먼저 보여 줄 수 있다. 서버도 다시 검사한다.
+    ///
+    /// 실패 code
+    /// - 409 SCHEDULE_EMPTY: 모든 날 일정이 비어 있음
+    /// - 409 NOT_ENOUGH_MEMBERS: 멤버가 1명
+    /// - 409 TRIP_CONFIRMED: 이미 확정됨
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `POST /trips/{tripId}/confirmation`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/post(confirmTrip)`.
+    public func confirmTrip(_ input: Operations.ConfirmTrip.Input) async throws -> Operations.ConfirmTrip.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.ConfirmTrip.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/confirmation",
+                    parameters: [
+                        input.path.tripId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .post
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ConfirmTrip.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.TripDetailResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ConfirmTrip.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ConfirmTrip.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ConfirmTrip.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ConfirmTrip.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 확정 취소
+    ///
+    /// 계획자만 할 수 있다. 의견 받는 중으로 돌아가고, 숨겼던 후보와 반응이 다시 보이며 모두 다시 고칠 수 있다.
+    /// 멤버가 1명이어도 취소할 수 있다. (다시 확정하려면 동행자가 필요하다)
+    ///
+    /// 실패 code
+    /// - 409 TRIP_NOT_CONFIRMED: 확정된 여행이 아님
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}/confirmation`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/confirmation/delete(cancelConfirmation)`.
+    public func cancelConfirmation(_ input: Operations.CancelConfirmation.Input) async throws -> Operations.CancelConfirmation.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.CancelConfirmation.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/confirmation",
+                    parameters: [
+                        input.path.tripId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .delete
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CancelConfirmation.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.TripDetailResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CancelConfirmation.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CancelConfirmation.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CancelConfirmation.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.CancelConfirmation.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 여행 나가기
+    ///
+    /// 동행자만 할 수 있다. 확정된 여행에서도 나갈 수 있고, 확정 상태는 그대로다.
+    /// 내가 제안한 후보는 남고, 내 반응은 지워진다. 자리가 남아 있으면 초대 링크로 다시 참여할 수 있다.
+    ///
+    /// 실패 code
+    /// - 403 PLANNER_CANNOT_LEAVE: 계획자는 나갈 수 없음 (여행 삭제만 가능)
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}/members/me`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/members/me/delete(leaveTrip)`.
+    public func leaveTrip(_ input: Operations.LeaveTrip.Input) async throws -> Operations.LeaveTrip.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.LeaveTrip.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/members/me",
+                    parameters: [
+                        input.path.tripId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .delete
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 204:
+                    return .noContent(.init())
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.LeaveTrip.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.LeaveTrip.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.LeaveTrip.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// [변경 가능] 반응 현황
+    ///
+    /// 반응 현황 탭(4.1~4.3)에서 쓴다.
+    /// 계획자와 동행자 모두 같은 값을 받는다. 멤버별 응답 진행과 후보별 반응을 모두 준다.
+    /// '다시 보내기' 버튼은 계획자에게만 보여 준다. 여행 상세의 myRole이 PLANNER인지로 가린다.
+    /// 확정된 여행이면 일정에 들어간 후보만 놓고 센다.
+    ///
+    /// 묶음(group) 기준은 반응한 사람만 놓고 센다.
+    /// - ALL_LIKE: 모두 좋아요, MAJORITY_LIKE: 좋아요가 절반보다 많음, SPLIT: 좋아요와 별로가 같음
+    /// - DISLIKE: 별로가 절반보다 많음, NONE: 반응 없음 (보여 주지 않음)
+    /// - 2명 여행에서 '같음/다름'은 ALL_LIKE·DISLIKE(같음), SPLIT(다름)으로 보여 준다
+    ///
+    /// 변경 가능한 부분: 묶음 기준은 기획에서 아직 '제안' 상태다. 기준이 바뀌어도 서버만 고친다.
+    ///
+    /// 실패 code
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `GET /trips/{tripId}/reactions`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/reactions/get(getReactionStatus)`.
+    public func getReactionStatus(_ input: Operations.GetReactionStatus.Input) async throws -> Operations.GetReactionStatus.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.GetReactionStatus.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/reactions",
+                    parameters: [
+                        input.path.tripId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetReactionStatus.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ReactionStatusResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetReactionStatus.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetReactionStatus.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 일정 보기
+    ///
+    /// 일정 탭(05)에서 쓴다. 멤버 모두 볼 수 있다. DAY 1부터 마지막 날까지 빈 날도 포함해서 준다.
+    /// 확정 화면(5.3)의 날짜별 장소 수, 여행 수정 때 지워질 일정 경고도 이 응답으로 앱이 계산한다.
+    ///
+    /// 실패 code
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `GET /trips/{tripId}/schedule`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/get(getSchedule)`.
+    public func getSchedule(_ input: Operations.GetSchedule.Input) async throws -> Operations.GetSchedule.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.GetSchedule.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/schedule",
+                    parameters: [
+                        input.path.tripId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetSchedule.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ScheduleResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetSchedule.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetSchedule.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 일정에 장소 넣기
+    ///
+    /// 계획자만 할 수 있다. 일정에 장소 추가(5.1)에서 고른 후보들을 그날 일정 맨 뒤에 보낸 순서대로 붙인다.
+    /// 같은 후보를 다른 DAY에 넣을 수 있다. 같은 DAY에 이미 있는 후보도 막지 않는다.
+    /// 앱이 일정 응답으로 '이 날 일정에 있어요'를 먼저 표시해서 안내한다.
+    /// 응답은 바뀐 그날 일정이다.
+    ///
+    /// 실패 code
+    /// - 400 INVALID_SCHEDULE_DAY: 여행 기간에 없는 DAY
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 CANDIDATE_NOT_FOUND: 없거나 이 여행의 후보가 아닌 것이 섞여 있음
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `POST /trips/{tripId}/schedule/days/{day}/items`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/items/post(addScheduleItems)`.
+    public func addScheduleItems(_ input: Operations.AddScheduleItems.Input) async throws -> Operations.AddScheduleItems.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.AddScheduleItems.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/schedule/days/{}/items",
+                    parameters: [
+                        input.path.tripId,
+                        input.path.day
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .post
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.AddScheduleItems.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ScheduleDayResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.AddScheduleItems.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.AddScheduleItems.Output.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.AddScheduleItems.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.AddScheduleItems.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.AddScheduleItems.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 그날 일정 순서 바꾸기
+    ///
+    /// 계획자만 할 수 있다. 드래그가 끝나면 그날의 일정 항목 ID 전체를 새 순서대로 보낸다.
+    /// 서버가 가진 그날 항목과 하나라도 다르면(빠짐, 추가, 다른 날 것) 거절한다. 앱은 일정을 다시 받아 오면 된다.
+    /// 응답은 바뀐 그날 일정이다.
+    ///
+    /// 실패 code
+    /// - 400 INVALID_SCHEDULE_DAY: 여행 기간에 없는 DAY
+    /// - 400 SCHEDULE_ORDER_MISMATCH: 보낸 목록이 그날 일정과 다름
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `PUT /trips/{tripId}/schedule/days/{day}/order`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/days/{day}/order/put(reorderScheduleItems)`.
+    public func reorderScheduleItems(_ input: Operations.ReorderScheduleItems.Input) async throws -> Operations.ReorderScheduleItems.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.ReorderScheduleItems.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/schedule/days/{}/order",
+                    parameters: [
+                        input.path.tripId,
+                        input.path.day
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .put
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ReorderScheduleItems.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ScheduleDayResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ReorderScheduleItems.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ReorderScheduleItems.Output.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ReorderScheduleItems.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ReorderScheduleItems.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ReorderScheduleItems.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// 일정에서 장소 빼기
+    ///
+    /// 계획자만 할 수 있다. 일정에서만 빠지고 후보는 남는다. 뒤의 순서가 당겨진다.
+    ///
+    /// 실패 code
+    /// - 403 NOT_TRIP_PLANNER: 계획자가 아님
+    /// - 409 TRIP_CONFIRMED: 확정된 여행
+    /// - 404 SCHEDULE_ITEM_NOT_FOUND: 없거나 이 여행의 일정이 아님
+    /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER
+    ///
+    ///
+    /// - Remark: HTTP `DELETE /trips/{tripId}/schedule/items/{scheduleItemId}`.
+    /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/items/{scheduleItemId}/delete(removeScheduleItem)`.
+    public func removeScheduleItem(_ input: Operations.RemoveScheduleItem.Input) async throws -> Operations.RemoveScheduleItem.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.RemoveScheduleItem.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/trips/{}/schedule/items/{}",
+                    parameters: [
+                        input.path.tripId,
+                        input.path.scheduleItemId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .delete
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 204:
+                    return .noContent(.init())
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.RemoveScheduleItem.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.RemoveScheduleItem.Output.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.RemoveScheduleItem.Output.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.RemoveScheduleItem.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.ErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
                 default:
                     return .undocumented(
                         statusCode: response.status.code,

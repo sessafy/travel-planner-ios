@@ -194,63 +194,26 @@ struct RemoteAuthRepositoryTests {
         #expect(await store.tokens == nil)
     }
 
-    @Test("탈퇴에 성공하면 저장소를 비우고 signedOut 을 알린다")
-    func withdraw_noContent_clearsSession() async throws {
-        let store = InMemoryTokenStore(tokens: AuthTokens(accessToken: "access", refreshToken: "refresh"))
-        let repository = makeRepository(store: store, client: StubAPI(withdraw: .success(.noContent(.init()))))
-        var statuses = await repository.sessionStatuses().makeAsyncIterator()
-        _ = await statuses.next() // 현재 상태(.signedIn)
-
-        try await repository.withdraw()
-
-        #expect(await store.tokens == nil)
-        #expect(await statuses.next() == .signedOut)
-    }
-
-    @Test("탈퇴에 성공했는데 토큰 삭제가 실패해도 성공으로 끝나고 signedOut 을 알린다")
-    func withdraw_noContentButStoreFails_succeedsAndEmitsSignedOut() async throws {
-        let tokens = AuthTokens(accessToken: "access", refreshToken: "refresh")
-        let store = FailingTokenStore(tokens: tokens, failsClear: true)
-        let client = StubAPI(withdraw: .success(.noContent(.init())))
-        let repository = makeRepository(store: store, client: client)
-        var statuses = await repository.sessionStatuses().makeAsyncIterator()
-        _ = await statuses.next() // 현재 상태(.signedIn)
-
-        try await repository.withdraw()
-
-        #expect(await statuses.next() == .signedOut)
-        // 남은 토큰을 다시 읽지 않는지 확인한다. 읽었다면 로그아웃이 그 refresh token 으로 logout 을 부른다.
-        // 삭제는 다시 실패하므로 unavailable 은 예상한 결과다.
-        await #expect(throws: AuthError.unavailable) {
-            try await repository.signOut()
-        }
-        #expect(await client.recorder.logoutInputs.isEmpty)
-    }
-
-    @Test("탈퇴가 실패하면 unavailable 을 던지고 세션을 유지한다", arguments: WithdrawFailure.allCases)
-    func withdraw_failure_keepsSessionAndThrowsUnavailable(failure: WithdrawFailure) async {
-        let tokens = AuthTokens(accessToken: "access", refreshToken: "refresh")
-        let store = InMemoryTokenStore(tokens: tokens)
-        let repository = makeRepository(store: store, client: StubAPI(withdraw: failure.result))
+    @Test("가입한 회원인데 토큰이 없으면 unavailable 로 바뀌고 저장하지 않는다")
+    func signIn_completedWithoutTokens_throwsUnavailable() async {
+        var response = loginResponse(termsRequired: false)
+        response.accessToken = nil
+        let repository = makeRepository(login: .success(.ok(.init(body: .json(response)))))
 
         await #expect(throws: AuthError.unavailable) {
-            try await repository.withdraw()
+            try await repository.signIn(with: kakao)
         }
-        #expect(await store.tokens == tokens)
+        #expect(await store.saveCount == 0)
     }
 
-    @Test("탈퇴 전송 실패는 보고한다")
-    func withdraw_transportFailure_reports() async {
-        let cause = URLError(.cannotConnectToHost)
-        let client = StubAPI(withdraw: .failure(wrappedByRuntime(cause, operationID: "withdraw")))
-        let repository = makeRepository(
-            store: InMemoryTokenStore(tokens: AuthTokens(accessToken: "access", refreshToken: "refresh")),
-            client: client
-        )
+    @Test("로그인 403 은 withdrawnMember 로 바뀐다")
+    func signIn_forbidden_throwsWithdrawnMember() async {
+        let error = Components.Schemas.ErrorResponse(code: "WITHDRAWN_MEMBER", message: "")
+        let repository = makeRepository(login: .success(.forbidden(.init(body: .json(error)))))
 
-        _ = try? await repository.withdraw()
-
-        #expect(reporter.reported.map(\.operationID) == ["withdraw"])
+        await #expect(throws: AuthError.withdrawnMember) {
+            try await repository.signIn(with: kakao)
+        }
     }
 
     @Test("토큰 저장에 실패하면 unavailable 로 바뀌고 보고하지 않는다")
@@ -300,7 +263,13 @@ struct RemoteAuthRepositoryTests {
     private let kakao = SocialCredential.kakao(accessToken: "kakao-token")
 
     private func loginResponse(termsRequired: Bool) -> Components.Schemas.LoginResponse {
-        .init(accessToken: "access", refreshToken: "refresh", termsAgreementRequired: termsRequired)
+        .init(
+            accessToken: "access",
+            refreshToken: "refresh",
+            signupRequired: false,
+            signupToken: nil,
+            termsAgreementRequired: termsRequired
+        )
     }
 
     private func makeRepository(
@@ -327,36 +296,5 @@ struct RemoteAuthRepositoryTests {
             causeDescription: "Transport threw an error.",
             underlyingError: error
         )
-    }
-}
-
-/// 탈퇴 실패 테스트의 인자. 어느 쪽이든 세션을 유지해야 한다.
-enum WithdrawFailure: CaseIterable, Sendable, CustomTestStringConvertible {
-    case unauthorized
-    case undocumented
-    case transport
-
-    private static let serverErrorStatus = 500
-
-    var result: Result<Operations.Withdraw.Output, any Error> {
-        switch self {
-        case .unauthorized:
-            .success(.unauthorized(.init(body: .json(.init(code: "INVALID_TOKEN", message: "")))))
-        case .undocumented:
-            .success(.undocumented(statusCode: Self.serverErrorStatus, UndocumentedPayload()))
-        case .transport:
-            .failure(URLError(.timedOut))
-        }
-    }
-
-    var testDescription: String {
-        switch self {
-        case .unauthorized:
-            "401"
-        case .undocumented:
-            "명세에 없는 500"
-        case .transport:
-            "전송 실패"
-        }
     }
 }
