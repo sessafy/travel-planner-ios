@@ -23,6 +23,12 @@ extension AppContainer {
             TripDetailView(state: .sample(for: id), router: router)
         case let .invite(id, isNewlyCreated):
             TripInviteView(state: .sample(for: id), isNewlyCreated: isNewlyCreated, router: router)
+        case let .invitation(code):
+            TripInvitationView(code: code, router: router)
+        case let .candidateReactions(tripID):
+            TripCandidateReactionView(state: .sample(for: tripID), router: router)
+        case let .suggestPlace(tripID):
+            TripPlaceSuggestView(state: .sample(for: tripID), router: router)
         case let .addCandidate(tripID):
             TripCandidateAddSheet(state: .sample(for: tripID), router: router)
         case let .duplicateCandidate(tripID, candidateID):

@@ -38,24 +38,19 @@ public struct TripCandidateAddSheet: View {
                         .appText(\.bodyMedium, color: \.textSecondary)
                 }
 
-                AppUnderlineTextField(label: String(localized: "장소명 *", bundle: .module), text: $name)
-                AppUnderlineTextField(label: String(localized: "주소", bundle: .module), text: $address)
-                AppUnderlineTextField(
-                    label: String(localized: "메모", bundle: .module),
-                    text: $memo,
-                    placeholder: String(localized: "같이 보고 싶은 이유를 적어주세요", bundle: .module)
+                TripPlaceFormFields(
+                    name: $name,
+                    address: $address,
+                    memo: $memo,
+                    memoPlaceholder: String(localized: "같이 보고 싶은 이유를 적어주세요", bundle: .module)
                 )
 
                 Button(String(localized: "여행지 추가", bundle: .module), action: submit)
                     .buttonStyle(.appPrimary(size: .large))
-                    .disabled(isNameEmpty)
+                    .disabled(TripPlaceFormFields.isNameEmpty(name))
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-    }
-
-    private var isNameEmpty: Bool {
-        name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func submit() {

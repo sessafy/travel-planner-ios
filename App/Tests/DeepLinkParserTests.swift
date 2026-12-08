@@ -89,4 +89,54 @@ struct DeepLinkParserTests {
 
         #expect(parser.parse(url) == nil)
     }
+
+    // MARK: 초대 링크
+
+    private let invitationLink = DeepLink(
+        tab: .home,
+        path: [],
+        modal: DeepLink.Modal(route: .trip(.invitation(code: "K7Q2MX")), style: .fullScreenCover)
+    )
+
+    @Test("커스텀 스킴 초대 링크는 홈 탭 위 전체 화면 모달이 된다")
+    func parse_customSchemeInvitation_returnsHomeWithModal() throws {
+        let url = try #require(URL(string: "travelplanner://invite/K7Q2MX"))
+
+        #expect(parser.parse(url) == invitationLink)
+    }
+
+    @Test("웹 초대 링크도 같은 결과가 된다")
+    func parse_webInvitation_returnsHomeWithModal() throws {
+        let url = try #require(URL(string: "https://travelplanner.example/invite/K7Q2MX"))
+
+        #expect(parser.parse(url) == invitationLink)
+    }
+
+    @Test("초대 링크의 쿼리는 무시한다")
+    func parse_invitationWithQuery_ignoresQuery() throws {
+        let url = try #require(URL(string: "travelplanner://invite/K7Q2MX?from=kakao"))
+
+        #expect(parser.parse(url) == invitationLink)
+    }
+
+    @Test("초대 세그먼트는 대소문자를 무시하고 코드는 그대로 둔다")
+    func parse_uppercaseInviteSegment_returnsHomeWithModal() throws {
+        let url = try #require(URL(string: "travelplanner://Invite/K7Q2MX"))
+
+        #expect(parser.parse(url) == invitationLink)
+    }
+
+    @Test("홈 탭 아래 초대 경로는 해석하지 않는다")
+    func parse_invitationUnderHome_returnsNil() throws {
+        let url = try #require(URL(string: "travelplanner://home/invite/K7Q2MX"))
+
+        #expect(parser.parse(url) == nil)
+    }
+
+    @Test("코드 없는 초대 링크는 nil 이다")
+    func parse_invitationWithoutCode_returnsNil() throws {
+        let url = try #require(URL(string: "travelplanner://invite"))
+
+        #expect(parser.parse(url) == nil)
+    }
 }

@@ -12,6 +12,9 @@ import TripInterface
 /// 같은 세그먼트 배열(`["home", "trips", "42"]`)이 되므로 스킴과 무관하게 동작한다.
 /// 첫 세그먼트로 탭을 고르고, 나머지는 그 피처 Interface 의 `init?(pathComponents:)` 에 맡긴다.
 ///
+/// 첫 세그먼트가 탭이 아니면 최상위 링크로 본다. 지금은 초대 링크(`travelplanner://invite/K7Q2MX`)뿐이고,
+/// 홈 탭 루트 위에 전체 화면 모달로 띄운다. 형식(`invite/<코드>`)은 Trip 이 소유한다.
+///
 /// URL 은 외부 입력이다. 해석할 수 없으면 `nil` 을 돌려주고 호출부는 무시한다.
 struct DeepLinkParser {
     func parse(_ url: URL) -> DeepLink? {
@@ -19,7 +22,7 @@ struct DeepLinkParser {
         guard let tabSegment = segments.first else { return nil }
         let rest = Array(segments.dropFirst())
 
-        // 탭 세그먼트만 대소문자를 무시한다. 나머지(식별자 등)는 피처가 그대로 받는다.
+        // 탭·최상위 세그먼트(`home`, `invite`)는 대소문자를 무시한다. 나머지(식별자·코드)는 피처가 그대로 받는다.
         switch tabSegment.lowercased() {
         case TabSegment.home:
             if rest.isEmpty {
@@ -29,8 +32,18 @@ struct DeepLinkParser {
             guard let route = TripRoute(pathComponents: rest) else { return nil }
             return DeepLink(tab: .home, path: [.trip(route)])
         default:
-            return nil
+            return Self.topLevelLink(segments)
         }
+    }
+
+    /// 탭 아래가 아닌 최상위 링크. 탭 세그먼트를 떼지 않은 전체 세그먼트를 피처에 넘긴다.
+    private static func topLevelLink(_ segments: [String]) -> DeepLink? {
+        guard let route = TripRoute(invitationPathComponents: segments) else { return nil }
+        return DeepLink(
+            tab: .home,
+            path: [],
+            modal: DeepLink.Modal(route: .trip(route), style: .fullScreenCover)
+        )
     }
 
     /// 커스텀 스킴은 host 가 첫 세그먼트이고, 웹 URL 은 host 가 도메인이므로 경로만 쓴다.

@@ -40,6 +40,7 @@ struct FlowCatalog: View {
     @State private var day = Day.first
     @State private var rootTab = RootTab.home
     @State private var isCompletionPresented = false
+    @State private var isEyebrowCompletionPresented = false
 
     var body: some View {
         CatalogScroll {
@@ -149,6 +150,34 @@ struct FlowCatalog: View {
                                     .buttonStyle(.appSecondary(size: .large))
                                 Button("확정 일정 보기") { isCompletionPresented = false }
                                     .buttonStyle(.appTextButton)
+                            }
+                        )
+                    }
+            }
+
+            CatalogSection(title: "Completion (eyebrow)") {
+                Button("초대 화면 열기") { isEyebrowCompletionPresented = true }
+                    .buttonStyle(.appSecondary)
+                    .fullScreenCover(isPresented: $isEyebrowCompletionPresented) {
+                        AppCompletionLayout(
+                            eyebrow: "여행가는구름 님이 초대했어요",
+                            title: "강릉 바다 보러 가자",
+                            onClose: { isEyebrowCompletionPresented = false },
+                            illustration: {
+                                AppIllustrationPlaceholder()
+                                    .frame(
+                                        width: Layout.completionIllustrationWidth,
+                                        height: Layout.completionIllustrationHeight
+                                    )
+                            },
+                            content: {
+                                AppSummaryCard {
+                                    AppKeyValueRow(title: "지역", value: "강원 강릉")
+                                }
+                            },
+                            actions: {
+                                Button("참여하기") { isEyebrowCompletionPresented = false }
+                                    .buttonStyle(.appPrimary(size: .large))
                             }
                         )
                     }
