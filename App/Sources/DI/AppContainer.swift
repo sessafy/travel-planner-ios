@@ -17,7 +17,7 @@ import Tracking
 /// 앱의 조립 지점(composition root).
 ///
 /// 구현 타입(`APIClientFactory`, `AuthSession`, `KeychainTokenStore`, `RemoteAuthRepository`, `RemoteMemberRepository`,
-/// `RemoteTermsRepository`, `PlaceholderItemRepository`, `CachedItemRepository`, `LocalSettingsRepository`,
+/// `RemoteTermsRepository`, `RemoteTripRepository`, `PlaceholderItemRepository`, `CachedItemRepository`, `LocalSettingsRepository`,
 /// `LocalDatabase`, `SwiftDataItemCache`, `UserDefaultsKeyValueStore`, `DiagnosticReporter`, `CrashlyticsDiagnosticSink`,
 /// `LoggerDiagnosticSink`, `NetworkBreadcrumbAdapter`, `FirebaseEventTracker`, `LoggerEventTracker`,
 /// `RemoteConfigFeatureFlagProvider`, `DefaultFeatureFlagProvider`)을
@@ -35,6 +35,8 @@ final class AppContainer {
     let memberRepository: any MemberRepository
     /// 약관 목록과 동의. 목록은 로그인 전에도 부를 수 있다.
     let termsRepository: any TermsRepository
+    /// 여행 목록·상세·만들기·수정·삭제·나가기와 지역. 변경 알림을 앱 전체가 공유하도록 하나만 만든다.
+    let tripRepository: any TripRepository
     /// 소셜 SDK 로 서버에 보낼 자격 증명을 받는다. 앱 키가 비어 있는 제공자는 `.notConfigured` 다.
     let socialCredentialProvider: any SocialCredentialProviding
     /// 소셜 SDK 의 콜백 URL 처리. 초기화한 SDK 만 들어 있다. 딥링크보다 먼저 묻는다.
@@ -99,6 +101,7 @@ final class AppContainer {
             ?? RemoteAuthRepository(client: client, session: authSession, reporter: diagnosticReporter)
         memberRepository = stub?.member ?? RemoteMemberRepository(client: client, reporter: diagnosticReporter)
         termsRepository = stub?.terms ?? RemoteTermsRepository(client: client, reporter: diagnosticReporter)
+        tripRepository = stub?.trip ?? RemoteTripRepository(client: client, reporter: diagnosticReporter)
         settingsRepository = LocalSettingsRepository(store: UserDefaultsKeyValueStore(), reporter: diagnosticReporter)
         (socialCredentialProvider, socialLoginURLHandlers) = Self.makeSocialLogin(configuration, stub: stub?.social)
         Self.startClearingItemCache(of: cachedItemRepository, whenSignedOutIn: authRepository)
@@ -219,20 +222,12 @@ final class AppContainer {
         }
     }
 
-    /// UI 테스트가 서버·소셜 SDK 대신 쓰는 스텁 묶음. 항목이 넷이라 튜플 대신 둔다(SwiftLint `large_tuple`).
-    struct UITestStubs {
-        let auth: any AuthRepository
-        let terms: any TermsRepository
-        let social: any SocialCredentialProviding
-        let member: any MemberRepository
-    }
-
     /// UI 테스트가 로그인 결과 인자로 실행했으면 서버·소셜 SDK 대신 쓸 스텁 인증을 만든다. 아니면 `nil`.
     ///
     /// DEBUG 에서만 인자를 본다. 인자가 여럿이면 탈퇴 계정 → 가입 필요 → 바로 로그인 순으로 고른다
     /// (`AppContainerSocialLoginTests`).
     /// 스텁 세션의 첫 상태는 항상 `.signedOut` 이라 이전 실행의 Keychain 토큰으로 복원되지 않는다.
-    /// 스텁 세션으로 들어간 마이 탭이 실제 서버로 나가지 않도록 회원 저장소도 함께 스텁을 쓴다.
+    /// 실제 토큰이 없으므로 여행·회원 저장소도 스텁이다. `UITestLaunchArgument.sampleEmptyHome` 이면 빈 목록을 준다.
     static func makeUITestAuth(arguments: [String]) -> UITestStubs? {
         #if DEBUG
             let signInResult: Result<SignInResult, AuthError>
@@ -249,11 +244,23 @@ final class AppContainer {
                 auth: UITestAuthRepository(signInResult: signInResult),
                 terms: UITestTermsRepository(),
                 social: UITestSocialCredentialProvider(),
+                trip: UITestTripRepository(isEmpty: arguments.contains(UITestLaunchArgument.sampleEmptyHome)),
                 member: UITestMemberRepository()
             )
         #else
             return nil
         #endif
+    }
+
+    /// UI 테스트가 서버·소셜 SDK 대신 쓰는 저장소 묶음(`makeUITestAuth(arguments:)`).
+    ///
+    /// 묶음 자체는 Release 에도 컴파일되지만, 만드는 곳은 DEBUG 에서만 값을 돌려준다.
+    struct UITestStubs {
+        let auth: any AuthRepository
+        let terms: any TermsRepository
+        let social: any SocialCredentialProviding
+        let trip: any TripRepository
+        let member: any MemberRepository
     }
 
     /// UI 테스트가 `UITestLaunchArgument.stubItems` 로 실행했으면 고정 항목 저장소를, 아니면 `default` 를 쓴다.

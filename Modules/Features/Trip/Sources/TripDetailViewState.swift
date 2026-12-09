@@ -3,11 +3,13 @@
 //  Trip
 //
 
+import Domain
 import TripInterface
 
 /// 여행 상세 화면이 그리는 값.
 ///
-/// Domain 엔티티가 생기기 전까지 화면은 이 표시용 값만 받는다. 문자열은 이미 사람이 읽는 형태다.
+/// 화면 본문은 이 표시용 값만 받는다. 문자열은 이미 사람이 읽는 형태다.
+/// 서버 상세에서 만드는 변환은 `TripDetailViewState+Domain` 에 있다.
 public struct TripDetailViewState: Hashable, Sendable {
     public init(
         id: TripID,

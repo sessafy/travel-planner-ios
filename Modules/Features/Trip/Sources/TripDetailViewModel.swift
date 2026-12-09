@@ -1,0 +1,188 @@
+//
+//  TripDetailViewModel.swift
+//  Trip
+//
+
+import Domain
+import Foundation
+import Observation
+
+/// 여행 상세의 상태와 동작. 여행을 읽고, 역할에 맞는 "더보기" 항목을 정하고, 삭제·나가기를 한다.
+///
+/// 시트·화면 이동은 지금처럼 `TripDetailView` 가 `router` 로 한다. 삭제·나가기가 성공해 상세를 닫는 일만
+/// 생성할 때 받은 `onClosed` 로 띄운 쪽(App)에 맡긴다(모달 문맥의 라우터는 탭 스택을 pop 할 수 없다).
+@MainActor
+@Observable
+public final class TripDetailViewModel {
+    /// - Parameter onClosed: 삭제·나가기가 성공해 이 여행을 더 볼 수 없을 때.
+    public convenience init(id: TripID, tripRepository: any TripRepository, onClosed: @escaping () -> Void) {
+        let calendar = TripCalendar.seoul
+        self.init(
+            id: id,
+            tripRepository: tripRepository,
+            calendar: calendar,
+            today: { LocalDate(date: Date(), in: calendar) },
+            onClosed: onClosed
+        )
+    }
+
+    /// 테스트가 오늘 날짜를 고정할 때 쓴다. 오늘은 여행을 읽을 때마다 다시 묻는다. 상세를 연 채 자정을 넘기면 다음 읽기 전까지 메뉴가 옛 판정을 보이지만, 수정 화면이 저장 전에 다시 판정한다.
+    init(
+        id: TripID,
+        tripRepository: any TripRepository,
+        calendar: Calendar,
+        today: @escaping () -> LocalDate,
+        onClosed: @escaping () -> Void
+    ) {
+        self.id = id
+        self.tripRepository = tripRepository
+        self.calendar = calendar
+        self.today = today
+        self.onClosed = onClosed
+    }
+
+    public let id: TripID
+    public private(set) var state: TripDetailLoadState = .loading
+    /// 보이는 "더보기" 항목. 읽기 전에는 비어 있다.
+    public private(set) var menuItems: [TripDetailMenuItem] = []
+    /// 삭제·나가기 중이다. 진행 중에는 다시 부르지 않는다.
+    public private(set) var isClosing = false
+    /// 알림으로 보여 줄 실패(새로고침·삭제·나가기). 알림을 닫으면 `nil` 로 되돌린다.
+    public var failure: TripError?
+
+    @ObservationIgnored private let tripRepository: any TripRepository
+    @ObservationIgnored private let onClosed: () -> Void
+    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored private let today: () -> LocalDate
+    /// 겹친 다시 읽기 중 최신 요청의 결과만 반영한다(결정 T2).
+    @ObservationIgnored private let requests = LatestRequestGate()
+
+    /// 화면이 나타날 때 부른다. 이미 읽었으면(수정 화면에서 돌아옴) 화면을 둔 채 다시 읽는다.
+    public func load() async {
+        if case .loaded = state {
+            await reload(showsFailure: false)
+            return
+        }
+        state = .loading
+        let request = requests.begin()
+        let result = await fetch()
+        // 더 최근 읽기가 시작됐으면 그쪽이 상태를 정한다.
+        guard requests.isLatest(request) else { return }
+        defer { requests.finish(request) }
+        // 화면이 사라져 취소됐으면 결과를 버린다. 취소도 `.unavailable` 로 오므로 실패 화면을 그리면 안 된다.
+        guard !Task.isCancelled else { return }
+        switch result {
+        case let .success(detail):
+            apply(detail)
+        case let .failure(error):
+            state = .failed(error)
+        }
+    }
+
+    /// 당겨서 새로고침. 실패하면 화면을 두고 `failure` 알림만 띄운다.
+    public func refresh() async {
+        await reload(showsFailure: true)
+    }
+
+    /// 이 여행이 수정됐다는 알림이 오면 다시 읽는다. 화면의 `.task` 가 취소하면 끝난다.
+    public func observeChanges() async {
+        for await change in await tripRepository.tripChanges() where change == .updated(id) {
+            await reload(showsFailure: false)
+        }
+    }
+
+    /// 여행을 지운다(계획자). 성공하면 `onClosed` 를 부른다.
+    public func delete() async {
+        await close { [tripRepository, id] () async throws(TripError) in
+            try await tripRepository.deleteTrip(id: id)
+        }
+    }
+
+    /// 여행에서 나간다(동행자). 성공하면 `onClosed` 를 부른다.
+    public func leave() async {
+        await close { [tripRepository, id] () async throws(TripError) in
+            try await tripRepository.leaveTrip(id: id)
+        }
+    }
+
+    /// 버튼이 부르는 변경이라 화면 수명과 분리된 Task 에서 돈다. 진행 중이면 무시해 요청이 두 번 나가지 않게 한다.
+    private func close(_ operation: @Sendable () async throws(TripError) -> Void) async {
+        guard !isClosing else { return }
+        isClosing = true
+        defer { isClosing = false }
+        do {
+            try await operation()
+        } catch {
+            failure = error
+            return
+        }
+        onClosed()
+    }
+
+    /// 화면이 있으면 둔 채 다시 읽고, 없으면 처음부터 읽는다.
+    ///
+    /// 읽기가 겹치면(새로고침과 변경 알림) 최신 요청의 결과만 반영한다. 밀린 읽기는 최신 읽기가 끝날 때까지
+    /// 기다렸다 끝나고, 밀린 쪽이 직접 한 새로고침이었으면 최신 읽기가 실패를 대신 알린다. 실패·취소하면 그 시점의 화면을 두고
+    /// 진행 표시만 끈다. 시작할 때의 화면으로 되돌리면 먼저 끝난 새 결과를 옛 값으로 덮기 때문이다.
+    private func reload(showsFailure: Bool) async {
+        guard case let .loaded(current, _) = state else {
+            await load()
+            return
+        }
+        let request = requests.begin(alertsFailure: showsFailure)
+        state = .loaded(current, isRefreshing: true)
+        let result = await fetch()
+        guard requests.isLatest(request) else {
+            // 밀렸으면 최신 읽기가 끝날 때까지 기다린다. 당겨서 새로고침 표시가 결과보다 먼저 사라지지 않게 한다.
+            await requests.waitForLatest()
+            return
+        }
+        defer { requests.finish(request) }
+        let alertsFailure = requests.consumeAlertsFailure()
+        guard !Task.isCancelled else {
+            stopRefreshing()
+            return
+        }
+        switch result {
+        case let .success(detail):
+            apply(detail)
+        case let .failure(error):
+            stopRefreshing()
+            if alertsFailure {
+                failure = error
+            }
+        }
+    }
+
+    private func stopRefreshing() {
+        if case let .loaded(shown, _) = state {
+            state = .loaded(shown, isRefreshing: false)
+        }
+    }
+
+    private func fetch() async -> Result<TripDetail, TripError> {
+        do {
+            return try await .success(tripRepository.fetchTrip(id: id))
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    private func apply(_ detail: TripDetail) {
+        state = .loaded(TripDetailViewState(detail: detail, calendar: calendar), isRefreshing: false)
+        menuItems = Self.menuItems(for: detail, today: today())
+    }
+
+    /// 계획자는 수정·삭제, 동행자는 나가기. 수정은 확정 전이고 아직 시작하지 않은 여행만 보인다.
+    ///
+    /// 서버는 수정에도 만들기와 같은 기간 규칙(시작일이 오늘 이후)을 적용한다. 이미 시작한 여행은 이름만 바꿔도
+    /// `INVALID_TRIP_PERIOD` 가 나므로 항목을 숨긴다.
+    static func menuItems(for detail: TripDetail, today: LocalDate) -> [TripDetailMenuItem] {
+        switch detail.myRole {
+        case .planner:
+            detail.isEditable(today: today) ? [.edit, .delete] : [.delete]
+        case .companion:
+            [.leave]
+        }
+    }
+}

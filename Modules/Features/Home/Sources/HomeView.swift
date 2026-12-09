@@ -11,32 +11,98 @@ import TripInterface
 /// 홈 탭 루트. 인사, 초대코드·새 여행 카드, 계획 중인 여행, 확정된 여행.
 /// 여행이 하나도 없으면(`HomeViewState.isEmpty`) 앱 이름만 있는 앱바와 빈 상태 본문(`HomeEmptyContent`)을 그린다.
 ///
+/// 목록은 `HomeViewModel` 이 읽는다. 처음 읽는 동안은 진행 표시를, 실패하면 다시 시도 버튼을 그린다.
+/// 당겨서 새로고침하는 동안에는 목록을 그대로 둔다. 여행이 바뀌면(만들기·수정·삭제·나가기) 목록을 다시 읽는다.
+///
 /// "새 여행 만들기"와 카드·행은 `router`로 `TripRoute`를 push 한다. 초대코드 참여와 "전체 보기"는 아직 동작이 없다.
 public struct HomeView: View {
-    public init(state: HomeViewState, router: any Routing) {
-        self.state = state
+    /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
+    public init(viewModel: HomeViewModel, router: any Routing) {
+        _viewModel = State(initialValue: viewModel)
         self.router = router
     }
 
-    private let state: HomeViewState
+    @State private var viewModel: HomeViewModel
     private let router: any Routing
 
-    @State private var inviteCode = ""
     @Environment(\.theme) private var theme
 
     public var body: some View {
         Group {
-            if state.isEmpty {
-                emptyBody
-            } else {
-                tripsBody
+            switch viewModel.state {
+            case .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .failed:
+                failureBody
+            case let .loaded(state, _):
+                HomeContent(state: state, router: router) {
+                    await viewModel.refresh()
+                }
             }
         }
         .background(theme.colors.background.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .task { await viewModel.load() }
+        .task { await viewModel.observeChanges() }
+        .alert(
+            String(localized: "목록을 새로 고치지 못했어요", bundle: .module),
+            isPresented: isShowingFailure
+        ) {
+            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
+        } message: {
+            Text(String(localized: "잠시 후 다시 시도해주세요.", bundle: .module))
+        }
+    }
+
+    private var failureBody: some View {
+        VStack(spacing: Layout.failureSpacing) {
+            Text(String(localized: "여행 목록을 불러오지 못했어요", bundle: .module))
+                .appText(\.bodyMediumStrong, color: \.textPrimary)
+            Button(String(localized: "다시 시도", bundle: .module)) {
+                Task { await viewModel.load() }
+            }
+            .buttonStyle(.appPrimary(size: .large))
+        }
+        .padding(.horizontal, Layout.failureHorizontalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var isShowingFailure: Binding<Bool> {
+        Binding {
+            viewModel.failure != nil
+        } set: { isShowing in
+            if !isShowing {
+                viewModel.failure = nil
+            }
+        }
+    }
+
+    private enum Layout {
+        static let failureSpacing: CGFloat = 16
+        static let failureHorizontalPadding: CGFloat = 20
+    }
+}
+
+/// 목록을 읽은 뒤의 홈 본문. 하위 뷰는 표시 값(`HomeViewState`)만 받는다.
+private struct HomeContent: View {
+    let state: HomeViewState
+    let router: any Routing
+    let refresh: () async -> Void
+
+    @State private var inviteCode = ""
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        if state.isEmpty {
+            emptyBody
+        } else {
+            tripsBody
+        }
     }
 
     /// 앱바는 위에 붙고 빈 상태 본문은 남는 높이의 가운데에 온다. 화면이 작으면 스크롤된다.
+    /// 내용이 화면에 다 들어가도 당겨서 새로고침할 수 있도록 바운스를 크기에 맞추지 않는다.
     private var emptyBody: some View {
         GeometryReader { proxy in
             ScrollView {
@@ -51,7 +117,7 @@ public struct HomeView: View {
                 .padding(.horizontal, Layout.horizontalPadding)
                 .frame(minHeight: proxy.size.height)
             }
-            .scrollBounceBehavior(.basedOnSize)
+            .refreshable { await refresh() }
         }
     }
 
@@ -78,6 +144,7 @@ public struct HomeView: View {
             }
             .padding(.bottom, Layout.bottomPadding)
         }
+        .refreshable { await refresh() }
     }
 
     private var appName: some View {
@@ -101,7 +168,7 @@ public struct HomeView: View {
     /// 인사 두 줄과 오른쪽 일러스트. 일러스트 아래 끝이 액션 카드 위 끝에 닿는다(시안).
     private var header: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            Text(String(localized: "\(state.nickname) 님,\n이번엔 어디로 가요?", bundle: .module))
+            Text(greeting)
                 .appText(\.display, color: \.textPrimary)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, Layout.greetingBottomPadding)
@@ -113,6 +180,13 @@ public struct HomeView: View {
                 .frame(width: Layout.capWidth, height: Layout.capHeight)
                 .accessibilityHidden(true)
         }
+    }
+
+    private var greeting: String {
+        guard let nickname = state.nickname else {
+            return String(localized: "안녕하세요,\n이번엔 어디로 가요?", bundle: .module)
+        }
+        return String(localized: "\(nickname) 님,\n이번엔 어디로 가요?", bundle: .module)
     }
 
     private var actionCard: some View {
@@ -234,14 +308,14 @@ public struct HomeView: View {
 
 #Preview {
     NavigationStack {
-        HomeView(state: .sample, router: Router())
+        HomeContent(state: .sample, router: Router()) {}
     }
     .theme(.standard)
 }
 
 #Preview("빈 상태") {
     NavigationStack {
-        HomeView(state: .emptySample, router: Router())
+        HomeContent(state: .emptySample, router: Router()) {}
     }
     .theme(.standard)
 }

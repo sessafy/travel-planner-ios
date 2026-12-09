@@ -3,6 +3,7 @@
 //  TravelPlannerTests
 //
 
+import Domain
 import LoginInterface
 import MyInterface
 import Navigation
@@ -14,7 +15,7 @@ import TripInterface
 struct AppRouteTests {
     @Test("TripRoute 는 trip 으로 감싼다")
     func init_tripRoute_wrapsAsTrip() {
-        #expect(AppRoute(TripRoute.detail(id: TripID("1"))) == .trip(.detail(id: TripID("1"))))
+        #expect(AppRoute(TripRoute.detail(id: TripID(1))) == .trip(.detail(id: TripID(1))))
     }
 
     @Test("LoginRoute 는 login 으로 감싼다")

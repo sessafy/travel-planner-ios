@@ -3,6 +3,7 @@
 //  Trip
 //
 
+import Domain
 import TripInterface
 
 /// 동행자 초대 화면이 그리는 값. 문자열은 이미 사람이 읽는 형태다.

@@ -3,6 +3,7 @@
 //  TripTests
 //
 
+import Domain
 import Testing
 @testable import Trip
 import TripInterface
@@ -21,7 +22,7 @@ struct TripDetailViewStateSampleTests {
 
     @Test
     func sampleFor_그밖의식별자_의견받는중() {
-        #expect(TripDetailViewState.sample(for: TripID("anything")).status == .collectingOpinions)
+        #expect(TripDetailViewState.sample(for: TripID(999)).status == .collectingOpinions)
     }
 
     @Test

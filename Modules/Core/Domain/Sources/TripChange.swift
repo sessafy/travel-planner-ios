@@ -1,0 +1,13 @@
+//
+//  TripChange.swift
+//  Domain
+//
+
+/// 여행 목록·상세를 다시 읽어야 하는 변경. `TripRepository.tripChanges()` 가 보낸다.
+public enum TripChange: Equatable, Sendable {
+    case created(TripID)
+    case updated(TripID)
+    case deleted(TripID)
+    /// 내가 여행에서 나갔다.
+    case left(TripID)
+}

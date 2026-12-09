@@ -4,34 +4,35 @@
 //
 
 import DesignSystem
-import Navigation
 import SwiftUI
-import TripInterface
 
 /// 여행 만들기 1단계. 이름·지역·날짜를 받는다.
 ///
-/// 지역·날짜 피커는 아직 없어 선택 칸은 처음 값을 보여 주기만 한다.
-/// "다음 단계로"를 누르면 2단계(동행자 초대)를 push 한다.
+/// 지역은 시·도 → 시·군 메뉴로, 날짜는 달력 시트로 고른다(`TripDateFields`). 시안이 없어 시스템 컨트롤이다(계획 D9).
+/// "다음 단계로"를 누르면 `TripCreateViewModel` 이 여행을 만들고, 만든 뒤의 이동(초대 2단계 push)은 띄운 쪽이 한다.
 public struct TripCreateView: View {
-    public init(state: TripCreateViewState, router: any Routing) {
-        self.state = state
-        self.router = router
-        _name = State(initialValue: state.name)
+    /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
+    public init(viewModel: TripCreateViewModel) {
+        _viewModel = State(initialValue: viewModel)
     }
 
-    private let state: TripCreateViewState
-    private let router: any Routing
-
-    @State private var name: String
+    @State private var viewModel: TripCreateViewModel
     @Environment(\.theme) private var theme
 
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
                 header
-                AppUnderlineTextField(label: String(localized: "여행 이름", bundle: .module), text: $name)
+                TripNameField(name: $viewModel.name, isTooLong: viewModel.isNameTooLong)
                 region
-                dates
+                TripDateFields(
+                    startDate: viewModel.startDate,
+                    endDate: viewModel.endDate,
+                    today: viewModel.today,
+                    calendar: viewModel.calendar,
+                    onChangeStart: viewModel.setStartDate,
+                    onChangeEnd: viewModel.setEndDate
+                )
             }
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.top, Layout.topPadding)
@@ -41,8 +42,20 @@ public struct TripCreateView: View {
         .background(theme.colors.background.ignoresSafeArea())
         .navigationTitle(String(localized: "여행 만들기", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
+        // 만드는 중에 떠나면 늦게 온 성공이 그때 맨 위 화면에 초대를 push 한다. 버튼을 숨기면 스와이프도 꺼진다.
+        .navigationBarBackButtonHidden(viewModel.isSubmitting)
         .safeAreaInset(edge: .bottom) {
             footer
+        }
+        .task { await viewModel.loadRegions() }
+        .alert(
+            viewModel.failure?.title ?? "",
+            isPresented: isShowingFailure,
+            presenting: viewModel.failure
+        ) { _ in
+            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
+        } message: { failure in
+            Text(failure.message)
         }
     }
 
@@ -69,23 +82,43 @@ public struct TripCreateView: View {
         VStack(alignment: .leading, spacing: Layout.labelSpacing) {
             fieldLabel(String(localized: "지역", bundle: .module))
             HStack(spacing: Layout.fieldGap) {
-                AppUnderlineSelectField(value: state.province, showsDisclosure: true) {}
-                AppUnderlineSelectField(value: state.city, showsDisclosure: true) {}
+                provinceMenu
+                cityMenu
             }
         }
     }
 
-    private var dates: some View {
-        VStack(alignment: .leading, spacing: Layout.labelSpacing) {
-            fieldLabel(String(localized: "날짜", bundle: .module))
-            HStack(spacing: Layout.fieldGap) {
-                AppUnderlineSelectField(value: state.startDateText, leadingIcon: .calendar) {}
-                AppUnderlineSelectField(value: state.endDateText, leadingIcon: .calendar) {}
+    /// 시·도 메뉴. 선택지를 읽지 못했으면 다시 읽기 항목만 있다.
+    private var provinceMenu: some View {
+        Menu {
+            if viewModel.regionGroups.isEmpty {
+                Button(String(localized: "지역 다시 불러오기", bundle: .module)) {
+                    Task { await viewModel.loadRegions() }
+                }
             }
-            Text(String(localized: "\(state.durationText) · 오늘 이전 날짜는 고를 수 없어요", bundle: .module))
-                .appText(\.caption, color: \.textSecondary)
-                .padding(.top, Layout.dateHintSpacing)
+            ForEach(viewModel.regionGroups, id: \.name) { group in
+                Button(group.name) { viewModel.select(group) }
+            }
+        } label: {
+            selectField(viewModel.selectedGroup?.name ?? String(localized: "시·도", bundle: .module))
         }
+    }
+
+    /// 시·군 메뉴. 시·도를 고르기 전에는 막는다.
+    private var cityMenu: some View {
+        Menu {
+            ForEach(viewModel.selectedGroup?.regions ?? [], id: \.code) { region in
+                Button(region.name) { viewModel.select(region) }
+            }
+        } label: {
+            selectField(viewModel.selectedRegion?.name ?? String(localized: "시·군", bundle: .module))
+        }
+        .disabled(viewModel.selectedGroup == nil)
+    }
+
+    /// 메뉴 라벨. 탭은 메뉴가 받으므로 칸 자체의 동작은 비운다.
+    private func selectField(_ value: String) -> some View {
+        AppUnderlineSelectField(value: value, showsDisclosure: true) {}
     }
 
     private func fieldLabel(_ text: String) -> some View {
@@ -97,17 +130,32 @@ public struct TripCreateView: View {
         VStack(spacing: Layout.footerSpacing) {
             Text(String(localized: "나를 포함해 최대 4명까지 함께할 수 있어요", bundle: .module))
                 .appText(\.caption, color: \.textSecondary)
-            Button(String(localized: "다음 단계로", bundle: .module), action: next)
-                .buttonStyle(.appPrimary(size: .large))
+            Button {
+                // 화면 수명과 분리한다. 만드는 중에 화면이 사라져도 요청을 취소하지 않는다.
+                Task { await viewModel.submit() }
+            } label: {
+                if viewModel.isSubmitting {
+                    ProgressView()
+                } else {
+                    Text(String(localized: "다음 단계로", bundle: .module))
+                }
+            }
+            .buttonStyle(.appPrimary(size: .large))
+            .disabled(!viewModel.canSubmit)
         }
         .padding(.horizontal, Layout.footerHorizontalPadding)
         .padding(.vertical, Layout.footerVerticalPadding)
         .background(theme.colors.background)
     }
 
-    private func next() {
-        // 서버 연동 전이라 만든 여행의 식별자가 없다. 막 만든 여행은 나 혼자이므로 1인 샘플로 이어 간다.
-        router.push(TripRoute.invite(id: TripDetailViewState.soloSampleID, isNewlyCreated: true))
+    private var isShowingFailure: Binding<Bool> {
+        Binding {
+            viewModel.failure != nil
+        } set: { isShowing in
+            if !isShowing {
+                viewModel.failure = nil
+            }
+        }
     }
 
     private enum Layout {
@@ -121,7 +169,6 @@ public struct TripCreateView: View {
         static let illustrationHeight: CGFloat = 75
         static let labelSpacing: CGFloat = 8
         static let fieldGap: CGFloat = 16
-        static let dateHintSpacing: CGFloat = 4
         static let footerSpacing: CGFloat = 10
         static let footerHorizontalPadding: CGFloat = 20
         static let footerVerticalPadding: CGFloat = 8
@@ -130,7 +177,7 @@ public struct TripCreateView: View {
 
 #Preview {
     NavigationStack {
-        TripCreateView(state: .sample, router: Router())
+        TripCreateView(viewModel: TripCreateViewModel(tripRepository: PreviewTripRepository(), onCreated: { _ in }))
     }
     .theme(.standard)
 }

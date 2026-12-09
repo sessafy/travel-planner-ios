@@ -4,6 +4,7 @@
 //
 
 import DesignSystem
+import Domain
 import Navigation
 import SwiftUI
 import TripInterface

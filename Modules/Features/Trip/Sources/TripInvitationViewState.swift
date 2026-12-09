@@ -3,6 +3,7 @@
 //  Trip
 //
 
+import Domain
 import TripInterface
 
 /// 초대 링크로 들어온 동행자가 보는 진입 화면(7.1)의 값. 문자열은 이미 사람이 읽는 형태다.
