@@ -29,5 +29,9 @@ let package = Package(
         // App 의 크래시 리포팅과 비치명 에러 전송(Crashlytics). App 타깃만 의존한다.
         // 12.11.0 미만은 초기화 직후 호출이 조용히 버려지는 버그가 있다. 13 은 따로 검토한다.
         .package(url: "https://github.com/firebase/firebase-ios-sdk", from: "12.19.2"),
+        // 카카오 로그인. App 의 어댑터(App/Sources/SocialLogin)만 쓴다. 모듈은 SDK 를 모른다.
+        .package(url: "https://github.com/kakao/kakao-ios-sdk", from: "2.30.0"),
+        // 네이버 로그인(SDK 5.x, 제품 NidThirdPartyLogin). App 의 어댑터만 쓴다.
+        .package(url: "https://github.com/naver/naveridlogin-sdk-ios-swift", from: "5.2.1"),
     ]
 )

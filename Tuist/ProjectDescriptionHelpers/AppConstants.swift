@@ -36,6 +36,23 @@ public enum AppConstants {
     public static let clientKeys = [
         "ANALYTICS_APP_KEY",
         "MAP_SDK_KEY",
+        "KAKAO_NATIVE_APP_KEY",
+        "NAVER_CLIENT_ID",
+        "NAVER_CLIENT_SECRET",
+    ]
+
+    /// 네이버 앱이 로그인을 마치고 앱으로 돌아올 때 쓰는 URL 스킴. 네이버 개발자 콘솔에 같은 값을 등록한다.
+    ///
+    /// 비밀이 아니라 키 파일이 아니라 여기 둔다. 앱 코드는 Info.plist 의 `NAVER_LOGIN_URL_SCHEME` 으로 읽는다.
+    public static let naverLoginURLScheme = "travelplannernaverlogin"
+
+    /// 소셜 로그인 SDK 가 앱으로 돌아올 때 쓰는 URL 스킴. 앱 타깃에만 등록한다(`InfoPlist.runnable`).
+    ///
+    /// 카카오는 `kakao{네이티브 앱 키}` 다. 키가 비어 있으면 `kakao-unconfigured` 로 등록한다.
+    /// 그대로 두면 `kakao` 만 남아 다른 앱의 `kakao://` 링크를 가로챌 수 있다. 키가 없으면 카카오 SDK 를 초기화하지 않으므로 쓰이지 않는다.
+    public static let socialLoginURLSchemes = [
+        "kakao$(KAKAO_NATIVE_APP_KEY:default=-unconfigured)",
+        naverLoginURLScheme,
     ]
 
     /// 모듈 이름으로 번들 ID 를 만든다.

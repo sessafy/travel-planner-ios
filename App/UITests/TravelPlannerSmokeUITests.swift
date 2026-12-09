@@ -7,8 +7,8 @@ import XCTest
 
 /// 앱을 실제로 띄워 로그인 → 탭 전환, 그리고 로그인 전에 온 딥링크가 이어지는지만 확인하는 스모크 테스트.
 ///
-/// 인증은 아직 없다. `UITestLaunchArgument.skipOnboarding` 으로 실행해 스플래시·약관을 건너뛰므로
-/// 로그인 버튼을 누르면 바로 홈이 뜬다. 홈은 샘플 상태를 그리므로 네트워크가 필요 없다.
+/// `UITestLaunchArgument.skipOnboarding` 으로 실행해 스플래시를 건너뛰고 스텁 인증을 쓰므로
+/// 로그인 버튼을 누르면 약관 없이 바로 홈이 뜬다. 홈은 샘플 상태를 그리므로 네트워크가 필요 없다.
 /// 세부 분기는 유닛 테스트(`AppRouterTests`, `DeepLinkParserTests`)가 맡는다. 여기서는 조립이 E2E 로 통하는지만 본다.
 @MainActor
 final class TravelPlannerSmokeUITests: XCTestCase {

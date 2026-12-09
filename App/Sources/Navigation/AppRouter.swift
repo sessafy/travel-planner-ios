@@ -162,9 +162,9 @@ final class AppRouter {
 
     // MARK: 시작 단계
 
-    func finishSplash() {
+    func finishSplash(isSignedIn: Bool) {
         guard phase == .splash else { return }
-        phase = .signedOut
+        phase = isSignedIn ? .signedIn : .signedOut
     }
 
     func completeSignIn() {

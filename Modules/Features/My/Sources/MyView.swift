@@ -10,10 +10,11 @@ import SwiftUI
 
 /// 마이 탭 루트(시안 86:2209). 프로필, 설정, 계정.
 ///
-/// "프로필 변경"과 "회원 탈퇴"는 `router`로 push 한다. "로그아웃"은 확인 없이 `onSignOut`으로 알린다.
+/// "프로필 변경"과 "회원 탈퇴"는 `router`로 push 한다. "로그아웃"은 확인 없이 `onSignOut`을 기다린다.
+/// 서버 응답을 기다리는 동안 로그아웃 줄에 진행 표시를 하고 계정 버튼을 잠근다.
 /// 마케팅 스위치는 화면 안에서만 켜고 끈다(저장은 서버 연동 때). 약관 및 정책·고객센터는 목적지가 없어 동작이 비어 있다.
 public struct MyView: View {
-    public init(state: MyViewState, router: any Routing, onSignOut: @escaping () -> Void) {
+    public init(state: MyViewState, router: any Routing, onSignOut: @escaping () async -> Void) {
         self.state = state
         self.router = router
         self.onSignOut = onSignOut
@@ -22,9 +23,10 @@ public struct MyView: View {
 
     private let state: MyViewState
     private let router: any Routing
-    private let onSignOut: () -> Void
+    private let onSignOut: () async -> Void
 
     @State private var isMarketingAgreed: Bool
+    @State private var isSigningOut = false
     @Environment(\.theme) private var theme
 
     public var body: some View {
@@ -81,11 +83,30 @@ public struct MyView: View {
     private var account: some View {
         VStack(alignment: .leading, spacing: 0) {
             AppSectionHeader(title: String(localized: "계정", bundle: .module))
-            accountButton(String(localized: "로그아웃", bundle: .module), color: \.textPrimary, action: onSignOut)
+            accountButton(String(localized: "로그아웃", bundle: .module), color: \.textPrimary) {
+                signOut()
+            }
+            .overlay(alignment: .trailing) {
+                if isSigningOut {
+                    ProgressView()
+                        .accessibilityLabel(String(localized: "로그아웃 중", bundle: .module))
+                }
+            }
             AppDivider()
             accountButton(String(localized: "회원 탈퇴", bundle: .module), color: \.textSecondary) {
                 router.push(MyRoute.withdraw)
             }
+        }
+        .disabled(isSigningOut)
+    }
+
+    /// 응답을 기다리는 동안 다시 누를 수 없다. 화면이 사라져도 끝까지 기다리도록 취소하지 않는다.
+    private func signOut() {
+        guard !isSigningOut else { return }
+        isSigningOut = true
+        Task {
+            await onSignOut()
+            isSigningOut = false
         }
     }
 

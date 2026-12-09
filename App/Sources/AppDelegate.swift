@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     )
 
     /// UI 테스트가 `UITestLaunchArgument.skipOnboarding` 으로 실행했으면 스플래시를 건너뛴다.
+    /// 이때는 스텁 인증이라 세션 첫 상태가 `.signedOut` 이므로 로그인 화면에서 시작하는 것과 결과가 같다.
     /// DEBUG 에서만 인자를 본다.
     static func initialPhase(arguments: [String]) -> LaunchPhase {
         #if DEBUG
