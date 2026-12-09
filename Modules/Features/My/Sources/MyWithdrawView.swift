@@ -4,23 +4,25 @@
 //
 
 import DesignSystem
+import Domain
 import SwiftUI
 
 /// 회원 탈퇴(시안 86:2283). 안내를 보여 주고 "위 내용을 확인했어요"를 켜야 "탈퇴하기"가 켜진다.
 ///
-/// "탈퇴하기"는 확인 팝업 없이 `onWithdraw`로 알린다(시안에 팝업이 없다). 탈퇴 호출은 서버 연동 때 붙인다.
+/// "탈퇴하기"는 확인 팝업 없이 `MyWithdrawViewModel` 로 탈퇴한다(시안에 팝업이 없다). 실패는 알림으로 보인다.
+/// 성공하면 App 의 세션 상태 구독이 로그인 화면으로 보낸다.
 /// 앱 안에서 탈퇴를 시작할 수 있어야 한다는 App Review 5.1.1(v)를 위해 마이에서 두 번 만에 닿게 둔다.
 public struct MyWithdrawView: View {
-    public init(state: MyWithdrawViewState, onWithdraw: @escaping () async -> Void) {
+    /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
+    public init(state: MyWithdrawViewState, viewModel: MyWithdrawViewModel) {
         self.state = state
-        self.onWithdraw = onWithdraw
+        _viewModel = State(initialValue: viewModel)
     }
 
     private let state: MyWithdrawViewState
-    private let onWithdraw: () async -> Void
 
+    @State private var viewModel: MyWithdrawViewModel
     @State private var isConfirmed = false
-    @State private var isWithdrawing = false
     @Environment(\.theme) private var theme
 
     public var body: some View {
@@ -41,9 +43,28 @@ public struct MyWithdrawView: View {
         .background(theme.colors.background.ignoresSafeArea())
         .navigationTitle(String(localized: "회원 탈퇴", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(isWithdrawing)
+        .navigationBarBackButtonHidden(viewModel.isWithdrawing)
         .safeAreaInset(edge: .bottom) {
             footer
+        }
+        .alert(
+            viewModel.failure?.title ?? "",
+            isPresented: isShowingFailure,
+            presenting: viewModel.failure
+        ) { _ in
+            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
+        } message: { failure in
+            Text(failure.message)
+        }
+    }
+
+    private var isShowingFailure: Binding<Bool> {
+        Binding {
+            viewModel.failure != nil
+        } set: { isShowing in
+            if !isShowing {
+                viewModel.failure = nil
+            }
         }
     }
 
@@ -76,8 +97,10 @@ public struct MyWithdrawView: View {
     }
 
     private var footer: some View {
-        Button(action: withdraw) {
-            if isWithdrawing {
+        Button {
+            withdraw()
+        } label: {
+            if viewModel.isWithdrawing {
                 ProgressView()
                     .tint(theme.colors.onAccent)
                     .accessibilityLabel(String(localized: "탈퇴 처리 중", bundle: .module))
@@ -86,7 +109,7 @@ public struct MyWithdrawView: View {
             }
         }
         .buttonStyle(.appPrimary(size: .large))
-        .disabled(!isConfirmed || isWithdrawing)
+        .disabled(!isConfirmed || viewModel.isWithdrawing)
         .padding(.horizontal, Layout.footerHorizontalPadding)
         .padding(.vertical, Layout.footerVerticalPadding)
         .background(theme.colors.background)
@@ -94,12 +117,7 @@ public struct MyWithdrawView: View {
 
     /// 응답을 기다리는 동안 다시 누를 수 없다. 화면이 사라져도 끝까지 기다리도록 취소하지 않는다.
     private func withdraw() {
-        guard !isWithdrawing else { return }
-        isWithdrawing = true
-        Task {
-            await onWithdraw()
-            isWithdrawing = false
-        }
+        Task { await viewModel.withdraw() }
     }
 
     private enum Layout {
@@ -119,7 +137,39 @@ public struct MyWithdrawView: View {
 
 #Preview {
     NavigationStack {
-        MyWithdrawView(state: .sample) {}
+        MyWithdrawView(
+            state: .sample,
+            viewModel: MyWithdrawViewModel(
+                memberRepository: PreviewMemberRepository(),
+                authRepository: PreviewAuthRepository(),
+                credentialProvider: PreviewCredentialProvider()
+            )
+        )
     }
     .theme(.standard)
+}
+
+/// 프리뷰용. 탈퇴는 아무것도 하지 않고 성공한다.
+private struct PreviewAuthRepository: AuthRepository {
+    func signIn(with _: SocialCredential) async throws(AuthError) -> SignInResult {
+        .completed
+    }
+
+    func signUp(with _: SignupToken, agreements _: [TermsAgreement]) async throws(AuthError) {}
+
+    func signOut() async throws(AuthError) {}
+
+    func withdraw(naverAccessToken _: String?) async throws(AuthError) {}
+
+    func sessionStatuses() async -> AsyncStream<SessionStatus> {
+        AsyncStream { $0.finish() }
+    }
+}
+
+/// 프리뷰 회원은 카카오라 부르지 않는다.
+private struct PreviewCredentialProvider: SocialCredentialProviding {
+    @MainActor
+    func credential(for _: SocialProvider) async throws(SocialLoginError) -> SocialCredential {
+        throw .notConfigured
+    }
 }

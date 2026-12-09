@@ -99,7 +99,7 @@ final class AppContainer {
         let stub = Self.makeUITestAuth(arguments: arguments)
         authRepository = stub?.auth
             ?? RemoteAuthRepository(client: client, session: authSession, reporter: diagnosticReporter)
-        memberRepository = RemoteMemberRepository(client: client, reporter: diagnosticReporter)
+        memberRepository = stub?.member ?? RemoteMemberRepository(client: client, reporter: diagnosticReporter)
         termsRepository = stub?.terms ?? RemoteTermsRepository(client: client, reporter: diagnosticReporter)
         tripRepository = stub?.trip ?? RemoteTripRepository(client: client, reporter: diagnosticReporter)
         settingsRepository = LocalSettingsRepository(store: UserDefaultsKeyValueStore(), reporter: diagnosticReporter)
@@ -227,10 +227,8 @@ final class AppContainer {
     /// DEBUG 에서만 인자를 본다. 인자가 여럿이면 탈퇴 계정 → 가입 필요 → 바로 로그인 순으로 고른다
     /// (`AppContainerSocialLoginTests`).
     /// 스텁 세션의 첫 상태는 항상 `.signedOut` 이라 이전 실행의 Keychain 토큰으로 복원되지 않는다.
-    /// 실제 토큰이 없으므로 여행 저장소도 스텁이다. `UITestLaunchArgument.sampleEmptyHome` 이면 빈 목록을 준다.
-    static func makeUITestAuth(
-        arguments: [String]
-    ) -> UITestStubs? {
+    /// 실제 토큰이 없으므로 여행·회원 저장소도 스텁이다. `UITestLaunchArgument.sampleEmptyHome` 이면 빈 목록을 준다.
+    static func makeUITestAuth(arguments: [String]) -> UITestStubs? {
         #if DEBUG
             let signInResult: Result<SignInResult, AuthError>
             if arguments.contains(UITestLaunchArgument.sampleWithdrawnAccount) {
@@ -246,7 +244,8 @@ final class AppContainer {
                 auth: UITestAuthRepository(signInResult: signInResult),
                 terms: UITestTermsRepository(),
                 social: UITestSocialCredentialProvider(),
-                trip: UITestTripRepository(isEmpty: arguments.contains(UITestLaunchArgument.sampleEmptyHome))
+                trip: UITestTripRepository(isEmpty: arguments.contains(UITestLaunchArgument.sampleEmptyHome)),
+                member: UITestMemberRepository()
             )
         #else
             return nil
@@ -261,6 +260,7 @@ final class AppContainer {
         let terms: any TermsRepository
         let social: any SocialCredentialProviding
         let trip: any TripRepository
+        let member: any MemberRepository
     }
 
     /// UI 테스트가 `UITestLaunchArgument.stubItems` 로 실행했으면 고정 항목 저장소를, 아니면 `default` 를 쓴다.
