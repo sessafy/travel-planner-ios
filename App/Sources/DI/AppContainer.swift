@@ -97,7 +97,7 @@ final class AppContainer {
         let stub = Self.makeUITestAuth(arguments: arguments)
         authRepository = stub?.auth
             ?? RemoteAuthRepository(client: client, session: authSession, reporter: diagnosticReporter)
-        memberRepository = RemoteMemberRepository(client: client, reporter: diagnosticReporter)
+        memberRepository = stub?.member ?? RemoteMemberRepository(client: client, reporter: diagnosticReporter)
         termsRepository = stub?.terms ?? RemoteTermsRepository(client: client, reporter: diagnosticReporter)
         settingsRepository = LocalSettingsRepository(store: UserDefaultsKeyValueStore(), reporter: diagnosticReporter)
         (socialCredentialProvider, socialLoginURLHandlers) = Self.makeSocialLogin(configuration, stub: stub?.social)
@@ -219,14 +219,21 @@ final class AppContainer {
         }
     }
 
+    /// UI 테스트가 서버·소셜 SDK 대신 쓰는 스텁 묶음. 항목이 넷이라 튜플 대신 둔다(SwiftLint `large_tuple`).
+    struct UITestStubs {
+        let auth: any AuthRepository
+        let terms: any TermsRepository
+        let social: any SocialCredentialProviding
+        let member: any MemberRepository
+    }
+
     /// UI 테스트가 로그인 결과 인자로 실행했으면 서버·소셜 SDK 대신 쓸 스텁 인증을 만든다. 아니면 `nil`.
     ///
     /// DEBUG 에서만 인자를 본다. 인자가 여럿이면 탈퇴 계정 → 가입 필요 → 바로 로그인 순으로 고른다
     /// (`AppContainerSocialLoginTests`).
     /// 스텁 세션의 첫 상태는 항상 `.signedOut` 이라 이전 실행의 Keychain 토큰으로 복원되지 않는다.
-    static func makeUITestAuth(
-        arguments: [String]
-    ) -> (auth: any AuthRepository, terms: any TermsRepository, social: any SocialCredentialProviding)? {
+    /// 스텁 세션으로 들어간 마이 탭이 실제 서버로 나가지 않도록 회원 저장소도 함께 스텁을 쓴다.
+    static func makeUITestAuth(arguments: [String]) -> UITestStubs? {
         #if DEBUG
             let signInResult: Result<SignInResult, AuthError>
             if arguments.contains(UITestLaunchArgument.sampleWithdrawnAccount) {
@@ -238,10 +245,11 @@ final class AppContainer {
             } else {
                 return nil
             }
-            return (
-                UITestAuthRepository(signInResult: signInResult),
-                UITestTermsRepository(),
-                UITestSocialCredentialProvider()
+            return UITestStubs(
+                auth: UITestAuthRepository(signInResult: signInResult),
+                terms: UITestTermsRepository(),
+                social: UITestSocialCredentialProvider(),
+                member: UITestMemberRepository()
             )
         #else
             return nil
