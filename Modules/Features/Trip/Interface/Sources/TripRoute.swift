@@ -3,6 +3,7 @@
 //  TripInterface
 //
 
+import Domain
 import Navigation
 
 /// Trip 이 제공하는 화면들.
@@ -32,6 +33,8 @@ public enum TripRoute: Route {
     // 아래는 딥링크 대상이 아니다(`TripRoute+PathComponents` 가 만들지 않는다).
     // 후보·날짜는 여행 안에서만 유일하므로 여행 식별자와 함께 싣는다.
 
+    /// 여행 수정(이름·기간). 상세의 "더보기" 에서 push 한다. 계획자만, 확정 전에만 보인다.
+    case edit(id: TripID)
     /// 후보 직접 추가 시트.
     case addCandidate(tripID: TripID)
     /// 같은 이름의 후보가 이미 있을 때의 안내 시트. `candidateID` 는 이미 있는 후보다.

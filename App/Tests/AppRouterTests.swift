@@ -3,6 +3,7 @@
 //  TravelPlannerTests
 //
 
+import Domain
 import Foundation
 import Testing
 @testable import TravelPlanner
@@ -11,7 +12,7 @@ import TripInterface
 @MainActor
 @Suite("AppRouter")
 struct AppRouterTests {
-    private let detailPath: [AppRoute] = [.trip(.detail(id: TripID("1")))]
+    private let detailPath: [AppRoute] = [.trip(.detail(id: TripID(1)))]
 
     @Test("준비 전에 온 링크는 상태를 바꾸지 않는다")
     func handle_beforeReady_keepsState() throws {
@@ -44,7 +45,7 @@ struct AppRouterTests {
     @Test("링크를 적용하면 모달이 닫힌다")
     func handle_withPresented_dismissesModal() throws {
         let router = Self.readyRouter()
-        router.presented = PresentedRoute(root: .trip(.detail(id: TripID("9"))), style: .sheet)
+        router.presented = PresentedRoute(root: .trip(.detail(id: TripID(9))), style: .sheet)
 
         try router.handle(Self.url("travelplanner://home/trips/1"))
 
@@ -54,7 +55,7 @@ struct AppRouterTests {
     @Test("링크를 적용하면 기존 스택을 교체한다")
     func handle_withExistingStack_replacesStack() throws {
         let router = Self.readyRouter()
-        router[path: .home] = [.trip(.detail(id: TripID("8"))), .trip(.detail(id: TripID("9")))]
+        router[path: .home] = [.trip(.detail(id: TripID(8))), .trip(.detail(id: TripID(9)))]
 
         try router.handle(Self.url("travelplanner://home/trips/1"))
 
@@ -130,7 +131,7 @@ struct AppRouterTests {
     @Test("방식별 모달 바인딩은 그 방식의 모달만 돌려준다")
     func presentedSubscript_otherStyle_returnsNil() {
         let router = AppRouter(gate: AllowAllDeepLinkGate())
-        router.presented = PresentedRoute(root: .trip(.detail(id: TripID("1"))), style: .fullScreenCover)
+        router.presented = PresentedRoute(root: .trip(.detail(id: TripID(1))), style: .fullScreenCover)
 
         #expect(router[presented: .sheet] == nil)
     }
@@ -138,7 +139,7 @@ struct AppRouterTests {
     @Test("다른 방식의 바인딩이 nil 을 써도 떠 있는 모달은 닫히지 않는다")
     func presentedSubscript_setNilForOtherStyle_keepsPresented() {
         let router = AppRouter(gate: AllowAllDeepLinkGate())
-        router.presented = PresentedRoute(root: .trip(.detail(id: TripID("1"))), style: .fullScreenCover)
+        router.presented = PresentedRoute(root: .trip(.detail(id: TripID(1))), style: .fullScreenCover)
 
         router[presented: .sheet] = nil
 
@@ -148,7 +149,7 @@ struct AppRouterTests {
     @Test("같은 방식의 바인딩이 nil 을 쓰면 모달이 닫힌다")
     func presentedSubscript_setNilForSameStyle_clearsPresented() {
         let router = AppRouter(gate: AllowAllDeepLinkGate())
-        router.presented = PresentedRoute(root: .trip(.detail(id: TripID("1"))), style: .sheet)
+        router.presented = PresentedRoute(root: .trip(.detail(id: TripID(1))), style: .sheet)
 
         router[presented: .sheet] = nil
 
@@ -159,17 +160,17 @@ struct AppRouterTests {
     func presentedSubscript_setValue_setsPresented() throws {
         let router = AppRouter(gate: AllowAllDeepLinkGate())
 
-        router[presented: .sheet] = PresentedRoute(root: .trip(.detail(id: TripID("1"))), style: .sheet)
+        router[presented: .sheet] = PresentedRoute(root: .trip(.detail(id: TripID(1))), style: .sheet)
 
         let presented = try #require(router.presented)
-        #expect(presented.root == .trip(.detail(id: TripID("1"))))
+        #expect(presented.root == .trip(.detail(id: TripID(1))))
     }
 
     @Test("다른 모달의 스택은 지금 모달의 경로를 읽지 않는다")
     func presentedPathSubscript_otherModalID_returnsEmpty() {
         let router = AppRouter(gate: AllowAllDeepLinkGate())
-        let closing = PresentedRoute(root: .trip(.detail(id: TripID("A"))), style: .sheet)
-        router.presented = PresentedRoute(root: .trip(.detail(id: TripID("B"))), style: .sheet, path: detailPath)
+        let closing = PresentedRoute(root: .trip(.detail(id: TripID(1))), style: .sheet)
+        router.presented = PresentedRoute(root: .trip(.detail(id: TripID(2))), style: .sheet, path: detailPath)
 
         #expect(router[presentedPath: closing.id].isEmpty)
     }
@@ -177,8 +178,8 @@ struct AppRouterTests {
     @Test("닫히는 모달의 스택이 경로를 써도 지금 모달의 경로는 그대로다")
     func presentedPathSubscript_setForOtherModalID_keepsCurrentPath() throws {
         let router = AppRouter(gate: AllowAllDeepLinkGate())
-        let closing = PresentedRoute(root: .trip(.detail(id: TripID("A"))), style: .sheet)
-        router.presented = PresentedRoute(root: .trip(.detail(id: TripID("B"))), style: .sheet, path: detailPath)
+        let closing = PresentedRoute(root: .trip(.detail(id: TripID(1))), style: .sheet)
+        router.presented = PresentedRoute(root: .trip(.detail(id: TripID(2))), style: .sheet, path: detailPath)
 
         router[presentedPath: closing.id] = []
 
@@ -196,7 +197,7 @@ struct AppRouterTests {
     func isTabBarVisible_afterPush_isFalse() {
         let router = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
 
-        router.router(for: .home).push(TripRoute.detail(id: TripID("1")))
+        router.router(for: .home).push(TripRoute.detail(id: TripID(1)))
 
         #expect(!router.isTabBarVisible)
     }
@@ -204,7 +205,7 @@ struct AppRouterTests {
     @Test("다른 탭에만 스택이 있으면 지금 탭에서는 탭 막대를 보인다")
     func isTabBarVisible_otherTabHasPath_isTrue() {
         let router = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
-        router.router(for: .home).push(TripRoute.detail(id: TripID("1")))
+        router.router(for: .home).push(TripRoute.detail(id: TripID(1)))
 
         router.selectedTab = .my
 

@@ -4,25 +4,181 @@
 //
 
 import DesignSystem
+import Domain
 import Navigation
 import SwiftUI
 import TripInterface
 
 /// 여행 상세 화면. 헤더, 상단 탭(후보·반응 현황·일정), 탭별 내용과 하단 CTA.
 ///
-/// 시트와 완료 화면은 `router` 로 띄운다. 더보기는 아직 동작이 없다.
+/// 여행은 `TripDetailViewModel` 이 읽는다. 처음 읽는 동안은 진행 표시를, 실패하면 다시 시도 버튼을 그린다.
+/// "더보기" 는 내 역할에 맞는 항목(수정·삭제·나가기)을 보인다. 삭제·나가기 확인은 라우터 모달이 아니라
+/// 이 화면의 시트로 띄운다(계획 D7). 그 밖의 시트와 완료 화면은 `router` 로 띄운다.
 public struct TripDetailView: View {
-    public init(state: TripDetailViewState, router: any Routing) {
+    /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
+    public init(viewModel: TripDetailViewModel, router: any Routing) {
+        _viewModel = State(initialValue: viewModel)
+        self.router = router
+    }
+
+    @State private var viewModel: TripDetailViewModel
+    private let router: any Routing
+
+    /// 띄운 삭제·나가기 확인 시트.
+    @State private var confirmation: TripDetailMenuItem?
+    /// 확인 시트에서 고른 변경. 시트가 다 닫힌 뒤(`onDismiss`) 시작해, 즉시 실패해도 알림이 닫히는 시트와 겹치지 않는다.
+    @State private var pendingOperation: TripDetailMenuItem?
+    @Environment(\.theme) private var theme
+
+    public var body: some View {
+        Group {
+            switch viewModel.state {
+            case .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case let .failed(error):
+                failureBody(error)
+            case let .loaded(state, _):
+                TripDetailContent(
+                    state: state,
+                    router: router,
+                    menuItems: viewModel.menuItems,
+                    isMenuDisabled: viewModel.isClosing,
+                    onSelectMenuItem: select,
+                    refresh: { await viewModel.refresh() }
+                )
+            }
+        }
+        .background(theme.colors.background.ignoresSafeArea())
+        .toolbarRole(.editor)
+        // 삭제·나가기 중에 떠나면 늦게 온 성공이 그때 맨 위 화면을 닫는다. 버튼을 숨기면 스와이프 뒤로 가기도 꺼진다.
+        .navigationBarBackButtonHidden(viewModel.isClosing)
+        .task { await viewModel.load() }
+        .task { await viewModel.observeChanges() }
+        .sheet(item: $confirmation, onDismiss: startPendingOperation) { item in
+            confirmationSheet(for: item)
+        }
+        .alert(
+            String(localized: "요청을 처리하지 못했어요", bundle: .module),
+            isPresented: isShowingFailure,
+            presenting: viewModel.failure
+        ) { _ in
+            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
+        } message: { failure in
+            Text(failure.message)
+        }
+    }
+
+    private func failureBody(_ error: TripError) -> some View {
+        VStack(spacing: Layout.failureSpacing) {
+            Text(error.message)
+                .appText(\.bodyMedium, color: \.textPrimary)
+                .multilineTextAlignment(.center)
+            if error != .notFound {
+                Button(String(localized: "다시 시도", bundle: .module)) {
+                    Task { await viewModel.load() }
+                }
+                .buttonStyle(.appPrimary(size: .large))
+            }
+        }
+        .padding(.horizontal, Layout.failureHorizontalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func confirmationSheet(for item: TripDetailMenuItem) -> some View {
+        switch item {
+        case .delete:
+            TripDeleteConfirmationSheet(
+                onConfirm: { confirm(.delete) },
+                onCancel: { confirmation = nil }
+            )
+        case .leave:
+            TripLeaveConfirmationSheet(
+                onConfirm: { confirm(.leave) },
+                onCancel: { confirmation = nil }
+            )
+        case .edit:
+            // 수정은 시트가 아니라 push 다(`select(_:)`). 이 시트는 띄우지 않는다.
+            EmptyView()
+        }
+    }
+
+    private func select(_ item: TripDetailMenuItem) {
+        switch item {
+        case .edit:
+            router.push(TripRoute.edit(id: viewModel.id))
+        case .delete, .leave:
+            confirmation = item
+        }
+    }
+
+    /// 변경을 예약하고 시트를 닫는다. 시작은 시트가 다 닫힌 뒤 `startPendingOperation()` 이 한다.
+    private func confirm(_ item: TripDetailMenuItem) {
+        pendingOperation = item
+        confirmation = nil
+    }
+
+    /// 예약한 변경을 시작한다. 화면 수명과 분리하려고 `.task` 가 아닌 Task 로 부른다.
+    private func startPendingOperation() {
+        guard let item = pendingOperation else { return }
+        pendingOperation = nil
+        switch item {
+        case .delete:
+            Task { await viewModel.delete() }
+        case .leave:
+            Task { await viewModel.leave() }
+        case .edit:
+            // 수정은 확인 시트를 거치지 않는다(`select(_:)`).
+            break
+        }
+    }
+
+    private var isShowingFailure: Binding<Bool> {
+        Binding {
+            viewModel.failure != nil
+        } set: { isShowing in
+            if !isShowing {
+                viewModel.failure = nil
+            }
+        }
+    }
+
+    private enum Layout {
+        static let failureSpacing: CGFloat = 16
+        static let failureHorizontalPadding: CGFloat = 20
+    }
+}
+
+/// 여행을 읽은 뒤의 상세 본문. 하위 뷰는 표시 값(`TripDetailViewState`)만 받는다.
+///
+/// 반응·선택 날짜 `@State` 는 읽은 값으로 이 뷰의 init 에서 초기화한다. 로드 전후로 어긋나지 않도록
+/// 로드된 뒤에만 만들어지는 이 뷰에 둔다. 다시 읽어 후보·일정이 바뀌면 `onChange` 로 맞춘다.
+private struct TripDetailContent: View {
+    init(
+        state: TripDetailViewState,
+        router: any Routing,
+        menuItems: [TripDetailMenuItem],
+        isMenuDisabled: Bool,
+        onSelectMenuItem: @escaping (TripDetailMenuItem) -> Void,
+        refresh: @escaping () async -> Void
+    ) {
         self.state = state
         self.router = router
-        _reactions = State(initialValue: state.candidates.reduce(into: [:]) { result, candidate in
-            result[candidate.id] = candidate.myReaction
-        })
+        self.menuItems = menuItems
+        self.isMenuDisabled = isMenuDisabled
+        self.onSelectMenuItem = onSelectMenuItem
+        self.refresh = refresh
+        _reactions = State(initialValue: Self.reactions(of: state.candidates))
         _selectedDayID = State(initialValue: state.scheduleDays.first?.id ?? "")
     }
 
     private let state: TripDetailViewState
     private let router: any Routing
+    private let menuItems: [TripDetailMenuItem]
+    private let isMenuDisabled: Bool
+    private let onSelectMenuItem: (TripDetailMenuItem) -> Void
+    private let refresh: () async -> Void
 
     @State private var tab = TripDetailTab.candidates
     // 탭 내용은 `switch` 로 갈아 끼워 탭을 바꿀 때마다 새로 만들어진다.
@@ -31,7 +187,7 @@ public struct TripDetailView: View {
     @State private var selectedDayID: TripScheduleDay.ID
     @Environment(\.theme) private var theme
 
-    public var body: some View {
+    var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TripDetailHeader(state: state)
@@ -46,23 +202,49 @@ public struct TripDetailView: View {
             }
             .padding(.bottom, Layout.bottomPadding)
         }
-        .background(theme.colors.background.ignoresSafeArea())
+        .refreshable { await refresh() }
+        // 다시 읽어 후보·일정이 바뀌면 init 에서 한 번 정한 선택을 맞춘다. 사라진 날짜를 고른 채 남지 않게 한다.
+        .onChange(of: state.scheduleDays.map(\.id)) { _, dayIDs in
+            if !dayIDs.contains(selectedDayID) {
+                selectedDayID = dayIDs.first ?? ""
+            }
+        }
+        .onChange(of: state.candidates) { _, candidates in
+            reactions = Self.reactions(of: candidates)
+        }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button(String(localized: "동행자 초대", bundle: .module), action: presentInvite)
                     .buttonStyle(.appCapsule)
-                Button {} label: {
-                    Image(.more)
-                        .appIcon(\.md)
-                        .foregroundStyle(theme.colors.textPrimary)
-                }
-                .accessibilityLabel(String(localized: "더보기", bundle: .module))
+                moreMenu
             }
         }
-        .toolbarRole(.editor)
         .safeAreaInset(edge: .bottom) {
             cta
         }
+    }
+
+    /// 후보별 내 반응. 서버 값이 기준이라 다시 읽으면 덮어쓴다.
+    private static func reactions(of candidates: [TripCandidate]) -> [TripCandidate.ID: TripReaction] {
+        candidates.reduce(into: [:]) { result, candidate in
+            result[candidate.id] = candidate.myReaction
+        }
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            ForEach(menuItems) { item in
+                Button(item.title, role: item.isDestructive ? .destructive : nil) {
+                    onSelectMenuItem(item)
+                }
+            }
+        } label: {
+            Image(.more)
+                .appIcon(\.md)
+                .foregroundStyle(theme.colors.textPrimary)
+        }
+        .disabled(menuItems.isEmpty || isMenuDisabled)
+        .accessibilityLabel(String(localized: "더보기", bundle: .module))
     }
 
     private var tabs: [AppUnderlineTab<TripDetailTab>] {
@@ -189,7 +371,14 @@ public struct TripDetailView: View {
 
 #Preview {
     NavigationStack {
-        TripDetailView(state: .sample, router: Router())
+        TripDetailContent(
+            state: .sample,
+            router: Router(),
+            menuItems: [.edit, .delete],
+            isMenuDisabled: false,
+            onSelectMenuItem: { _ in },
+            refresh: {}
+        )
     }
     .theme(.standard)
 }

@@ -30,7 +30,7 @@ struct HomeViewStateSampleTests {
     @Test("샘플 여행 식별자는 trips 딥링크로 같은 상세가 된다")
     func sample_tripIDs_roundTripThroughDeepLink() {
         for id in ids {
-            #expect(TripRoute(pathComponents: [PathComponent.trips, id.rawValue]) == .detail(id: id))
+            #expect(TripRoute(pathComponents: [PathComponent.trips, String(id.rawValue)]) == .detail(id: id))
         }
     }
 }

@@ -3,10 +3,10 @@
 //  Home
 //
 
+import Domain
 import Foundation
-import TripInterface
 
-/// 시안(노드 86:1249)과 같은 값. 데모·프리뷰와 서버 연동 전 앱 화면에 쓴다.
+/// 시안(노드 86:1249)과 같은 값. 프리뷰와 테스트에 쓴다. 시안의 인원·장소 수는 목록 응답에 없어 뺐다.
 public extension HomeViewState {
     static let sample = HomeViewState(
         nickname: String(localized: "여행가는구름", bundle: .module),
@@ -15,20 +15,21 @@ public extension HomeViewState {
                 id: TripID(SampleID.gangneung),
                 title: String(localized: "강릉 바다 보러 가자", bundle: .module),
                 summary: String(localized: "강원 강릉 · 12.27 - 12.29", bundle: .module),
-                memberSummary: String(localized: "4/4명", bundle: .module)
+                isEnded: false
             ),
             HomePlannedTrip(
                 id: TripID(SampleID.jeju),
                 title: String(localized: "제주 답사", bundle: .module),
                 summary: String(localized: "제주 서귀포시 · 02.03 - 02.06", bundle: .module),
-                memberSummary: String(localized: "1/4명", bundle: .module)
+                isEnded: false
             ),
         ],
         confirmedTrips: [
             HomeConfirmedTrip(
                 id: TripID(SampleID.gyeongju),
                 title: String(localized: "경주 1박 2일", bundle: .module),
-                summary: String(localized: "경북 경주 · 01.10 - 01.11 · 장소 7곳", bundle: .module)
+                summary: String(localized: "경북 경주 · 01.10 - 01.11", bundle: .module),
+                isEnded: false
             ),
         ]
     )
@@ -44,7 +45,7 @@ public extension HomeViewState {
 }
 
 private enum SampleID {
-    static let gangneung = "gangneung-sea"
-    static let jeju = "jeju-scouting"
-    static let gyeongju = "gyeongju-1n2d"
+    static let gangneung: Int64 = 101
+    static let jeju: Int64 = 104
+    static let gyeongju: Int64 = 102
 }

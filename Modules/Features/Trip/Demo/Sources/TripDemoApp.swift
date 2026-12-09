@@ -4,9 +4,11 @@
 //
 //  Trip 화면만 띄우는 데모 앱. 첫 화면에서 여행 만들기와 여행 상세, 초대 링크 진입으로 간다.
 //  앱의 RootView 가 하는 일(스택 생성, Route → 화면 매핑, 라우터 모달 표시)을 Trip 범위에서만 흉내 낸다.
+//  서버와 잇는 화면(상세)은 스텁 저장소(`StubTripRepository`)를 쓴다. 상세는 식별자와 상관없이 픽스처를 보여 준다.
 //
 
 import DesignSystem
+import DomainTesting
 import Navigation
 import SwiftUI
 import Trip
@@ -24,6 +26,7 @@ struct TripDemoApp: App {
     }
 
     @State private var router = Router()
+    private let tripRepository = StubTripRepository()
 
     var body: some Scene {
         WindowGroup {
@@ -70,9 +73,18 @@ struct TripDemoApp: App {
     private func screen(for route: TripRoute, router: any Routing) -> some View {
         switch route {
         case .create:
-            TripCreateView(state: .sample, router: router)
+            TripCreateView(viewModel: TripCreateViewModel(tripRepository: tripRepository, onCreated: { id in
+                router.push(TripRoute.invite(id: id, isNewlyCreated: true))
+            }))
         case let .detail(id):
-            TripDetailView(state: .sample(for: id), router: router)
+            TripDetailView(
+                viewModel: TripDetailViewModel(id: id, tripRepository: tripRepository, onClosed: { router.pop() }),
+                router: router
+            )
+        case let .edit(id):
+            TripEditView(
+                viewModel: TripEditViewModel(id: id, tripRepository: tripRepository, onSaved: { router.pop() })
+            )
         case let .invite(id, isNewlyCreated):
             TripInviteView(state: .sample(for: id), isNewlyCreated: isNewlyCreated, router: router)
         case let .invitation(code):

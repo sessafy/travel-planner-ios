@@ -3,6 +3,7 @@
 //  TripTests
 //
 
+import Domain
 import Testing
 import TripInterface
 
@@ -10,7 +11,17 @@ import TripInterface
 struct TripRoutePathComponentsTests {
     @Test
     func init_trips와식별자_상세Route() {
-        #expect(TripRoute(pathComponents: ["trips", "42"]) == .detail(id: TripID("42")))
+        #expect(TripRoute(pathComponents: ["trips", "42"]) == .detail(id: TripID(42)))
+    }
+
+    @Test
+    func init_숫자가아닌식별자_nil() {
+        #expect(TripRoute(pathComponents: ["trips", "abc"]) == nil)
+    }
+
+    @Test(arguments: ["-1", "+1", "0", " 1"])
+    func init_부호나0인식별자_nil(segment: String) {
+        #expect(TripRoute(pathComponents: ["trips", segment]) == nil)
     }
 
     @Test
