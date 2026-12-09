@@ -7,7 +7,7 @@
 ///
 /// UI 테스트는 앱을 import 할 수 없으므로 이 파일을 두 타깃이 각자 컴파일한다(`Project.app` 참고).
 /// 값만 두고 동작은 두지 않는다. 앱 쪽 동작은 모두 DEBUG 에서만 켜진다
-/// (`AppContainer.makeItemRepository`, `AppContainer.makeLoginView`, `AppContainer.makeHomeView`, `AppDelegate`).
+/// (`AppContainer.makeItemRepository`, `AppContainer.makeLoginView`, `AppContainer.makeUITestAuth`, `AppDelegate`).
 enum UITestLaunchArgument {
     /// 이 인자로 실행하면 항목 저장소가 네트워크 대신 `UITestItemRepository` 를 쓴다.
     static let stubItems = "-UITestStubItems"
@@ -19,7 +19,7 @@ enum UITestLaunchArgument {
     static let sampleWithdrawnAccount = "-SampleWithdrawnAccount"
     /// 스텁 인증이 처음 온 사람(`.signupRequired`)으로 답해 로그인 버튼이 약관 동의를 push 한다.
     static let signupRequired = "-UITestSignupRequired"
-    /// 홈이 여행 없는 빈 상태 샘플을 그린다.
+    /// 스텁 여행 저장소(`UITestTripRepository`)가 빈 목록을 준다. 홈이 여행 없는 빈 상태를 그린다.
     static let sampleEmptyHome = "-SampleEmptyHome"
     /// 마이 탭(`AppTab.my`) 루트 화면의 접근성 식별자.
     static let myRootIdentifier = "my.root"

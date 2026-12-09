@@ -24,6 +24,13 @@ struct StubAPI: APIProtocol {
     private let withdraw: Result<Operations.Withdraw.Output, any Error>?
     private let getTerms: Result<Operations.GetTerms.Output, any Error>?
     private let agree: Result<Operations.Agree.Output, any Error>?
+    private let getMyTrips: Result<Operations.GetMyTrips.Output, any Error>?
+    private let getTrip: Result<Operations.GetTrip.Output, any Error>?
+    private let createTrip: Result<Operations.CreateTrip.Output, any Error>?
+    private let updateTrip: Result<Operations.UpdateTrip.Output, any Error>?
+    private let deleteTrip: Result<Operations.DeleteTrip.Output, any Error>?
+    private let leaveTrip: Result<Operations.LeaveTrip.Output, any Error>?
+    private let getRegions: Result<Operations.GetRegions.Output, any Error>?
 
     init(
         login: Result<Operations.Login.Output, any Error>? = nil,
@@ -34,7 +41,14 @@ struct StubAPI: APIProtocol {
         updateMarketingAgreement: Result<Operations.UpdateMarketingAgreement.Output, any Error>? = nil,
         withdraw: Result<Operations.Withdraw.Output, any Error>? = nil,
         getTerms: Result<Operations.GetTerms.Output, any Error>? = nil,
-        agree: Result<Operations.Agree.Output, any Error>? = nil
+        agree: Result<Operations.Agree.Output, any Error>? = nil,
+        getMyTrips: Result<Operations.GetMyTrips.Output, any Error>? = nil,
+        getTrip: Result<Operations.GetTrip.Output, any Error>? = nil,
+        createTrip: Result<Operations.CreateTrip.Output, any Error>? = nil,
+        updateTrip: Result<Operations.UpdateTrip.Output, any Error>? = nil,
+        deleteTrip: Result<Operations.DeleteTrip.Output, any Error>? = nil,
+        leaveTrip: Result<Operations.LeaveTrip.Output, any Error>? = nil,
+        getRegions: Result<Operations.GetRegions.Output, any Error>? = nil
     ) {
         self.login = login
         self.signup = signup
@@ -45,6 +59,13 @@ struct StubAPI: APIProtocol {
         self.withdraw = withdraw
         self.getTerms = getTerms
         self.agree = agree
+        self.getMyTrips = getMyTrips
+        self.getTrip = getTrip
+        self.createTrip = createTrip
+        self.updateTrip = updateTrip
+        self.deleteTrip = deleteTrip
+        self.leaveTrip = leaveTrip
+        self.getRegions = getRegions
     }
 
     func login(_ input: Operations.Login.Input) async throws -> Operations.Login.Output {
@@ -89,6 +110,39 @@ struct StubAPI: APIProtocol {
         return try result(agree, "agree")
     }
 
+    func getMyTrips(_: Operations.GetMyTrips.Input) async throws -> Operations.GetMyTrips.Output {
+        try result(getMyTrips, "getMyTrips")
+    }
+
+    func getTrip(_ input: Operations.GetTrip.Input) async throws -> Operations.GetTrip.Output {
+        await recorder.record(getTrip: input)
+        return try result(getTrip, "getTrip")
+    }
+
+    func createTrip(_ input: Operations.CreateTrip.Input) async throws -> Operations.CreateTrip.Output {
+        await recorder.record(createTrip: input)
+        return try result(createTrip, "createTrip")
+    }
+
+    func updateTrip(_ input: Operations.UpdateTrip.Input) async throws -> Operations.UpdateTrip.Output {
+        await recorder.record(updateTrip: input)
+        return try result(updateTrip, "updateTrip")
+    }
+
+    func deleteTrip(_ input: Operations.DeleteTrip.Input) async throws -> Operations.DeleteTrip.Output {
+        await recorder.record(deleteTrip: input)
+        return try result(deleteTrip, "deleteTrip")
+    }
+
+    func leaveTrip(_ input: Operations.LeaveTrip.Input) async throws -> Operations.LeaveTrip.Output {
+        await recorder.record(leaveTrip: input)
+        return try result(leaveTrip, "leaveTrip")
+    }
+
+    func getRegions(_: Operations.GetRegions.Input) async throws -> Operations.GetRegions.Output {
+        try result(getRegions, "getRegions")
+    }
+
     // MARK: - 결과를 정할 수 없는 operation
 
     func refresh(_: Operations.Refresh.Input) async throws -> Operations.Refresh.Output {
@@ -101,30 +155,6 @@ struct StubAPI: APIProtocol {
 
     func joinTrip(_: Operations.JoinTrip.Input) async throws -> Operations.JoinTrip.Output {
         try result(nil, "joinTrip")
-    }
-
-    func getRegions(_: Operations.GetRegions.Input) async throws -> Operations.GetRegions.Output {
-        try result(nil, "getRegions")
-    }
-
-    func getMyTrips(_: Operations.GetMyTrips.Input) async throws -> Operations.GetMyTrips.Output {
-        try result(nil, "getMyTrips")
-    }
-
-    func createTrip(_: Operations.CreateTrip.Input) async throws -> Operations.CreateTrip.Output {
-        try result(nil, "createTrip")
-    }
-
-    func getTrip(_: Operations.GetTrip.Input) async throws -> Operations.GetTrip.Output {
-        try result(nil, "getTrip")
-    }
-
-    func updateTrip(_: Operations.UpdateTrip.Input) async throws -> Operations.UpdateTrip.Output {
-        try result(nil, "updateTrip")
-    }
-
-    func deleteTrip(_: Operations.DeleteTrip.Input) async throws -> Operations.DeleteTrip.Output {
-        try result(nil, "deleteTrip")
     }
 
     func getCandidates(_: Operations.GetCandidates.Input) async throws -> Operations.GetCandidates.Output {
@@ -157,10 +187,6 @@ struct StubAPI: APIProtocol {
 
     func cancelConfirmation(_: Operations.CancelConfirmation.Input) async throws -> Operations.CancelConfirmation.Output {
         try result(nil, "cancelConfirmation")
-    }
-
-    func leaveTrip(_: Operations.LeaveTrip.Input) async throws -> Operations.LeaveTrip.Output {
-        try result(nil, "leaveTrip")
     }
 
     func getReactionStatus(_: Operations.GetReactionStatus.Input) async throws -> Operations.GetReactionStatus.Output {
@@ -199,6 +225,11 @@ struct StubAPI: APIProtocol {
         private(set) var updateProfileInputs: [Operations.UpdateProfile.Input] = []
         private(set) var withdrawInputs: [Operations.Withdraw.Input] = []
         private(set) var agreeInputs: [Operations.Agree.Input] = []
+        private(set) var getTripInputs: [Operations.GetTrip.Input] = []
+        private(set) var createTripInputs: [Operations.CreateTrip.Input] = []
+        private(set) var updateTripInputs: [Operations.UpdateTrip.Input] = []
+        private(set) var deleteTripInputs: [Operations.DeleteTrip.Input] = []
+        private(set) var leaveTripInputs: [Operations.LeaveTrip.Input] = []
 
         func record(login input: Operations.Login.Input) {
             loginInputs.append(input)
@@ -222,6 +253,26 @@ struct StubAPI: APIProtocol {
 
         func record(agree input: Operations.Agree.Input) {
             agreeInputs.append(input)
+        }
+
+        func record(getTrip input: Operations.GetTrip.Input) {
+            getTripInputs.append(input)
+        }
+
+        func record(createTrip input: Operations.CreateTrip.Input) {
+            createTripInputs.append(input)
+        }
+
+        func record(updateTrip input: Operations.UpdateTrip.Input) {
+            updateTripInputs.append(input)
+        }
+
+        func record(deleteTrip input: Operations.DeleteTrip.Input) {
+            deleteTripInputs.append(input)
+        }
+
+        func record(leaveTrip input: Operations.LeaveTrip.Input) {
+            leaveTripInputs.append(input)
         }
     }
 }

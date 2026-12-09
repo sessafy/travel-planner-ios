@@ -3,6 +3,8 @@
 //  TripInterface
 //
 
+import Domain
+
 public extension TripRoute {
     /// 딥링크 경로 세그먼트로 Route 를 만든다.
     ///
@@ -10,9 +12,12 @@ public extension TripRoute {
     /// 이 피처 몫의 세그먼트만 들어온다. 외부 입력이므로 알 수 없는 형식이면 `nil` 이다.
     ///
     ///     ["trips", "new"] → .create
-    ///     ["trips", "42"]  → .detail(id: TripID("42"))
+    ///     ["trips", "42"]  → .detail(id: TripID(42))
+    ///     ["trips", "abc"] → nil
+    ///     ["trips", "-1"]  → nil
     ///
-    /// `new`는 만들기 화면 몫이라 식별자로 쓸 수 없다.
+    /// `new`는 만들기 화면 몫이라 식별자로 쓸 수 없다. 여행 식별자는 서버의 양의 정수이므로
+    /// 숫자로만 이뤄진 양수가 아니면(부호·공백 포함) 형식이 틀린 링크다.
     init?(pathComponents: [String]) {
         guard pathComponents.first == PathComponent.trips else { return nil }
         let rest = pathComponents.dropFirst()
@@ -20,8 +25,10 @@ public extension TripRoute {
 
         if segment == PathComponent.new {
             self = .create
+        } else if segment.allSatisfy({ $0.isASCII && $0.isNumber }), let rawValue = Int64(segment), rawValue > 0 {
+            self = .detail(id: TripID(rawValue))
         } else {
-            self = .detail(id: TripID(segment))
+            return nil
         }
     }
 }

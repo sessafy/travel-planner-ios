@@ -3,6 +3,7 @@
 //  Trip
 //
 
+import Domain
 import Foundation
 import TripInterface
 
@@ -13,8 +14,22 @@ public extension TripInviteViewState {
     /// 여행 요약과 인원은 같은 식별자의 상세 샘플(`TripDetailViewState.sample(for:)`)에서 만든다.
     /// 상세의 반응 현황과 초대 화면의 인원이 어긋나지 않게 하기 위해서다.
     static func sample(for id: TripID) -> TripInviteViewState {
-        let detail = TripDetailViewState.sample(for: id)
-        return TripInviteViewState(
+        sample(for: id, detail: TripDetailViewState.sample(for: id))
+    }
+
+    /// 막 만든 여행의 초대 화면 샘플. 식별자는 서버가 준 값을 쓰고, 인원은 나 혼자인 샘플에서 가져온다.
+    ///
+    /// 만들기가 서버와 이어져 식별자가 샘플 식별자와 다르므로 `sample(for:)` 로는 혼자인 샘플을 고를 수 없다.
+    /// 초대 화면이 서버와 이어지면 지운다.
+    static func newlyCreatedSample(for id: TripID) -> TripInviteViewState {
+        sample(for: id, detail: TripDetailViewState.sample(for: TripDetailViewState.soloSampleID))
+    }
+
+    /// 시안(여행 만들기 2/2)처럼 막 만든 여행. 나 혼자다.
+    static let sample = sample(for: TripDetailViewState.soloSampleID)
+
+    private static func sample(for id: TripID, detail: TripDetailViewState) -> TripInviteViewState {
+        TripInviteViewState(
             id: id,
             tripSummary: String(localized: "\(detail.title) · \(detail.region) · \(detail.dateRange)", bundle: .module),
             memberSummary: memberSummary(memberCount: detail.members.count, capacity: detail.capacity),
@@ -22,9 +37,6 @@ public extension TripInviteViewState {
             inviteLink: SampleValue.inviteLink
         )
     }
-
-    /// 시안(여행 만들기 2/2)처럼 막 만든 여행. 나 혼자다.
-    static let sample = sample(for: TripDetailViewState.soloSampleID)
 }
 
 /// 샘플 문구 규칙. 테스트에서 부르려고 모듈 안에만 연다(위 `public extension` 에 두면 public 이 된다).

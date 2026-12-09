@@ -3,6 +3,7 @@
 //  TravelPlannerTests
 //
 
+import Domain
 import Foundation
 import Testing
 @testable import TravelPlanner
@@ -12,7 +13,7 @@ import TripInterface
 @MainActor
 @Suite("AppRouter 시작 단계")
 struct AppRouterSessionTests {
-    private let detailPath: [AppRoute] = [.trip(.detail(id: TripID("1")))]
+    private let detailPath: [AppRoute] = [.trip(.detail(id: TripID(1)))]
 
     @Test("기본 시작 단계는 스플래시다")
     func init_default_phaseIsSplash() {
@@ -101,7 +102,7 @@ struct AppRouterSessionTests {
     @Test("로그아웃하면 모달을 닫는다")
     func signOut_withPresented_clearsPresented() {
         let router = Self.readyRouter(phase: .signedIn)
-        router.presented = PresentedRoute(root: .trip(.detail(id: TripID("9"))), style: .sheet)
+        router.presented = PresentedRoute(root: .trip(.detail(id: TripID(9))), style: .sheet)
 
         router.signOut()
 

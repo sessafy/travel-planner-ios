@@ -3,25 +3,18 @@
 //  TravelPlanner
 //
 
-import Foundation
 import Home
 import Navigation
 
 extension AppContainer {
-    /// Home 탭의 루트 화면.
+    /// Home 탭의 루트 화면. 내 여행 목록과 닉네임을 저장소에서 읽는다.
     ///
-    /// 서버 연동 전이라 샘플 상태를 넣는다. 여행 화면으로의 이동은 넘긴 `router` 로 push 한다.
-    /// DEBUG 에서 `UITestLaunchArgument.sampleEmptyHome` 으로 실행하면 여행 없는 빈 상태 샘플을 넣는다.
+    /// 여행 화면으로의 이동은 넘긴 `router` 로 push 한다. UI 테스트(스텁 인증)에서는 `tripRepository` 가
+    /// 스텁이라 `UITestLaunchArgument.sampleEmptyHome` 이면 빈 목록이 온다(`makeUITestAuth(arguments:)`).
     func makeHomeView(router: any Routing) -> HomeView {
-        HomeView(state: Self.homeState(arguments: ProcessInfo.processInfo.arguments), router: router)
-    }
-
-    private static func homeState(arguments: [String]) -> HomeViewState {
-        #if DEBUG
-            if arguments.contains(UITestLaunchArgument.sampleEmptyHome) {
-                return .emptySample
-            }
-        #endif
-        return .sample
+        HomeView(
+            viewModel: HomeViewModel(tripRepository: tripRepository, memberRepository: memberRepository),
+            router: router
+        )
     }
 }

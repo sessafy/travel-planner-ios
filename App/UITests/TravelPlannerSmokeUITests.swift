@@ -131,7 +131,7 @@ private enum InfoKey {
 }
 
 private enum DeepLinkPath {
-    static let trip = "home/trips/gangneung-sea"
+    static let trip = "home/trips/101"
 }
 
 /// UI 테스트 파일들이 함께 쓴다.

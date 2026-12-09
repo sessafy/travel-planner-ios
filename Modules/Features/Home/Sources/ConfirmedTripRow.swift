@@ -6,7 +6,7 @@
 import DesignSystem
 import SwiftUI
 
-/// "확정된 여행" 한 줄. 확정 태그, 제목·요약, 오른쪽 화살표.
+/// "확정된 여행" 한 줄. 확정(끝난 여행이면 "끝남") 태그, 제목·요약, 오른쪽 화살표.
 struct ConfirmedTripRow: View {
     let trip: HomeConfirmedTrip
     let action: () -> Void
@@ -16,7 +16,9 @@ struct ConfirmedTripRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Layout.spacing) {
-                AppTag(text: String(localized: "확정", bundle: .module))
+                AppTag(text: trip.isEnded
+                    ? String(localized: "끝남", bundle: .module)
+                    : String(localized: "확정", bundle: .module))
                 VStack(alignment: .leading, spacing: Layout.summarySpacing) {
                     Text(trip.title)
                         .appText(\.bodyMediumStrong, color: \.textPrimary)

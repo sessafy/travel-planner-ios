@@ -1,13 +1,10 @@
 {
   "sourceLanguage": "ko",
   "strings": {
+    "%@ · %@ - %@": {
+      "extractionState": "manual"
+    },
     "%@ 님,\n이번엔 어디로 가요?": {
-      "extractionState": "manual"
-    },
-    "1/4명": {
-      "extractionState": "manual"
-    },
-    "4/4명": {
       "extractionState": "manual"
     },
     "[앱 이름]": {
@@ -20,7 +17,7 @@
     "강원 강릉 · 12.27 - 12.29": {
       "extractionState": "manual"
     },
-    "경북 경주 · 01.10 - 01.11 · 장소 7곳": {
+    "경북 경주 · 01.10 - 01.11": {
       "extractionState": "manual"
     },
     "경주 1박 2일": {
@@ -29,16 +26,34 @@
     "계획 중인 여행": {
       "extractionState": "manual"
     },
+    "끝남": {
+      "extractionState": "manual"
+    },
+    "다시 시도": {
+      "extractionState": "manual"
+    },
+    "목록을 새로 고치지 못했어요": {
+      "extractionState": "manual"
+    },
     "새 여행 만들기": {
       "extractionState": "manual"
     },
     "아직 여행이 없어요": {
       "extractionState": "manual"
     },
+    "안녕하세요,\n이번엔 어디로 가요?": {
+      "extractionState": "manual"
+    },
+    "여행 목록을 불러오지 못했어요": {
+      "extractionState": "manual"
+    },
     "여행가는구름": {
       "extractionState": "manual"
     },
     "여행을 만들고 친구를 초대해\n함께 갈 곳을 정해보세요": {
+      "extractionState": "manual"
+    },
+    "잠시 후 다시 시도해주세요.": {
       "extractionState": "manual"
     },
     "전체 보기": {
@@ -63,6 +78,9 @@
       "extractionState": "manual"
     },
     "프로필": {
+      "extractionState": "manual"
+    },
+    "확인": {
       "extractionState": "manual"
     },
     "확정": {

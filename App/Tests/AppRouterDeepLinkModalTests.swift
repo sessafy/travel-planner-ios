@@ -3,6 +3,7 @@
 //  TravelPlannerTests
 //
 
+import Domain
 import Foundation
 import Testing
 @testable import TravelPlanner
@@ -28,7 +29,7 @@ struct AppRouterDeepLinkModalTests {
     func handle_invitation_resetsHomeStack() throws {
         let router = Self.readyRouter()
         router.selectedTab = .my
-        router[path: .home] = [.trip(.detail(id: TripID("1")))]
+        router[path: .home] = [.trip(.detail(id: TripID(1)))]
 
         try router.handle(Self.invitationURL())
 
@@ -39,7 +40,7 @@ struct AppRouterDeepLinkModalTests {
     @Test("다른 모달이 떠 있어도 초대 모달로 바뀐다")
     func handle_invitationWithPresented_replacesModal() throws {
         let router = Self.readyRouter()
-        router.presented = PresentedRoute(root: .trip(.addCandidate(tripID: TripID("1"))), style: .sheet)
+        router.presented = PresentedRoute(root: .trip(.addCandidate(tripID: TripID(1))), style: .sheet)
 
         try router.handle(Self.invitationURL())
 

@@ -3,12 +3,14 @@
 //  Trip
 //
 
+import Domain
 import Foundation
 import TripInterface
 
-/// 시안(노드 86:1338, 86:1388)과 같은 값. 데모·프리뷰와 서버 연동 전 화면 확인에 쓴다.
+/// 시안(노드 86:1338, 86:1388)과 같은 값. 프리뷰와 아직 서버와 잇지 않은 화면(초대·후보·확정)에 쓴다.
+/// 상세 화면 자체는 서버 값(`TripDetailViewState+Domain`)을 그린다.
 public extension TripDetailViewState {
-    /// 서버 연동 전 상세가 보여 줄 샘플.
+    /// 아직 서버와 잇지 않은 화면이 식별자로 고르는 샘플.
     ///
     /// 홈의 "확정된 여행" 행(`confirmedSampleID`)은 확정 상태를, 그 밖의 식별자는 의견 받는 중 상태를 돌려준다.
     /// 확정 상태를 서버 없이 앱에서 열어 보기 위한 분기다(계획 D10).
@@ -176,9 +178,9 @@ public extension TripDetailViewState {
 }
 
 private enum SampleValue {
-    static let tripID = "gangneung-sea"
-    static let confirmedTripID = "gyeongju-1n2d"
-    static let soloTripID = "solo-sample"
+    static let tripID: Int64 = 101
+    static let confirmedTripID: Int64 = 102
+    static let soloTripID: Int64 = 103
     static let secondDayID = "day2"
     static let secondDay = 2
     static let anmokLikes = 3

@@ -3,6 +3,7 @@
 //  TravelPlannerTests
 //
 
+import Domain
 import Foundation
 import Testing
 @testable import TravelPlanner
@@ -11,7 +12,7 @@ import TripInterface
 @Suite("DeepLinkParser")
 struct DeepLinkParserTests {
     private let parser = DeepLinkParser()
-    private let detailLink = DeepLink(tab: .home, path: [.trip(.detail(id: TripID("1")))])
+    private let detailLink = DeepLink(tab: .home, path: [.trip(.detail(id: TripID(1)))])
 
     @Test("커스텀 스킴 상세 URL 은 Home 탭에 여행 상세가 쌓인다")
     func parse_customSchemeDetail_returnsHomeDetail() throws {
@@ -76,11 +77,11 @@ struct DeepLinkParserTests {
         #expect(parser.parse(url) == detailLink)
     }
 
-    @Test("탭 뒤의 세그먼트는 대소문자를 그대로 넘긴다")
-    func parse_mixedCaseID_keepsCase() throws {
+    @Test("여행 식별자가 숫자가 아니면 nil 이다")
+    func parse_nonNumericTripID_returnsNil() throws {
         let url = try #require(URL(string: "travelplanner://home/trips/AbC"))
 
-        #expect(parser.parse(url) == DeepLink(tab: .home, path: [.trip(.detail(id: TripID("AbC")))]))
+        #expect(parser.parse(url) == nil)
     }
 
     @Test("세그먼트가 없으면 nil 이다")

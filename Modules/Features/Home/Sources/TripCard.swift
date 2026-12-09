@@ -6,7 +6,9 @@
 import DesignSystem
 import SwiftUI
 
-/// "계획 중인 여행" 카드. 테두리 상자 안에 인원 배지와 일러스트, 아래에 제목과 요약.
+/// "계획 중인 여행" 카드. 테두리 상자 안에 일러스트(끝난 여행이면 "끝남" 태그), 아래에 제목과 요약.
+///
+/// 시안의 인원 배지("n/4명")는 목록 응답에 인원이 없어 뺐다.
 struct TripCard: View {
     let trip: HomePlannedTrip
     let action: () -> Void
@@ -16,14 +18,16 @@ struct TripCard: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
-                // 시안에서는 일러스트가 배지 끝("명")을 가린다. 의도는 배지가 보이는 것으로 보고 배지를 위에 그린다.
+                // 태그는 일러스트 위에 그린다(시안의 인원 배지 자리).
                 ZStack(alignment: .topLeading) {
                     AppIllustrationPlaceholder()
                         .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
                         .padding(.top, Layout.illustrationTopPadding)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    AppTag(text: trip.memberSummary, style: .filled)
-                        .padding(Layout.badgeInset)
+                    if trip.isEnded {
+                        AppTag(text: String(localized: "끝남", bundle: .module), style: .filled)
+                            .padding(Layout.badgeInset)
+                    }
                 }
                 .frame(height: Layout.boxHeight)
                 .overlay(
