@@ -22,8 +22,9 @@ final class TravelPlannerSessionUITests: XCTestCase {
         app.terminate()
     }
 
+    /// 스텁 인증이 처음 온 사람으로 답한다. 스플래시 → 로그인 → 서버 약관 → 가입 → 홈.
     func testFirstLaunch_agreeingToAllTerms_showsHome() {
-        launch(skipOnboarding: false)
+        launch(skipOnboarding: false, extraArguments: [UITestLaunchArgument.signupRequired])
 
         // 스플래시가 지나야 로그인 버튼이 뜬다.
         let apple = app.buttons[Label.appleSignIn]
@@ -42,6 +43,7 @@ final class TravelPlannerSessionUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
     }
 
+    /// 로그아웃은 세션을 끝내고, 세션 상태 구독이 `.signedOut` 을 받아 로그인 화면으로 돌려보낸다.
     func testSignOut_fromMyTab_returnsToLogin() {
         launch()
         signIn()
@@ -67,7 +69,7 @@ final class TravelPlannerSessionUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars[Label.createTitle].waitForExistence(timeout: Timeout.element))
     }
 
-    /// 판정할 서버가 없어 실행 인자로 차단 시트를 띄운다. "확인"을 누르면 로그인 화면으로 돌아간다.
+    /// 스텁 인증이 탈퇴한 계정으로 답한다. 차단 시트가 뜨고 "확인"을 누르면 로그인 화면으로 돌아간다.
     func testWithdrawnAccount_showsBlockingSheet_thenDismisses() {
         launch(skipOnboarding: false, extraArguments: [UITestLaunchArgument.sampleWithdrawnAccount])
 

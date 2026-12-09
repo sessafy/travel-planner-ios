@@ -13,10 +13,12 @@ enum UITestLaunchArgument {
     static let stubItems = "-UITestStubItems"
     /// `UITestItemRepository` 가 돌려주는 항목의 제목. 홈이 항목 목록을 더는 그리지 않아 저장소 유닛 테스트만 쓴다.
     static let stubItemTitle = "UI 테스트 항목"
-    /// 스플래시를 건너뛰고(로그인 화면부터) 로그인 버튼이 약관 없이 바로 로그인을 마친다.
+    /// 스플래시를 건너뛰고(로그인 화면부터) 스텁 인증을 쓴다. 로그인 버튼이 약관 없이 바로 로그인을 마친다(`.completed`).
     static let skipOnboarding = "-UITestSkipOnboarding"
-    /// 로그인 버튼이 약관 대신 탈퇴 계정 차단 시트를 띄운다. 판정할 서버가 없어 샘플로 본다.
+    /// 스텁 인증이 탈퇴한 계정(`AuthError.withdrawnMember`)으로 답해 로그인 버튼이 탈퇴 계정 차단 시트를 띄운다.
     static let sampleWithdrawnAccount = "-SampleWithdrawnAccount"
+    /// 스텁 인증이 처음 온 사람(`.signupRequired`)으로 답해 로그인 버튼이 약관 동의를 push 한다.
+    static let signupRequired = "-UITestSignupRequired"
     /// 홈이 여행 없는 빈 상태 샘플을 그린다.
     static let sampleEmptyHome = "-SampleEmptyHome"
     /// 마이 탭(`AppTab.my`) 루트 화면의 접근성 식별자.

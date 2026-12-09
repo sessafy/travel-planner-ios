@@ -27,7 +27,11 @@ struct TravelPlannerApp: App {
         WindowGroup {
             RootView(container: container, router: appDelegate.router)
                 .theme(.standard)
-                .onOpenURL { appDelegate.router.handle($0) }
+                .onOpenURL { url in
+                    // 카카오·네이버 로그인 콜백을 먼저 거른다. 나머지는 딥링크다.
+                    guard !container.handleSocialLoginURL(url) else { return }
+                    appDelegate.router.handle(url)
+                }
         }
     }
 

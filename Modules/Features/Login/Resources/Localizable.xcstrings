@@ -20,7 +20,7 @@
     "[필수] %@": {
       "extractionState": "manual"
     },
-    "개인정보 수집·이용": {
+    "가입 시간이 지났어요": {
       "extractionState": "manual"
     },
     "개인정보처리방침": {
@@ -35,16 +35,31 @@
     "닉네임은 가입하면 자동으로 만들어져요": {
       "extractionState": "manual"
     },
+    "다시 시도": {
+      "extractionState": "manual"
+    },
+    "동의 저장 중": {
+      "extractionState": "manual"
+    },
+    "동의를 저장하지 못했어요": {
+      "extractionState": "manual"
+    },
     "동의하고 시작": {
+      "extractionState": "manual"
+    },
+    "로그인 중": {
+      "extractionState": "manual"
+    },
+    "로그인부터 다시 진행해주세요.": {
+      "extractionState": "manual"
+    },
+    "로그인하지 못했어요": {
       "extractionState": "manual"
     },
     "마케팅 수신은 마이에서 언제든 바꿀 수 있어요": {
       "extractionState": "manual"
     },
     "마케팅 정보 수신": {
-      "extractionState": "manual"
-    },
-    "만 14세 이상이에요": {
       "extractionState": "manual"
     },
     "보기": {
@@ -62,13 +77,28 @@
     "시작하면 %@과 %@에 동의하게 돼요": {
       "extractionState": "manual"
     },
+    "약관을 불러오지 못했어요": {
+      "extractionState": "manual"
+    },
     "어디 갈지는 같이,\n정리는 한 번에.": {
       "extractionState": "manual"
     },
     "어디 갈지는 같이, 정리는 한 번에": {
       "extractionState": "manual"
     },
+    "연결을 확인하고 다시 시도해주세요.": {
+      "extractionState": "manual"
+    },
+    "이 로그인 방법은 아직 준비 중이에요. 다른 방법으로 시작해주세요.": {
+      "extractionState": "manual"
+    },
+    "이미 가입된 계정이에요": {
+      "extractionState": "manual"
+    },
     "이용약관": {
+      "extractionState": "manual"
+    },
+    "잠시 후 다시 시도해주세요.": {
       "extractionState": "manual"
     },
     "전체 동의": {

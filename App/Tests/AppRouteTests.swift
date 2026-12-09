@@ -19,7 +19,7 @@ struct AppRouteTests {
 
     @Test("LoginRoute 는 login 으로 감싼다")
     func init_loginRoute_wrapsAsLogin() {
-        #expect(AppRoute(LoginRoute.termsAgreement) == .login(.termsAgreement))
+        #expect(AppRoute(LoginRoute.termsAgreement(.reagreement)) == .login(.termsAgreement(.reagreement)))
     }
 
     @Test("MyRoute 는 my 로 감싼다")

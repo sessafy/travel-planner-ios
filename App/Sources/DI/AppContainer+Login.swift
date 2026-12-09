@@ -15,40 +15,40 @@ extension AppContainer {
         SplashView()
     }
 
-    /// 로그인 화면. 어느 버튼을 누르든 약관 동의를 push 한다.
-    ///
-    /// 실제 인증은 아직 없다. 로그인 상태는 메모리에만 있어 앱을 다시 켜면 스플래시부터 시작한다.
-    /// DEBUG 에서는 실행 인자로 흐름을 바꾼다(`UITestLaunchArgument`).
-    /// - `skipOnboarding`: 약관 없이 바로 로그인을 마친다(기존 UI 스모크 경로).
-    /// - `sampleWithdrawnAccount`: 탈퇴 계정 차단 시트를 띄운다. 판정할 서버가 아직 없다.
+    /// 로그인 화면. 소셜 로그인 결과에 따라 탭·약관·탈퇴 계정 시트로 보낸다.
     func makeLoginView(router: any Routing, session: any SessionControlling) -> some View {
-        let arguments = ProcessInfo.processInfo.arguments
-        return LoginView { _ in
-            #if DEBUG
-                if arguments.contains(UITestLaunchArgument.skipOnboarding) {
-                    session.completeSignIn()
-                    return
-                }
-                if arguments.contains(UITestLaunchArgument.sampleWithdrawnAccount) {
-                    router.present(LoginRoute.withdrawnAccount, style: .sheet)
-                    return
-                }
-            #endif
-            router.push(LoginRoute.termsAgreement)
-        }
+        LoginView(viewModel: LoginViewModel(
+            authRepository: authRepository,
+            credentialProvider: socialCredentialProvider,
+            onSignedIn: { session.completeSignIn() },
+            onTermsRequired: { router.push(LoginRoute.termsAgreement($0)) },
+            onWithdrawnMember: { router.present(LoginRoute.withdrawnAccount, style: .sheet) }
+        ))
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    /// 소셜 로그인 SDK 의 콜백 URL 이면 처리하고 `true`. 아니면 딥링크로 넘긴다.
+    func handleSocialLoginURL(_ url: URL) -> Bool {
+        socialLoginURLHandlers.contains { $0.handle(url) }
     }
 
     /// `LoginRoute` 를 화면으로 바꾼다. 로그인 흐름 스택의 push 든 그 위의 모달이든 여기를 거친다.
     ///
     /// - Parameters:
     ///   - router: 이 화면이 놓일 문맥의 `Routing`. 시트를 닫는 데 쓴다.
-    ///   - session: 약관에 동의하면 로그인을 마친다.
+    ///   - session: 약관 동의(가입·재동의)를 마치면 로그인을 마친다.
     @ViewBuilder
     func makeView(for route: LoginRoute, router: any Routing, session: any SessionControlling) -> some View {
         switch route {
-        case .termsAgreement:
-            TermsAgreementView(state: .sample) { session.completeSignIn() }
+        case let .termsAgreement(purpose):
+            TermsAgreementView(viewModel: TermsAgreementViewModel(
+                purpose: purpose,
+                authRepository: authRepository,
+                termsRepository: termsRepository,
+                onCompleted: { session.completeSignIn() },
+                // 가입 토큰 만료·이미 가입됨. 로그인 화면에서 소셜 로그인부터 다시 한다.
+                onRestartSignIn: { router.popToRoot() }
+            ))
         case .withdrawnAccount:
             WithdrawnAccountSheet(router: router)
         }

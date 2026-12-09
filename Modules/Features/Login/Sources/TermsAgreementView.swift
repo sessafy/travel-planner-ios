@@ -4,33 +4,85 @@
 //
 
 import DesignSystem
+import Domain
 import SwiftUI
 
 /// 로그인 뒤 push 되는 약관 동의 화면(시안 86:1442).
 ///
-/// "전체 동의"는 네 항목을 함께 켜고 끈다. 필수 항목이 모두 켜져야 "동의하고 시작"이 켜지고,
-/// 누르면 `onAgree`로 알린다. 동의 저장은 서버 연동 때 한다. "보기"는 목적지가 없어 동작이 비어 있다.
-/// 뒤로 가기는 시스템 내비게이션 막대의 버튼을 쓴다.
+/// 서버 약관 목록을 그린다. "전체 동의"는 모든 항목을 함께 켜고 끈다. 필수 항목이 모두 켜져야
+/// "동의하고 시작"이 켜지고, 누르면 `TermsAgreementViewModel` 이 가입 또는 재동의를 보낸다.
+/// "보기"는 목적지가 없어 동작이 비어 있다. 뒤로 가기는 시스템 내비게이션 막대의 버튼을 쓴다.
 public struct TermsAgreementView: View {
-    public init(state: TermsAgreementViewState, onAgree: @escaping () -> Void) {
-        self.onAgree = onAgree
-        _selection = State(initialValue: TermsAgreementSelection(items: state.items))
+    /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
+    public init(viewModel: TermsAgreementViewModel) {
+        _viewModel = State(initialValue: viewModel)
     }
 
-    private let onAgree: () -> Void
-
-    @State private var selection: TermsAgreementSelection
+    @State private var viewModel: TermsAgreementViewModel
     @Environment(\.theme) private var theme
 
     public var body: some View {
+        content
+            .background(theme.colors.background.ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            // 제출 중에 떠나면 `leave()` 의 로그아웃과 진행 중인 가입·동의가 엇갈린다. 스와이프 뒤로 가기도 함께 막힌다.
+            .navigationBarBackButtonHidden(viewModel.isSubmitting)
+            .task { await viewModel.load() }
+            .onDisappear {
+                Task { await viewModel.leave() }
+            }
+            .alert(
+                viewModel.failure?.title ?? "",
+                isPresented: isShowingFailure,
+                presenting: viewModel.failure
+            ) { _ in
+                Button(String(localized: "확인", bundle: .module), role: .cancel) {
+                    viewModel.acknowledgeFailure()
+                }
+            } message: { failure in
+                Text(failure.message)
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.phase {
+        case .loading:
+            AppLoadingView()
+        case .failed:
+            AppStatusView(
+                icon: .offline,
+                title: String(localized: "약관을 불러오지 못했어요", bundle: .module),
+                message: String(localized: "연결을 확인하고 다시 시도해주세요.", bundle: .module),
+                primaryAction: AppStatusAction(title: String(localized: "다시 시도", bundle: .module)) {
+                    Task { await viewModel.load() }
+                }
+            )
+        case let .loaded(selection):
+            agreement(selection)
+        }
+    }
+
+    /// 확인 버튼이 먼저 `acknowledgeFailure()` 를 부른다. 시스템이 닫으며 다시 불러도 이미 비어 있어 아무 일도 없다.
+    private var isShowingFailure: Binding<Bool> {
+        Binding {
+            viewModel.failure != nil
+        } set: { isShowing in
+            if !isShowing {
+                viewModel.acknowledgeFailure()
+            }
+        }
+    }
+
+    private func agreement(_ selection: TermsAgreementSelection) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                allAgreement
+                allAgreement(isOn: selection.isAllSelected)
                     .padding(.top, Layout.allAgreementTopSpacing)
                 VStack(spacing: 0) {
                     ForEach(selection.items) { item in
-                        row(for: item)
+                        row(for: item, isSelected: selection.isSelected(item.id))
                     }
                 }
                 .padding(.horizontal, Layout.rowHorizontalPadding)
@@ -45,8 +97,6 @@ public struct TermsAgreementView: View {
             .padding(.bottom, Layout.bottomPadding)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .background(theme.colors.background.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             footer
         }
@@ -62,10 +112,10 @@ public struct TermsAgreementView: View {
         }
     }
 
-    private var allAgreement: some View {
+    private func allAgreement(isOn: Bool) -> some View {
         Toggle(isOn: Binding(
-            get: { selection.isAllSelected },
-            set: { _ in selection.toggleAll() }
+            get: { isOn },
+            set: { _ in viewModel.toggleAll() }
         )) {
             Text(String(localized: "전체 동의", bundle: .module))
                 .appText(\.headline, color: \.textPrimary)
@@ -79,11 +129,11 @@ public struct TermsAgreementView: View {
         }
     }
 
-    private func row(for item: TermsAgreementItem) -> some View {
+    private func row(for item: TermsAgreementItem, isSelected: Bool) -> some View {
         HStack(spacing: theme.metrics.spacing.sm) {
             Toggle(isOn: Binding(
-                get: { selection.isSelected(item.id) },
-                set: { selection.setSelected($0, for: item.id) }
+                get: { isSelected },
+                set: { viewModel.setSelected($0, for: item.id) }
             )) {
                 Text(title(for: item))
                     .appText(\.bodyMedium, color: \.textPrimary)
@@ -111,12 +161,22 @@ public struct TermsAgreementView: View {
     }
 
     private var footer: some View {
-        Button(String(localized: "동의하고 시작", bundle: .module), action: onAgree)
-            .buttonStyle(.appPrimary(size: .large))
-            .disabled(!selection.canSubmit)
-            .padding(.horizontal, Layout.footerHorizontalPadding)
-            .padding(.vertical, Layout.footerVerticalPadding)
-            .background(theme.colors.background)
+        Button {
+            Task { await viewModel.submit() }
+        } label: {
+            if viewModel.isSubmitting {
+                ProgressView()
+                    .tint(theme.colors.onAccent)
+                    .accessibilityLabel(String(localized: "동의 저장 중", bundle: .module))
+            } else {
+                Text(String(localized: "동의하고 시작", bundle: .module))
+            }
+        }
+        .buttonStyle(.appPrimary(size: .large))
+        .disabled(!viewModel.canSubmit)
+        .padding(.horizontal, Layout.footerHorizontalPadding)
+        .padding(.vertical, Layout.footerVerticalPadding)
+        .background(theme.colors.background)
     }
 
     private enum Layout {
@@ -137,7 +197,60 @@ public struct TermsAgreementView: View {
 
 #Preview {
     NavigationStack {
-        TermsAgreementView(state: .sample) {}
+        TermsAgreementView(viewModel: TermsAgreementViewModel(
+            purpose: .reagreement,
+            authRepository: PreviewAuthRepository(),
+            termsRepository: PreviewTermsRepository(),
+            onCompleted: {},
+            onRestartSignIn: {}
+        ))
     }
     .theme(.standard)
+}
+
+/// 프리뷰용. 구현 타깃은 DomainTesting 에 의존할 수 없어 여기 둔다.
+private struct PreviewTermsRepository: TermsRepository {
+    func fetchTerms() async throws(TermsError) -> [Terms] {
+        [
+            Terms(
+                id: PreviewTerms.serviceID,
+                kind: .service,
+                title: String(localized: "서비스 이용약관", bundle: .module),
+                version: PreviewTerms.version,
+                isRequired: true,
+                contentURL: nil
+            ),
+            Terms(
+                id: PreviewTerms.marketingID,
+                kind: .marketing,
+                title: String(localized: "마케팅 정보 수신", bundle: .module),
+                version: PreviewTerms.version,
+                isRequired: false,
+                contentURL: nil
+            ),
+        ]
+    }
+
+    func agree(_: [TermsAgreement]) async throws(TermsError) {}
+}
+
+private enum PreviewTerms {
+    static let serviceID: Int64 = 1
+    static let marketingID: Int64 = 2
+    static let version = 1
+}
+
+/// 프리뷰용. 아무 일도 하지 않는다.
+private struct PreviewAuthRepository: AuthRepository {
+    func signIn(with _: SocialCredential) async throws(AuthError) -> SignInResult {
+        .completed
+    }
+
+    func signUp(with _: SignupToken, agreements _: [TermsAgreement]) async throws(AuthError) {}
+    func signOut() async throws(AuthError) {}
+    func withdraw(naverAccessToken _: String?) async throws(AuthError) {}
+
+    func sessionStatuses() async -> AsyncStream<SessionStatus> {
+        AsyncStream { $0.finish() }
+    }
 }

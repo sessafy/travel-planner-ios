@@ -21,13 +21,22 @@ struct AppRouterSessionTests {
         #expect(router.phase == .splash)
     }
 
-    @Test("스플래시를 마치면 로그인 전 단계가 된다")
-    func finishSplash_fromSplash_becomesSignedOut() {
+    @Test("저장된 세션 없이 스플래시를 마치면 로그인 전 단계가 된다")
+    func finishSplash_notSignedIn_becomesSignedOut() {
         let router = AppRouter(gate: AllowAllDeepLinkGate())
 
-        router.finishSplash()
+        router.finishSplash(isSignedIn: false)
 
         #expect(router.phase == .signedOut)
+    }
+
+    @Test("저장된 세션이 있으면 스플래시를 마치고 탭 단계가 된다")
+    func finishSplash_signedIn_becomesSignedIn() {
+        let router = AppRouter(gate: AllowAllDeepLinkGate())
+
+        router.finishSplash(isSignedIn: true)
+
+        #expect(router.phase == .signedIn)
     }
 
     /// 스플래시 타이머가 늦게 끝나도 이미 로그인한 사용자를 로그인 화면으로 돌려보내지 않는다.
@@ -35,7 +44,7 @@ struct AppRouterSessionTests {
     func finishSplash_whenSignedIn_keepsSignedIn() {
         let router = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
 
-        router.finishSplash()
+        router.finishSplash(isSignedIn: false)
 
         #expect(router.phase == .signedIn)
     }
@@ -52,7 +61,7 @@ struct AppRouterSessionTests {
     @Test("로그인을 마치면 로그인 흐름 스택을 비운다")
     func completeSignIn_withAuthPath_clearsAuthPath() {
         let router = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedOut)
-        router.authPath = [.login(.termsAgreement)]
+        router.authPath = [.login(.termsAgreement(.reagreement))]
 
         router.completeSignIn()
 
@@ -135,7 +144,7 @@ struct AppRouterSessionTests {
     func authPath_setWhenSignedIn_isIgnored() {
         let router = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
 
-        router.authPath = [.login(.termsAgreement)]
+        router.authPath = [.login(.termsAgreement(.reagreement))]
 
         #expect(router.authPath.isEmpty)
     }

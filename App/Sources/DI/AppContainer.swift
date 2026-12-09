@@ -35,6 +35,10 @@ final class AppContainer {
     let memberRepository: any MemberRepository
     /// 약관 목록과 동의. 목록은 로그인 전에도 부를 수 있다.
     let termsRepository: any TermsRepository
+    /// 소셜 SDK 로 서버에 보낼 자격 증명을 받는다. 앱 키가 비어 있는 제공자는 `.notConfigured` 다.
+    let socialCredentialProvider: any SocialCredentialProviding
+    /// 소셜 SDK 의 콜백 URL 처리. 초기화한 SDK 만 들어 있다. 딥링크보다 먼저 묻는다.
+    let socialLoginURLHandlers: [any SocialLoginURLHandling]
     /// 피처에 넘길 이벤트 기록기. 앱 전체에서 하나를 쓴다.
     let eventTracker: any EventTracking
     /// 피처에 넘길 플래그 제공자. 앱 전체에서 하나를 쓴다.
@@ -88,14 +92,15 @@ final class AppContainer {
             cache: SwiftDataItemCache(database: localDatabase),
             reporter: diagnosticReporter
         )
-        itemRepository = Self.makeItemRepository(
-            default: cachedItemRepository,
-            arguments: ProcessInfo.processInfo.arguments
-        )
-        authRepository = RemoteAuthRepository(client: client, session: authSession, reporter: diagnosticReporter)
+        let arguments = ProcessInfo.processInfo.arguments
+        itemRepository = Self.makeItemRepository(default: cachedItemRepository, arguments: arguments)
+        let stub = Self.makeUITestAuth(arguments: arguments)
+        authRepository = stub?.auth
+            ?? RemoteAuthRepository(client: client, session: authSession, reporter: diagnosticReporter)
         memberRepository = RemoteMemberRepository(client: client, reporter: diagnosticReporter)
-        termsRepository = RemoteTermsRepository(client: client, reporter: diagnosticReporter)
+        termsRepository = stub?.terms ?? RemoteTermsRepository(client: client, reporter: diagnosticReporter)
         settingsRepository = LocalSettingsRepository(store: UserDefaultsKeyValueStore(), reporter: diagnosticReporter)
+        (socialCredentialProvider, socialLoginURLHandlers) = Self.makeSocialLogin(configuration, stub: stub?.social)
         Self.startClearingItemCache(of: cachedItemRepository, whenSignedOutIn: authRepository)
     }
 
@@ -150,6 +155,97 @@ final class AppContainer {
                 await clear()
             }
         }
+    }
+
+    /// 키가 있는 소셜 SDK 만 초기화해 제공자별 어댑터로 묶는다. Apple 은 키가 필요 없어 항상 넣는다.
+    ///
+    /// 키가 없는 제공자는 어댑터가 없어 로그인 화면에서 "준비 중" 안내만 나온다. 키가 없어도 빌드·실행된다.
+    /// 분기는 `AppContainerSocialLoginTests` 가 고정한다.
+    /// - Parameter stub: UI 테스트의 스텁. 있으면 SDK 를 초기화하지 않고 자격 증명은 이것으로 받는다.
+    ///   로컬에 키가 있어도 UI 테스트가 같은 조건으로 돈다.
+    static func makeSocialLogin(
+        _ configuration: AppConfiguration,
+        stub: (any SocialCredentialProviding)?
+    ) -> (provider: any SocialCredentialProviding, urlHandlers: [any SocialLoginURLHandling]) {
+        if let stub {
+            return (stub, [])
+        }
+        var providers: [SocialProvider: any SocialCredentialProviding] = [.apple: AppleCredentialProvider()]
+        var urlHandlers: [any SocialLoginURLHandling] = []
+        if let appKey = configuration.kakaoNativeAppKey {
+            KakaoCredentialProvider.configureSDK(appKey: appKey)
+            let kakao = KakaoCredentialProvider()
+            providers[.kakao] = kakao
+            urlHandlers.append(kakao)
+        }
+        if let naverLogin = configuration.naverLogin {
+            NaverCredentialProvider.configureSDK(naverLogin)
+            let naver = NaverCredentialProvider()
+            providers[.naver] = naver
+            urlHandlers.append(naver)
+        }
+        return (SocialCredentialRouter(providers: providers), urlHandlers)
+    }
+
+    /// 세션 상태를 따라 시작 단계를 바꾼다. `statuses` 가 끝날 때까지 돈다(앱에서는 끝나지 않는다).
+    ///
+    /// - 첫 상태는 저장된 세션이 있는지다. `waitForSplash` 가 끝나길 기다린 뒤 스플래시를 탭 또는 로그인 화면으로 넘긴다.
+    ///   `waitForSplash` 는 구독과 함께 시작하므로 스플래시는 최소 시간과 첫 상태 중 늦은 쪽까지 보인다.
+    /// - 이후 `.expired`·`.signedOut` 은 탭을 보고 있을 때만 로그인 화면으로 돌려보낸다(토큰 재발급 실패, 로그아웃).
+    /// - 이후 `.signedIn` 은 무시한다. 약관 재동의가 남은 로그인도 서버가 세션을 먼저 만들어 `.signedIn` 이 오므로,
+    ///   로그인 완료는 로그인·약관 화면의 결과로만 정한다. 분기는 `AppContainerSessionPhaseTests` 가 고정한다.
+    static func followSessionStatuses(
+        _ statuses: AsyncStream<SessionStatus>,
+        session: any SessionControlling,
+        waitForSplash: @escaping @Sendable () async -> Void
+    ) async {
+        let splash = Task { await waitForSplash() }
+        defer { splash.cancel() }
+        var isInitialStatus = true
+        for await status in statuses {
+            if isInitialStatus {
+                isInitialStatus = false
+                await splash.value
+                session.finishSplash(isSignedIn: status == .signedIn)
+                continue
+            }
+            switch status {
+            case .expired, .signedOut:
+                guard session.phase == .signedIn else { continue }
+                session.signOut()
+            case .signedIn:
+                continue
+            }
+        }
+    }
+
+    /// UI 테스트가 로그인 결과 인자로 실행했으면 서버·소셜 SDK 대신 쓸 스텁 인증을 만든다. 아니면 `nil`.
+    ///
+    /// DEBUG 에서만 인자를 본다. 인자가 여럿이면 탈퇴 계정 → 가입 필요 → 바로 로그인 순으로 고른다
+    /// (`AppContainerSocialLoginTests`).
+    /// 스텁 세션의 첫 상태는 항상 `.signedOut` 이라 이전 실행의 Keychain 토큰으로 복원되지 않는다.
+    static func makeUITestAuth(
+        arguments: [String]
+    ) -> (auth: any AuthRepository, terms: any TermsRepository, social: any SocialCredentialProviding)? {
+        #if DEBUG
+            let signInResult: Result<SignInResult, AuthError>
+            if arguments.contains(UITestLaunchArgument.sampleWithdrawnAccount) {
+                signInResult = .failure(.withdrawnMember)
+            } else if arguments.contains(UITestLaunchArgument.signupRequired) {
+                signInResult = .success(.signupRequired(SignupToken(UITestAuthRepository.signupToken)))
+            } else if arguments.contains(UITestLaunchArgument.skipOnboarding) {
+                signInResult = .success(.completed)
+            } else {
+                return nil
+            }
+            return (
+                UITestAuthRepository(signInResult: signInResult),
+                UITestTermsRepository(),
+                UITestSocialCredentialProvider()
+            )
+        #else
+            return nil
+        #endif
     }
 
     /// UI 테스트가 `UITestLaunchArgument.stubItems` 로 실행했으면 고정 항목 저장소를, 아니면 `default` 를 쓴다.

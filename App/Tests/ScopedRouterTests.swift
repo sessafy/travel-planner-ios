@@ -190,16 +190,16 @@ struct ScopedRouterTests {
     func push_authScope_appendsToAuthPath() {
         let signedOutRouter = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedOut)
 
-        signedOutRouter.authRouter.push(LoginRoute.termsAgreement)
+        signedOutRouter.authRouter.push(LoginRoute.termsAgreement(.reagreement))
 
-        #expect(signedOutRouter.authPath == [.login(.termsAgreement)])
+        #expect(signedOutRouter.authPath == [.login(.termsAgreement(.reagreement))])
     }
 
     @Test("로그인 뒤에는 로그인 흐름 문맥의 push 를 무시한다")
     func push_authScopeWhenSignedIn_isIgnored() {
         let signedInRouter = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
 
-        signedInRouter.authRouter.push(LoginRoute.termsAgreement)
+        signedInRouter.authRouter.push(LoginRoute.termsAgreement(.reagreement))
 
         #expect(signedInRouter.authPath.isEmpty)
     }
@@ -226,7 +226,7 @@ struct ScopedRouterTests {
     func push_authScope_keepsTabPath() {
         let signedOutRouter = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedOut)
 
-        signedOutRouter.authRouter.push(LoginRoute.termsAgreement)
+        signedOutRouter.authRouter.push(LoginRoute.termsAgreement(.reagreement))
 
         #expect(signedOutRouter[path: .home].isEmpty)
     }

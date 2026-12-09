@@ -3,11 +3,13 @@
 //  LoginDemo
 //
 //  Login 화면만 띄우는 데모 앱. 첫 화면에서 스플래시·로그인·탈퇴 차단 시트로 간다.
-//  로그인 버튼은 앱처럼 약관 동의를 push 하고, 동의하면 알림으로 알린다.
+//  로그인 버튼은 스텁 인증(처음 온 사람)으로 로그인해 약관 동의를 push 하고, 동의하면 알림으로 알린다.
 //  앱의 RootView 가 하는 일(스택 생성, Route → 화면 매핑, 라우터 모달 표시)을 Login 범위에서만 흉내 낸다.
 //
 
 import DesignSystem
+import Domain
+import DomainTesting
 import Login
 import LoginInterface
 import Navigation
@@ -35,7 +37,10 @@ struct LoginDemoApp: App {
                 List {
                     Button("스플래시") { isShowingSplash = true }
                     Button("로그인 → 약관 동의") { isShowingLogin = true }
-                    Button("약관 동의") { router.push(LoginRoute.termsAgreement) }
+                    Button("약관 동의(가입)") {
+                        router.push(LoginRoute.termsAgreement(.signUp(signupToken: DemoValue.signupToken)))
+                    }
+                    Button("약관 동의(재동의)") { router.push(LoginRoute.termsAgreement(.reagreement)) }
                     Button("탈퇴 계정 차단 시트") { router.present(LoginRoute.withdrawnAccount, style: .sheet) }
                 }
                 .navigationTitle("Login Demo")
@@ -43,8 +48,14 @@ struct LoginDemoApp: App {
                     screen(for: route)
                 }
                 .navigationDestination(isPresented: $isShowingLogin) {
-                    LoginView { _ in router.push(LoginRoute.termsAgreement) }
-                        .toolbar(.hidden, for: .navigationBar)
+                    LoginView(viewModel: LoginViewModel(
+                        authRepository: DemoValue.firstVisitAuth,
+                        credentialProvider: StubSocialCredentialProvider(),
+                        onSignedIn: { didAgree = true },
+                        onTermsRequired: { router.push(LoginRoute.termsAgreement($0)) },
+                        onWithdrawnMember: { router.present(LoginRoute.withdrawnAccount, style: .sheet) }
+                    ))
+                    .toolbar(.hidden, for: .navigationBar)
                 }
             }
             .fullScreenCover(isPresented: $isShowingSplash) {
@@ -63,8 +74,14 @@ struct LoginDemoApp: App {
     @ViewBuilder
     private func screen(for route: LoginRoute) -> some View {
         switch route {
-        case .termsAgreement:
-            TermsAgreementView(state: .sample) { didAgree = true }
+        case let .termsAgreement(purpose):
+            TermsAgreementView(viewModel: TermsAgreementViewModel(
+                purpose: purpose,
+                authRepository: StubAuthRepository(),
+                termsRepository: StubTermsRepository(),
+                onCompleted: { didAgree = true },
+                onRestartSignIn: { router.popToRoot() }
+            ))
         case .withdrawnAccount:
             WithdrawnAccountSheet(router: router)
         }
@@ -92,4 +109,12 @@ private struct DemoModal: Identifiable {
     var id: LoginRoute {
         route
     }
+}
+
+private enum DemoValue {
+    /// 처음 온 사람으로 로그인되는 스텁. 로그인하면 약관 동의로 간다.
+    static let firstVisitAuth = StubAuthRepository(
+        signInResult: .success(.signupRequired(SignupToken(signupToken)))
+    )
+    static let signupToken = "demo-signup-token"
 }

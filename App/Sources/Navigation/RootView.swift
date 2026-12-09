@@ -33,6 +33,17 @@ struct RootView: View {
             }
         }
         .animation(Motion.phase, value: router.phase)
+        // 앱 수명 동안 세션 상태를 따른다. 스플래시는 최소 표시 시간과 첫 상태(저장된 세션 여부)를 모두 기다린다.
+        .task {
+            await AppContainer.followSessionStatuses(
+                container.authRepository.sessionStatuses(),
+                session: router,
+                waitForSplash: {
+                    // 취소는 앱이 끝난다는 뜻이라 기다릴 이유가 없다.
+                    try? await Task.sleep(for: Timing.splashDuration)
+                }
+            )
+        }
         // 모달 바인딩은 단계 분기 바깥에 둔다. 로그인 화면 위에서 띄운 시트(탈퇴 계정 차단)도 같은 자리에서 뜬다.
         // 단계가 바뀌면 `AppRouter` 가 모달을 비우므로 이전 단계의 시트가 새 단계 위에 남지 않는다.
         .sheet(item: $router[presented: .sheet]) { presented in
@@ -43,18 +54,9 @@ struct RootView: View {
         }
     }
 
-    /// 지금은 기다릴 초기화 작업이 없어 짧게 보이고 넘어간다. 서버 연동 때 세션 확인 작업으로 바꾼다.
+    /// 언제 넘어갈지는 세션 상태 구독(`followSessionStatuses`)이 정한다.
     private var splash: some View {
         container.makeSplashView()
-            .task {
-                do {
-                    try await Task.sleep(for: Timing.splashDuration)
-                } catch {
-                    // 취소는 스플래시가 사라졌다는 뜻이라 넘길 단계가 없다.
-                    return
-                }
-                router.finishSplash()
-            }
     }
 
     private var authFlow: some View {

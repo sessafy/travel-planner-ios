@@ -38,6 +38,11 @@ let project = Project.app(
         // IDFA 를 수집하지 않는 제품(GoogleAppMeasurementCore). IdentitySupport 는 넣지 않는다.
         .external(name: "FirebaseAnalyticsCore"),
         .external(name: "FirebaseRemoteConfig"),
+        // 소셜 로그인 SDK 도 App 의 어댑터(App/Sources/SocialLogin)만 쓴다.
+        .external(name: "KakaoSDKAuth"),
+        .external(name: "KakaoSDKCommon"),
+        .external(name: "KakaoSDKUser"),
+        .external(name: "NidThirdPartyLogin"),
     ],
     testDependencies: [
         // 테스트가 직접 import 하는 모듈. 앱을 거쳐 링크돼도 명시해야 `tuist inspect dependencies` 가 통과한다.
@@ -89,6 +94,15 @@ let project = Project.app(
         "ITSAppUsesNonExemptEncryption": false,
         // 시안이 라이트뿐이라 앱을 라이트로 고정한다. 다크 시안이 오면 이 키를 지우고 색 토큰의 다크 값을 채운다.
         "UIUserInterfaceStyle": "Light",
+        // 카카오톡·네이버 앱이 설치돼 있는지 확인해 앱으로 로그인한다. 없으면 SDK 가 웹 로그인으로 넘어간다.
+        "LSApplicationQueriesSchemes": [
+            "kakaokompassauth",
+            "kakaolink",
+            "naversearchapp",
+            "naversearchthirdlogin",
+        ],
+        // 네이버 SDK 초기화에 넘긴다. 같은 값이 URL Types 에 등록된다(`AppConstants.socialLoginURLSchemes`).
+        "NAVER_LOGIN_URL_SCHEME": .string(AppConstants.naverLoginURLScheme),
         // 임시 서버. 도메인·HTTPS 가 정해지면 이 키와 xcconfig 의 API_BASE_URL 값을 되돌린다.
         // 구성별로 나눌 수 없어 Release 에도 들어간다. 배포 전에 반드시 되돌린다.
         "NSAppTransportSecurity": [
@@ -103,6 +117,8 @@ let project = Project.app(
         // 원격 푸시. 값은 xcconfig 의 APS_ENVIRONMENT(Debug: development, Release: production)다.
         // 실기기에 설치하려면 개발자 계정의 App ID 에 Push Notifications 기능이 켜져 있어야 한다.
         "aps-environment": "$(APS_ENVIRONMENT)",
+        // Sign in with Apple. 개발자 계정의 App ID 에 Sign in with Apple 기능이 켜져 있어야 한다.
+        "com.apple.developer.applesignin": ["Default"],
     ]),
     extensions: [
         // 알림 표시 전에 payload 의 이미지를 붙인다. payload 규약은 Push 모듈에 있다.
