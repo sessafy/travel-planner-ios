@@ -232,11 +232,11 @@ public struct RemoteTripRepository: TripRepository {
     /// 400 은 BAD_REQUEST, REGION_NOT_FOUND, INVALID_TRIP_PERIOD 세 가지라 code 로 나눈다.
     private static func badRequestError(code: String?) -> TripError {
         switch code {
-        case ErrorCode.invalidTripPeriod:
+        case TripErrorCode.invalidTripPeriod:
             .invalidPeriod
-        case ErrorCode.regionNotFound:
+        case TripErrorCode.regionNotFound:
             .regionNotFound
-        case ErrorCode.badRequest:
+        case TripErrorCode.badRequest:
             .invalidInput
         default:
             .unavailable
@@ -245,13 +245,14 @@ public struct RemoteTripRepository: TripRepository {
 
     /// 403 은 NOT_TRIP_PLANNER, NOT_TRIP_MEMBER, PLANNER_CANNOT_LEAVE 세 가지라 code 로 나눈다.
     /// 멤버가 아니면 볼 수 없는 여행이므로 화면에는 없는 여행과 같다.
-    private static func forbiddenError(code: String?) -> TripError {
+    /// 후보(`RemoteTripRepository+Candidate.swift`)도 쓴다.
+    static func forbiddenError(code: String?) -> TripError {
         switch code {
-        case ErrorCode.notTripPlanner:
+        case TripErrorCode.notTripPlanner:
             .notPlanner
-        case ErrorCode.notTripMember:
+        case TripErrorCode.notTripMember:
             .notFound
-        case ErrorCode.plannerCannotLeave:
+        case TripErrorCode.plannerCannotLeave:
             .plannerCannotLeave
         default:
             .unavailable
@@ -259,12 +260,14 @@ public struct RemoteTripRepository: TripRepository {
     }
 }
 
-/// 실패 응답 `code` 중 같은 status 안에서 나눠야 하는 값.
-private enum ErrorCode {
+/// 실패 응답 `code` 중 같은 status 안에서 나눠야 하는 값. 후보 extension 도 쓰므로 모듈 안에서 보이게 둔다.
+enum TripErrorCode {
     static let badRequest = "BAD_REQUEST"
     static let regionNotFound = "REGION_NOT_FOUND"
     static let invalidTripPeriod = "INVALID_TRIP_PERIOD"
     static let notTripPlanner = "NOT_TRIP_PLANNER"
     static let notTripMember = "NOT_TRIP_MEMBER"
     static let plannerCannotLeave = "PLANNER_CANNOT_LEAVE"
+    static let candidateNotFound = "CANDIDATE_NOT_FOUND"
+    static let tripNotFound = "TRIP_NOT_FOUND"
 }

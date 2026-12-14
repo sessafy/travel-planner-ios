@@ -3,40 +3,61 @@
 //  Trip
 //
 
+import Domain
+
 /// 후보 탭의 장소 한 곳. 표시용 값이다.
+///
+/// 서버 후보에서 만드는 변환은 `TripCandidate+Domain` 에 있다.
 public struct TripCandidate: Identifiable, Hashable, Sendable {
     public init(
-        id: String,
+        id: PlaceCandidateID,
         name: String,
-        dayNumber: Int,
-        address: String,
-        proposer: String,
+        scheduledDays: [Int],
+        address: String?,
+        proposer: String?,
         memo: String?,
         likeCount: Int,
         dislikeCount: Int,
-        myReaction: TripReaction?
+        myReaction: TripReaction?,
+        reactionGroup: TripReactionCategory?
     ) {
         self.id = id
         self.name = name
-        self.dayNumber = dayNumber
+        self.scheduledDays = scheduledDays
         self.address = address
         self.proposer = proposer
         self.memo = memo
         self.likeCount = likeCount
         self.dislikeCount = dislikeCount
         self.myReaction = myReaction
+        self.reactionGroup = reactionGroup
     }
 
-    public let id: String
+    public let id: PlaceCandidateID
     public let name: String
-    /// 몇째 날 후보인지. 1부터 센다.
-    public let dayNumber: Int
-    public let address: String
-    /// 제안한 동행자 닉네임.
-    public let proposer: String
+    /// 이 후보가 들어간 일정의 DAY 번호들. 1부터 센다. 일정에 없으면 비어 있다.
+    public let scheduledDays: [Int]
+    /// 없으면 주소를 그리지 않는다.
+    public let address: String?
+    /// 제안한 멤버 닉네임. 탈퇴한 회원이면 `nil` 이다(`displayProposer`).
+    public let proposer: String?
     /// 없으면 메모 상자를 그리지 않는다.
     public let memo: String?
     public let likeCount: Int
     public let dislikeCount: Int
     public let myReaction: TripReaction?
+    /// 서버가 나눈 반응 묶음. 어느 묶음에도 들지 않으면(반응 없음) `nil`.
+    public let reactionGroup: TripReactionCategory?
+
+    /// 제안자 닉네임. 탈퇴한 회원이면 "탈퇴한 회원".
+    var displayProposer: String {
+        proposer ?? String(localized: "탈퇴한 회원", bundle: .module)
+    }
+
+    /// "주소 · 제안자 제안". 주소가 없으면 "제안자 제안".
+    var addressAndProposer: String {
+        let proposed = String(localized: "\(displayProposer) 제안", bundle: .module)
+        guard let address else { return proposed }
+        return String(localized: "\(address) · \(proposed)", bundle: .module)
+    }
 }

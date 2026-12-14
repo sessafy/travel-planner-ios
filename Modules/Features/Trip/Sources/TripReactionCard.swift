@@ -19,8 +19,10 @@ struct TripReactionCard: View {
             VStack(spacing: Layout.nameSpacing) {
                 Text(candidate.name)
                     .appText(\.titleSmall, color: \.textPrimary)
-                Text(candidate.address)
-                    .appText(\.bodySmall, color: \.textSecondary)
+                if let address = candidate.address {
+                    Text(address)
+                        .appText(\.bodySmall, color: \.textSecondary)
+                }
             }
             if let memo = candidate.memo {
                 Text(memo)
@@ -33,7 +35,7 @@ struct TripReactionCard: View {
                         in: RoundedRectangle(cornerRadius: theme.metrics.radius.sm, style: .continuous)
                     )
             }
-            Text(String(localized: "\(candidate.proposer) 님이 제안", bundle: .module))
+            Text(String(localized: "\(candidate.displayProposer) 님이 제안", bundle: .module))
                 .appText(\.caption, color: \.textSecondary)
         }
         .multilineTextAlignment(.center)

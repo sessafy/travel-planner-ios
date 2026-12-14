@@ -7,7 +7,8 @@ import Domain
 import Foundation
 import Observation
 
-/// 여행 상세의 상태와 동작. 여행을 읽고, 역할에 맞는 "더보기" 항목을 정하고, 삭제·나가기를 한다.
+/// 여행 상세의 상태와 동작. 여행·후보·반응 현황을 읽고, 역할에 맞는 "더보기" 항목을 정하고, 삭제·나가기와
+/// 후보 반응 저장을 한다.
 ///
 /// 시트·화면 이동은 지금처럼 `TripDetailView` 가 `router` 로 한다. 삭제·나가기가 성공해 상세를 닫는 일만
 /// 생성할 때 받은 `onClosed` 로 띄운 쪽(App)에 맡긴다(모달 문맥의 라우터는 탭 스택을 pop 할 수 없다).
@@ -15,11 +16,17 @@ import Observation
 @Observable
 public final class TripDetailViewModel {
     /// - Parameter onClosed: 삭제·나가기가 성공해 이 여행을 더 볼 수 없을 때.
-    public convenience init(id: TripID, tripRepository: any TripRepository, onClosed: @escaping () -> Void) {
+    public convenience init(
+        id: TripID,
+        tripRepository: any TripRepository,
+        candidateRepository: any CandidateRepository,
+        onClosed: @escaping () -> Void
+    ) {
         let calendar = TripCalendar.seoul
         self.init(
             id: id,
             tripRepository: tripRepository,
+            candidateRepository: candidateRepository,
             calendar: calendar,
             today: { LocalDate(date: Date(), in: calendar) },
             onClosed: onClosed
@@ -30,12 +37,14 @@ public final class TripDetailViewModel {
     init(
         id: TripID,
         tripRepository: any TripRepository,
+        candidateRepository: any CandidateRepository,
         calendar: Calendar,
         today: @escaping () -> LocalDate,
         onClosed: @escaping () -> Void
     ) {
         self.id = id
         self.tripRepository = tripRepository
+        self.candidateRepository = candidateRepository
         self.calendar = calendar
         self.today = today
         self.onClosed = onClosed
@@ -47,10 +56,16 @@ public final class TripDetailViewModel {
     public private(set) var menuItems: [TripDetailMenuItem] = []
     /// 삭제·나가기 중이다. 진행 중에는 다시 부르지 않는다.
     public private(set) var isClosing = false
-    /// 알림으로 보여 줄 실패(새로고침·삭제·나가기). 알림을 닫으면 `nil` 로 되돌린다.
+    /// 알림으로 보여 줄 실패(새로고침·삭제·나가기·반응). 알림을 닫으면 `nil` 로 되돌린다.
     public var failure: TripError?
+    /// 반응 저장이 진행 중인 후보. 같은 후보의 다음 탭은 끝날 때까지 무시한다(결정 C6).
+    public private(set) var reactingCandidateIDs: Set<PlaceCandidateID> = []
+    /// 반응 저장이 실패할 때마다 1 씩 는다. 화면은 이 값이 바뀌면 칩 선택을 읽은 값으로 되돌린다.
+    /// 다시 읽은 값이 이전과 같으면 `state` 가 바뀌지 않아 화면이 되돌릴 계기가 없기 때문이다.
+    public private(set) var reactionRollbackCount = 0
 
     @ObservationIgnored private let tripRepository: any TripRepository
+    @ObservationIgnored private let candidateRepository: any CandidateRepository
     @ObservationIgnored private let onClosed: () -> Void
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let today: () -> LocalDate
@@ -72,8 +87,8 @@ public final class TripDetailViewModel {
         // 화면이 사라져 취소됐으면 결과를 버린다. 취소도 `.unavailable` 로 오므로 실패 화면을 그리면 안 된다.
         guard !Task.isCancelled else { return }
         switch result {
-        case let .success(detail):
-            apply(detail)
+        case let .success(loaded):
+            apply(loaded)
         case let .failure(error):
             state = .failed(error)
         }
@@ -84,9 +99,48 @@ public final class TripDetailViewModel {
         await reload(showsFailure: true)
     }
 
-    /// 이 여행이 수정됐다는 알림이 오면 다시 읽는다. 화면의 `.task` 가 취소하면 끝난다.
+    /// 이 여행이 수정됐거나 후보·반응이 바뀌었다는 알림이 오면 다시 읽는다. 화면의 `.task` 가 취소하면 끝난다.
     public func observeChanges() async {
-        for await change in await tripRepository.tripChanges() where change == .updated(id) {
+        let id = id
+        let isMine: (TripChange) -> Bool = { $0 == .updated(id) || $0 == .candidatesChanged(id) }
+        for await change in await tripRepository.tripChanges() where isMine(change) {
+            await reload(showsFailure: false)
+        }
+    }
+
+    /// 칩 탭에서 부른다. 저장 중 표시를 곧바로 올리고 저장은 화면 수명과 분리된 Task 에서 한다.
+    ///
+    /// 표시를 Task 안에서 올리면 칩이 바뀐 뒤 Task 가 돌기 전에 끝난 다시 읽기가 이 후보를 저장 중으로 모르고
+    /// 칩을 되돌린다. 같은 후보의 요청이 진행 중이면 무시하고 `nil` 을 돌려준다.
+    /// 돌려주는 Task 는 테스트가 저장 끝을 기다리는 데 쓴다.
+    @discardableResult
+    public func startReaction(candidateID: PlaceCandidateID, reaction: TripReaction?) -> Task<Void, Never>? {
+        guard reactingCandidateIDs.insert(candidateID).inserted else { return nil }
+        return Task { await saveReaction(candidateID: candidateID, reaction: reaction) }
+    }
+
+    /// 후보에 내 반응을 남긴다. `reaction` 이 `nil` 이면 반응을 지운다.
+    ///
+    /// 칩은 화면이 먼저 바꿔 보인다. 성공하면 변경 알림으로 다시 읽어 수가 맞춰지고, 실패하면 알림을 띄우고
+    /// 칩을 되돌린 뒤 다시 읽어 서버 값으로 맞춘다. 같은 후보의 요청이 진행 중이면 무시한다.
+    public func react(candidateID: PlaceCandidateID, reaction: TripReaction?) async {
+        guard reactingCandidateIDs.insert(candidateID).inserted else { return }
+        await saveReaction(candidateID: candidateID, reaction: reaction)
+    }
+
+    /// 저장 중 표시가 이미 올라 있는 후보의 반응을 저장한다.
+    private func saveReaction(candidateID: PlaceCandidateID, reaction: TripReaction?) async {
+        do {
+            _ = try await candidateRepository.setReaction(
+                tripID: id,
+                candidateID: candidateID,
+                reaction?.placeReaction
+            )
+            reactingCandidateIDs.remove(candidateID)
+        } catch {
+            reactingCandidateIDs.remove(candidateID)
+            failure = error
+            reactionRollbackCount += 1
             await reload(showsFailure: false)
         }
     }
@@ -144,8 +198,8 @@ public final class TripDetailViewModel {
             return
         }
         switch result {
-        case let .success(detail):
-            apply(detail)
+        case let .success(loaded):
+            apply(loaded)
         case let .failure(error):
             stopRefreshing()
             if alertsFailure {
@@ -160,17 +214,51 @@ public final class TripDetailViewModel {
         }
     }
 
-    private func fetch() async -> Result<TripDetail, TripError> {
+    /// 여행·후보·반응 현황을 함께 읽는다. 셋 다 성공해야 화면을 그린다(결정 C7). 실패는 여행, 후보, 현황 순으로 하나를 고른다.
+    private func fetch() async -> Result<LoadedTrip, TripError> {
+        let id = id
+        let tripRepository = tripRepository
+        let candidateRepository = candidateRepository
+        async let detail = Self.result { () async throws(TripError) in
+            try await tripRepository.fetchTrip(id: id)
+        }
+        async let candidates = Self.result { () async throws(TripError) in
+            try await candidateRepository.fetchCandidates(tripID: id, sort: .added)
+        }
+        async let status = Self.result { () async throws(TripError) in
+            try await candidateRepository.fetchReactionStatus(tripID: id)
+        }
+        let results = await (detail, candidates, status)
         do {
-            return try await .success(tripRepository.fetchTrip(id: id))
+            return try .success(LoadedTrip(
+                detail: results.0.get(),
+                candidates: results.1.get().candidates,
+                status: results.2.get()
+            ))
         } catch {
             return .failure(error)
         }
     }
 
-    private func apply(_ detail: TripDetail) {
-        state = .loaded(TripDetailViewState(detail: detail, calendar: calendar), isRefreshing: false)
-        menuItems = Self.menuItems(for: detail, today: today())
+    private nonisolated static func result<Value: Sendable>(
+        _ operation: @Sendable () async throws(TripError) -> Value
+    ) async -> Result<Value, TripError> {
+        do {
+            return try await .success(operation())
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    private func apply(_ loaded: LoadedTrip) {
+        let viewState = TripDetailViewState(
+            detail: loaded.detail,
+            candidates: loaded.candidates,
+            status: loaded.status,
+            calendar: calendar
+        )
+        state = .loaded(viewState, isRefreshing: false)
+        menuItems = Self.menuItems(for: loaded.detail, today: today())
     }
 
     /// 계획자는 수정·삭제, 동행자는 나가기. 수정은 확정 전이고 아직 시작하지 않은 여행만 보인다.
@@ -185,4 +273,11 @@ public final class TripDetailViewModel {
             [.leave]
         }
     }
+}
+
+/// 상세 한 번 읽기의 결과.
+private struct LoadedTrip: Sendable {
+    let detail: TripDetail
+    let candidates: [PlaceCandidate]
+    let status: ReactionStatus
 }

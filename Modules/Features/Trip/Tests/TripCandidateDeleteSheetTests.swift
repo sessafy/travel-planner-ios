@@ -3,6 +3,7 @@
 //  TripTests
 //
 
+import Domain
 import Testing
 @testable import Trip
 
@@ -12,15 +13,16 @@ struct TripCandidateDeleteSheetTests {
     @Test
     func title_후보있음_이름을넣어물음() {
         let candidate = TripCandidate(
-            id: "beach",
+            id: PlaceCandidateID(test: "beach"),
             name: "해변",
-            dayNumber: 1,
+            scheduledDays: [1],
             address: "",
             proposer: "",
             memo: nil,
             likeCount: 0,
             dislikeCount: 0,
-            myReaction: nil
+            myReaction: nil,
+            reactionGroup: nil
         )
 
         #expect(TripCandidateDeleteSheet.title(for: candidate) == "해변을 삭제할까요?")
@@ -34,15 +36,16 @@ struct TripCandidateDeleteSheetTests {
     @Test(arguments: ["해변 ", "  해변", "\n해변\t"])
     func title_이름앞뒤공백_공백을빼고조사를붙임(name: String) {
         let candidate = TripCandidate(
-            id: "beach",
+            id: PlaceCandidateID(test: "beach"),
             name: name,
-            dayNumber: 1,
+            scheduledDays: [1],
             address: "",
             proposer: "",
             memo: nil,
             likeCount: 0,
             dislikeCount: 0,
-            myReaction: nil
+            myReaction: nil,
+            reactionGroup: nil
         )
 
         #expect(TripCandidateDeleteSheet.title(for: candidate) == "해변을 삭제할까요?")

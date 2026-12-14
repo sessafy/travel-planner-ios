@@ -6,12 +6,14 @@
 #if DEBUG
     import Domain
 
-    /// UI 테스트가 서버 없이 홈·여행 화면을 확인하도록 고정 여행을 돌려주는 `TripRepository`·`InvitationRepository`.
+    /// UI 테스트가 서버 없이 홈·여행 화면을 확인하도록 고정 여행을 돌려주는
+    /// `TripRepository`·`InvitationRepository`·`CandidateRepository`.
     ///
     /// Release 에는 들어가지 않는다. 스텁 인증으로 실행할 때만 쓴다(UI 테스트에는 실제 토큰이 없다).
     /// 상태를 두지 않는다. 변경은 성공한 척만 하고 `tripChanges()` 는 값 없이 바로 끝난다.
     /// 초대는 코드마다 정해진 결과를 준다(`InvitationCode`). UI 테스트가 같은 코드를 쓴다.
-    struct UITestTripRepository: TripRepository, InvitationRepository {
+    /// 후보는 여행마다 같은 고정 후보(`StubCandidate`)다. 반응·추가·삭제는 저장하지 않고 성공한 척만 한다.
+    struct UITestTripRepository: TripRepository, InvitationRepository, CandidateRepository {
         /// `true` 면 내 여행 목록이 비어 빈 홈이 보인다(`UITestLaunchArgument.sampleEmptyHome`).
         let isEmpty: Bool
 
@@ -116,6 +118,59 @@
             }
         }
 
+        // MARK: CandidateRepository
+
+        func fetchCandidates(tripID _: TripID, sort _: CandidateSort) async throws(TripError) -> PlaceCandidateList {
+            PlaceCandidateList(candidates: StubCandidate.all, hiddenCount: 0)
+        }
+
+        func addCandidate(tripID _: TripID, _ draft: PlaceCandidateDraft) async throws(TripError) -> PlaceCandidate {
+            PlaceCandidate(
+                id: PlaceCandidateID(StubCandidate.createdID),
+                name: draft.name,
+                address: draft.address,
+                memo: draft.memo,
+                suggester: StubCandidate.suggester,
+                likeCount: 0,
+                dislikeCount: 0,
+                myReaction: nil,
+                scheduledDays: []
+            )
+        }
+
+        func deleteCandidate(tripID _: TripID, candidateID _: PlaceCandidateID) async throws(TripError) {}
+
+        func setReaction(
+            tripID _: TripID,
+            candidateID: PlaceCandidateID,
+            _ reaction: PlaceReaction?
+        ) async throws(TripError) -> PlaceCandidate {
+            guard let candidate = StubCandidate.all.first(where: { $0.id == candidateID }) else {
+                throw .candidateNotFound
+            }
+            return PlaceCandidate(
+                id: candidate.id,
+                name: candidate.name,
+                address: candidate.address,
+                memo: candidate.memo,
+                suggester: candidate.suggester,
+                likeCount: candidate.likeCount,
+                dislikeCount: candidate.dislikeCount,
+                myReaction: reaction,
+                scheduledDays: candidate.scheduledDays
+            )
+        }
+
+        /// 계획자 혼자인 여행이라 응답 인원은 0/1 이다. 후보는 반응이 없다.
+        func fetchReactionStatus(tripID _: TripID) async throws(TripError) -> ReactionStatus {
+            ReactionStatus(
+                memberCount: 1,
+                respondedMemberCount: 0,
+                members: [MemberReactionProgress(memberID: StubTrip.plannerID, reactedCount: 0, hasResponded: false)],
+                candidates: StubCandidate.all.map { CandidateReactionSummary(candidateID: $0.id, group: .none) }
+            )
+        }
+
         /// 목록·상세는 내가 만든 여행(계획자)이고, 초대로 참여한 여행은 동행자다.
         private func detail(id: TripID, myRole: TripRole = .planner) -> TripDetail {
             TripDetail(
@@ -149,6 +204,32 @@
         static let deleted = "GONE00"
         /// 미리보기가 오래 걸린다(로딩 화면이 남는다).
         static let slow = "SL0W00"
+    }
+
+    /// 여행마다 같은 고정 후보. 동행자 반응 화면이 카드 수만큼 넘긴다.
+    private enum StubCandidate {
+        static let createdID: Int64 = 99
+        static let seaID: Int64 = 1
+        static let marketID: Int64 = 2
+        static let suggester = CandidateSuggester(memberID: StubTrip.plannerID, nickname: StubTrip.plannerNickname)
+        static let all = [
+            candidate(id: seaID, name: "UI 테스트 바다"),
+            candidate(id: marketID, name: "UI 테스트 시장"),
+        ]
+
+        private static func candidate(id: Int64, name: String) -> PlaceCandidate {
+            PlaceCandidate(
+                id: PlaceCandidateID(id),
+                name: name,
+                address: nil,
+                memo: nil,
+                suggester: suggester,
+                likeCount: 0,
+                dislikeCount: 0,
+                myReaction: nil,
+                scheduledDays: []
+            )
+        }
     }
 
     private enum StubTrip {

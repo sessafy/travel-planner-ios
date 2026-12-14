@@ -15,6 +15,12 @@ public enum TripFixtureValue {
     public static let planner: Int64 = 7
     /// 동행자 회원.
     public static let companion: Int64 = 8
+    /// 첫 장소 후보(`PlaceCandidate.fixture()`).
+    public static let candidate: Int64 = 301
+    /// 둘째 장소 후보(`PlaceCandidateList.fixture()` 의 두 번째).
+    public static let secondCandidate: Int64 = 302
+    /// `PlaceCandidateList.fixture()` 의 후보 수.
+    public static let candidateCountInList = 2
     public static let maxMemberCount = 4
     /// 초대 미리보기의 지금 인원.
     public static let memberCount = 2

@@ -4,7 +4,7 @@
 //
 //  Trip 화면만 띄우는 데모 앱. 첫 화면에서 여행 만들기와 여행 상세, 초대 링크 진입으로 간다.
 //  앱의 RootView 가 하는 일(스택 생성, Route → 화면 매핑, 라우터 모달 표시)을 Trip 범위에서만 흉내 낸다.
-//  서버와 잇는 화면(상세)은 스텁 저장소(`StubTripRepository`)를 쓴다. 상세는 식별자와 상관없이 픽스처를 보여 준다.
+//  서버와 잇는 화면(상세·후보)은 스텁 저장소(`StubTripRepository`, `StubCandidateRepository`)를 쓴다. 상세는 식별자와 상관없이 픽스처를 보여 준다.
 //
 
 import DesignSystem
@@ -28,6 +28,7 @@ struct TripDemoApp: App {
 
     @State private var router = Router()
     private let tripRepository = StubTripRepository()
+    private let candidateRepository = StubCandidateRepository()
 
     var body: some Scene {
         WindowGroup {
@@ -78,10 +79,7 @@ struct TripDemoApp: App {
                 router.push(TripRoute.invite(id: id, isNewlyCreated: true))
             }))
         case let .detail(id):
-            TripDetailView(
-                viewModel: TripDetailViewModel(id: id, tripRepository: tripRepository, onClosed: { router.pop() }),
-                router: router
-            )
+            TripDetailView(viewModel: detailViewModel(id: id, onClosed: { router.pop() }), router: router)
         case let .edit(id):
             TripEditView(
                 viewModel: TripEditViewModel(id: id, tripRepository: tripRepository, onSaved: { router.pop() })
@@ -91,15 +89,18 @@ struct TripDemoApp: App {
         case let .invitation(code):
             TripInvitationView(viewModel: invitationViewModel(code: code), router: router)
         case let .candidateReactions(tripID):
-            TripCandidateReactionView(state: .sample(for: tripID), router: router)
+            TripCandidateReactionView(viewModel: reactionViewModel(tripID: tripID), router: router)
         case let .suggestPlace(tripID):
-            TripPlaceSuggestView(state: .sample(for: tripID), router: router)
+            TripPlaceSuggestView(viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.pop() }))
         case let .addCandidate(tripID):
-            TripCandidateAddSheet(state: .sample(for: tripID), router: router)
-        case let .duplicateCandidate(tripID, candidateID):
-            TripCandidateDuplicateSheet(state: .sample(for: tripID), candidateID: candidateID, router: router)
+            TripCandidateAddSheet(viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.dismiss() }))
         case let .deleteCandidate(tripID, candidateID):
-            TripCandidateDeleteSheet(state: .sample(for: tripID), candidateID: candidateID, router: router)
+            TripCandidateDeleteSheet(
+                viewModel: candidateDeleteViewModel(tripID: tripID, candidateID: candidateID, onDeleted: {
+                    router.dismiss()
+                }),
+                router: router
+            )
         case .cancelConfirmation:
             TripCancelConfirmationSheet(router: router)
         case let .pickCandidates(tripID, dayID):
@@ -111,6 +112,41 @@ struct TripDemoApp: App {
         case let .confirmed(id):
             TripConfirmedView(state: .sample(for: id), invite: .sample(for: id), router: router)
         }
+    }
+
+    private func detailViewModel(id: TripID, onClosed: @escaping () -> Void) -> TripDetailViewModel {
+        TripDetailViewModel(
+            id: id,
+            tripRepository: tripRepository,
+            candidateRepository: candidateRepository,
+            onClosed: onClosed
+        )
+    }
+
+    private func reactionViewModel(tripID: TripID) -> TripCandidateReactionViewModel {
+        TripCandidateReactionViewModel(
+            tripID: tripID,
+            tripRepository: tripRepository,
+            candidateRepository: candidateRepository
+        )
+    }
+
+    /// 계획자의 후보 추가 시트와 동행자의 장소 제안이 함께 쓴다.
+    private func candidateFormViewModel(tripID: TripID, onAdded: @escaping () -> Void) -> TripCandidateFormViewModel {
+        TripCandidateFormViewModel(tripID: tripID, candidateRepository: candidateRepository, onAdded: onAdded)
+    }
+
+    private func candidateDeleteViewModel(
+        tripID: TripID,
+        candidateID: PlaceCandidateID,
+        onDeleted: @escaping () -> Void
+    ) -> TripCandidateDeleteViewModel {
+        TripCandidateDeleteViewModel(
+            tripID: tripID,
+            candidateID: candidateID,
+            candidateRepository: candidateRepository,
+            onDeleted: onDeleted
+        )
     }
 
     private func inviteViewModel(id: TripID) -> TripInviteViewModel {

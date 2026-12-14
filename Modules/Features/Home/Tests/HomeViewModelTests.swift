@@ -113,6 +113,23 @@ struct HomeViewModelTests {
     }
 
     @Test
+    func observeChanges_후보변경_다시조회하지않는다() async {
+        let trips = StubTripRepository()
+        let viewModel = makeViewModel(trips: trips)
+        await viewModel.load()
+        let observing = Task { await viewModel.observeChanges() }
+        await trips.waitForSubscribers(count: 1)
+
+        await trips.send(.candidatesChanged(TripID(TripFixtureValue.trip)))
+        // 뒤따르는 변경 하나로, 두 번째 조회가 이 변경 때문인지로 무시를 확인한다.
+        await trips.send(.updated(TripID(TripFixtureValue.trip)))
+        await trips.waitForCalls(count: 2)
+
+        #expect(await trips.calls.count == 2)
+        observing.cancel()
+    }
+
+    @Test
     func reload_겹쳐서먼저시작한쪽이늦게실패_새목록을유지() async throws {
         let trips = StubTripRepository()
         let viewModel = makeViewModel(trips: trips)

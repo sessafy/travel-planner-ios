@@ -30,7 +30,7 @@ struct TripReactionStatsCard: View {
             separator
             cell(
                 title: String(localized: "멤버 응답", bundle: .module),
-                value: String(localized: "\(tally.respondedMemberCount)/\(tally.memberCount)", bundle: .module),
+                value: memberResponse,
                 color: \.textPrimary
             )
         }
@@ -44,6 +44,14 @@ struct TripReactionStatsCard: View {
             RoundedRectangle(cornerRadius: theme.metrics.radius.md, style: .continuous)
                 .strokeBorder(theme.colors.border, lineWidth: theme.metrics.border.regular)
         }
+    }
+
+    /// "응답/전체". 현황을 읽기 전이면 빈 칸 표시.
+    private var memberResponse: String {
+        guard let responded = tally.respondedMemberCount, let total = tally.memberCount else {
+            return Placeholder.unknown
+        }
+        return String(localized: "\(responded)/\(total)", bundle: .module)
     }
 
     private func cell(title: String, value: String, color: KeyPath<ColorTokens, Color>) -> some View {
@@ -71,4 +79,9 @@ struct TripReactionStatsCard: View {
         static let cellSpacing: CGFloat = 4
         static let separatorHeight: CGFloat = 40
     }
+}
+
+private enum Placeholder {
+    /// 아직 모르는 값.
+    static let unknown = "–"
 }

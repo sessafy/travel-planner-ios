@@ -20,6 +20,8 @@ public enum TripError: Error, Equatable, Sendable {
     case invalidPeriod
     /// 없는 지역이다.
     case regionNotFound
+    /// 없는 장소 후보다. (이미 지워짐)
+    case candidateNotFound
     /// 서버가 받지 않는 입력이다. (이름 길이 등)
     case invalidInput
     /// 지금은 처리할 수 없다. (연결 실패, 서버 오류, 인증 만료 등) 다시 시도하면 된다.

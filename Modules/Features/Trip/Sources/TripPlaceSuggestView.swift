@@ -4,26 +4,22 @@
 //
 
 import DesignSystem
-import Navigation
+import Domain
 import SwiftUI
 
 /// 동행자의 장소 제안(시안 86:2187). 장소명·주소·메모를 받아 후보로 제안한다.
 ///
-/// 서버 연동 전이라 실제로 제안하지는 않고 이전 화면으로 돌아간다.
+/// 같은 이름의 후보가 있으면 안내 시트를 띄운다. "추가하기"는 시트가 다 닫힌 뒤 제안을 보내
+/// 실패 알림이 닫히는 시트와 겹치지 않게 한다. 제안하면 이전 화면으로 돌아간다(`onAdded`).
 public struct TripPlaceSuggestView: View {
-    public init(state: TripDetailViewState, router: any Routing) {
-        self.state = state
-        self.router = router
+    /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
+    public init(viewModel: TripCandidateFormViewModel) {
+        _viewModel = State(initialValue: viewModel)
     }
 
-    // 서버 연동 때 제안을 보낼 여행이다.
-    private let state: TripDetailViewState
-    private let router: any Routing
-
-    // 시안처럼 장소명을 미리 채워 "제안하기"가 켜진 상태를 바로 본다.
-    @State private var name = String(localized: "주문진 수산시장", bundle: .module)
-    @State private var address = ""
-    @State private var memo = ""
+    @State private var viewModel: TripCandidateFormViewModel
+    /// 같은 이름 안내에서 "추가하기"를 눌렀다. 시트가 닫힌 뒤(`onDismiss`) 제안을 보낸다.
+    @State private var confirmsDuplicate = false
     @Environment(\.theme) private var theme
 
     public var body: some View {
@@ -31,9 +27,9 @@ public struct TripPlaceSuggestView: View {
             VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
                 header
                 TripPlaceFormFields(
-                    name: $name,
-                    address: $address,
-                    memo: $memo,
+                    name: $viewModel.name,
+                    address: $viewModel.address,
+                    memo: $viewModel.memo,
                     addressPlaceholder: String(localized: "주소를 입력해주세요", bundle: .module),
                     memoPlaceholder: String(localized: "같이 가고 싶은 이유를 적어주세요", bundle: .module)
                 )
@@ -49,14 +45,73 @@ public struct TripPlaceSuggestView: View {
         .navigationTitle(String(localized: "장소 제안", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarRole(.editor)
+        // 보내는 중에 떠나면 늦게 온 성공이 그때 맨 위 화면을 닫는다. 버튼을 숨기면 스와이프 뒤로 가기도 꺼진다.
+        .navigationBarBackButtonHidden(viewModel.state == .submitting)
         .safeAreaInset(edge: .bottom) {
-            // 제안 저장은 서버 연동 때 붙인다.
-            Button(String(localized: "제안하기", bundle: .module), action: router.pop)
-                .buttonStyle(.appPrimary(size: .large))
-                .disabled(TripPlaceFormFields.isNameEmpty(name))
-                .padding(.horizontal, Layout.horizontalPadding)
-                .padding(.vertical, Layout.ctaVerticalPadding)
-                .background(theme.colors.background)
+            TripCandidateSubmitButton(
+                title: String(localized: "제안하기", bundle: .module),
+                isLoading: !viewModel.hasLoaded,
+                isEnabled: viewModel.canSubmit
+            ) {
+                Task { await viewModel.submit() }
+            }
+            .padding(.horizontal, Layout.horizontalPadding)
+            .padding(.vertical, Layout.ctaVerticalPadding)
+            .background(theme.colors.background)
+        }
+        .task { await viewModel.load() }
+        .sheet(item: duplicate, onDismiss: startConfirmedDuplicate) { candidate in
+            AppFittedSheet {
+                TripCandidateDuplicateContent(
+                    candidate: candidate,
+                    onCancel: viewModel.cancelDuplicate,
+                    onConfirm: {
+                        confirmsDuplicate = true
+                        viewModel.cancelDuplicate()
+                    }
+                )
+            }
+        }
+        .alert(
+            String(localized: "요청을 처리하지 못했어요", bundle: .module),
+            isPresented: isShowingFailure,
+            presenting: viewModel.failure
+        ) { _ in
+            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
+        } message: { failure in
+            Text(failure.message)
+        }
+    }
+
+    /// 같은 이름 안내 시트. 내리면 입력으로 돌아간다.
+    private var duplicate: Binding<TripCandidate?> {
+        Binding {
+            if case let .duplicate(candidate) = viewModel.state {
+                candidate
+            } else {
+                nil
+            }
+        } set: { candidate in
+            if candidate == nil {
+                viewModel.cancelDuplicate()
+            }
+        }
+    }
+
+    /// 안내에서 "추가하기"를 눌렀으면 시트가 다 닫힌 지금 제안을 보낸다. 화면 수명과 분리하려고 Task 로 부른다.
+    private func startConfirmedDuplicate() {
+        guard confirmsDuplicate else { return }
+        confirmsDuplicate = false
+        Task { await viewModel.confirmDuplicate() }
+    }
+
+    private var isShowingFailure: Binding<Bool> {
+        Binding {
+            viewModel.failure != nil
+        } set: { isShowing in
+            if !isShowing {
+                viewModel.failure = nil
+            }
         }
     }
 
@@ -90,7 +145,13 @@ public struct TripPlaceSuggestView: View {
 
 #Preview {
     NavigationStack {
-        TripPlaceSuggestView(state: .sample, router: Router())
+        TripPlaceSuggestView(
+            viewModel: TripCandidateFormViewModel(
+                tripID: TripDetailViewState.sample.id,
+                candidateRepository: PreviewTripRepository(),
+                onAdded: {}
+            )
+        )
     }
     .theme(.standard)
 }

@@ -22,6 +22,8 @@ extension TripError {
             String(localized: "여행 기간을 다시 확인해주세요. 오늘 이후로, 최대 99일까지 정할 수 있어요.", bundle: .module)
         case .regionNotFound:
             String(localized: "선택한 지역을 찾을 수 없어요. 지역을 다시 골라주세요.", bundle: .module)
+        case .candidateNotFound:
+            String(localized: "이미 삭제된 후보예요.", bundle: .module)
         case .invalidInput:
             String(localized: "입력한 내용을 다시 확인해주세요.", bundle: .module)
         case .unavailable:

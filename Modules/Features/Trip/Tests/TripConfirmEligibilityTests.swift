@@ -22,7 +22,8 @@ struct TripConfirmEligibilityTests {
             candidates: sample.candidates,
             scheduleDays: sample.scheduleDays,
             members: (0 ..< memberCount).map { TripMember(id: "m\($0)", nickname: "m\($0)", hasResponded: true) },
-            capacity: sample.capacity
+            capacity: sample.capacity,
+            isPlanner: sample.isPlanner
         )
     }
 

@@ -3,6 +3,7 @@
 //  TripTests
 //
 
+import Domain
 import Testing
 @testable import Trip
 
@@ -10,15 +11,16 @@ import Testing
 struct TripCandidatePickerRuleTests {
     private static func candidate(name: String, likes: Int = 0, dislikes: Int = 0) -> TripCandidate {
         TripCandidate(
-            id: name,
+            id: PlaceCandidateID(test: name),
             name: name,
-            dayNumber: 1,
+            scheduledDays: [1],
             address: "",
             proposer: "",
             memo: nil,
             likeCount: likes,
             dislikeCount: dislikes,
-            myReaction: nil
+            myReaction: nil,
+            reactionGroup: nil
         )
     }
 
