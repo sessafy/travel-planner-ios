@@ -23,6 +23,10 @@ public struct StubSocialCredentialProvider: SocialCredentialProviding {
         return try result.get()
     }
 
+    /// 보관하는 토큰이 없다.
+    @MainActor
+    public func clearLocalTokens() async {}
+
     /// 모든 제공자가 성공하는 표본 결과.
     public static let defaultResults: [SocialProvider: Result<SocialCredential, SocialLoginError>] = [
         .kakao: .success(.kakao(accessToken: SampleToken.access)),

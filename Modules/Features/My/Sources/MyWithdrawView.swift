@@ -172,4 +172,7 @@ private struct PreviewCredentialProvider: SocialCredentialProviding {
     func credential(for _: SocialProvider) async throws(SocialLoginError) -> SocialCredential {
         throw .notConfigured
     }
+
+    @MainActor
+    func clearLocalTokens() async {}
 }

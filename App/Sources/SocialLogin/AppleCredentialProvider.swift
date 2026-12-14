@@ -36,6 +36,10 @@ final class AppleCredentialProvider: NSObject, SocialCredentialProviding {
         return try result.get()
     }
 
+    func clearLocalTokens() async {
+        // 클라이언트에 보관하는 토큰이 없다. 토큰 revoke 는 서버 책임이다.
+    }
+
     private func finish(_ result: Result<SocialCredential, SocialLoginError>) {
         continuation?.resume(returning: result)
         continuation = nil

@@ -186,6 +186,8 @@ private final class SuspendingCredentialProvider: SocialCredentialProviding {
         return await withCheckedContinuation { pending = $0 }
     }
 
+    func clearLocalTokens() async {}
+
     /// 첫 호출이 올 때까지 기다린다.
     func waitForCall() async {
         var iterator = calls.makeAsyncIterator()

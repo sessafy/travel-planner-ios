@@ -57,6 +57,38 @@ final class TravelPlannerSessionUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.myTab].waitForNonExistence(timeout: Timeout.element))
     }
 
+    /// 마이 탭의 API 호출(마케팅 동의 저장) 중 토큰 갱신이 거절되면 로그인 화면으로 돌아가며 이유를 토스트로 알린다.
+    func testSessionExpired_onMyTab_returnsToLoginWithToast() {
+        launch(extraArguments: [UITestLaunchArgument.sessionExpiresOnMy])
+        signIn()
+
+        app.buttons[Label.myTab].tap()
+        // 스위치는 내 정보를 불러온 뒤에 켜진다. 행 전체가 누를 수 있는 영역이다(`AppSwitchToggleStyle`).
+        let marketing = app.switches[SessionLabel.marketingSwitch]
+        XCTAssertTrue(marketing.waitForExistence(timeout: Timeout.element))
+        XCTAssertTrue(marketing.wait(for: \.isEnabled, toEqual: true, timeout: Timeout.element))
+        marketing.tap()
+
+        // 토스트는 몇 초 뒤 저절로 사라지므로 로그인 화면보다 먼저 확인한다. 둘은 같은 처리에서 함께 바뀐다.
+        XCTAssertTrue(expiryToast.waitForExistence(timeout: Timeout.element))
+        XCTAssertTrue(app.buttons[Label.appleSignIn].exists)
+    }
+
+    /// access token 이 만료된 채 로그아웃하면 `.expired` 가 먼저 온다. 사용자가 고른 로그아웃이라 만료 안내가 없다.
+    func testSignOut_afterTokenExpiry_returnsToLoginWithoutToast() {
+        launch(extraArguments: [UITestLaunchArgument.signOutAfterExpiry])
+        signIn()
+
+        app.buttons[Label.myTab].tap()
+        let signOut = app.buttons[Label.signOut]
+        XCTAssertTrue(signOut.waitForExistence(timeout: Timeout.element))
+        signOut.tap()
+
+        XCTAssertTrue(app.buttons[Label.appleSignIn].waitForExistence(timeout: Timeout.element))
+        // 토스트는 로그인 화면으로 바꾸는 같은 처리에서 채워지므로, 로그인 버튼이 보일 때 없으면 뜨지 않은 것이다.
+        XCTAssertFalse(expiryToast.exists)
+    }
+
     /// 빈 상태에서는 헤더 버튼을 숨겨 "새 여행 만들기"가 한 번만 잡혀야 한다.
     func testEmptyHome_showsSingleNewTripButton_thatPushesCreate() {
         launch(extraArguments: [UITestLaunchArgument.sampleEmptyHome])
@@ -85,6 +117,13 @@ final class TravelPlannerSessionUITests: XCTestCase {
         XCTAssertTrue(apple.exists)
     }
 
+    /// 토스트는 종류 접두어와 제목을 합친 하나의 접근성 요소다.
+    private var expiryToast: XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", SessionLabel.expiredToastTitle))
+            .firstMatch
+    }
+
     private func launch(skipOnboarding: Bool = true, extraArguments: [String] = []) {
         let skip = skipOnboarding ? [UITestLaunchArgument.skipOnboarding] : []
         app.launchArguments = Language.korean + skip + extraArguments
@@ -97,4 +136,9 @@ final class TravelPlannerSessionUITests: XCTestCase {
         apple.tap()
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
     }
+}
+
+private enum SessionLabel {
+    static let expiredToastTitle = "로그인이 만료됐어요"
+    static let marketingSwitch = "마케팅 정보 수신"
 }

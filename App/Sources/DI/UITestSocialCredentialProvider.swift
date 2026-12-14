@@ -15,6 +15,10 @@
             stubCredential(for: provider)
         }
 
+        /// 보관하는 토큰이 없다.
+        @MainActor
+        func clearLocalTokens() async {}
+
         /// 제공자마다 돌려주는 고정 자격 증명.
         func stubCredential(for provider: SocialProvider) -> SocialCredential {
             switch provider {

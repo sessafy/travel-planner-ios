@@ -93,6 +93,22 @@ struct NaverCredentialProviderTests {
         }
     }
 
+    // MARK: - 토큰 정리
+
+    /// 탈퇴 뒤 정리는 SDK 의 클라이언트 토큰 삭제 한 번이다.
+    @Test
+    func clearLocalTokens_호출됨_SDK로그아웃한번() async {
+        let counter = LogoutCounter()
+        let provider = NaverCredentialProvider(
+            sdk: sdk(canUseNaverApp: false, logout: { counter.count += 1 }) { deliver in deliver(.failure(.failed)) },
+            waiter: makeWaiter()
+        )
+
+        await provider.clearLocalTokens()
+
+        #expect(counter.count == 1)
+    }
+
     private func makeWaiter() -> ExternalLoginWaiter {
         ExternalLoginWaiter(notificationCenter: center, callbackGracePeriod: .zero)
     }
@@ -105,12 +121,20 @@ struct NaverCredentialProviderTests {
     private func sdk(
         canUseNaverApp: Bool,
         handlesURL: Bool = false,
+        logout: @escaping @MainActor () -> Void = {},
         requestLogin: @escaping @MainActor (@escaping @Sendable (Result<String, SocialLoginError>) -> Void) -> Void
     ) -> NaverCredentialProvider.SDK {
         NaverCredentialProvider.SDK(
             canUseNaverApp: { canUseNaverApp },
             requestLogin: requestLogin,
-            handleURL: { _ in handlesURL }
+            handleURL: { _ in handlesURL },
+            logout: logout
         )
     }
+}
+
+/// SDK 로그아웃 대역이 불린 횟수.
+@MainActor
+private final class LogoutCounter {
+    var count = 0
 }

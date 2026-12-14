@@ -22,4 +22,12 @@ struct SocialCredentialRouter: SocialCredentialProviding {
         }
         return try await adapter.credential(for: provider)
     }
+
+    /// 가입 경로를 모를 수 있어(`fetchMe` 가 `.termsNotAgreed`) 등록된 모든 어댑터의 토큰을 지운다.
+    @MainActor
+    func clearLocalTokens() async {
+        for adapter in providers.values {
+            await adapter.clearLocalTokens()
+        }
+    }
 }
