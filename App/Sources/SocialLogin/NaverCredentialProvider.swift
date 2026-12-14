@@ -48,6 +48,11 @@ final class NaverCredentialProvider: SocialCredentialProviding {
         return try .naver(accessToken: result.get())
     }
 
+    func clearLocalTokens() async {
+        // 클라이언트 토큰만 지운다. 서버 연결 해제(`disconnect`)는 탈퇴 때 서버가 맡는다.
+        sdk.logout()
+    }
+
     private nonisolated static func result(from result: Result<LoginResult, NidError>) -> Result<String, SocialLoginError> {
         switch result {
         case let .success(login):
@@ -66,6 +71,8 @@ final class NaverCredentialProvider: SocialCredentialProviding {
         let requestLogin: @MainActor (@escaping @Sendable (Result<String, SocialLoginError>) -> Void) -> Void
         /// SDK 가 URL 을 처리했으면 `true`.
         let handleURL: @MainActor (URL) -> Bool
+        /// 이 기기의 SDK 토큰을 지운다. 동기.
+        let logout: @MainActor () -> Void
 
         static let live = SDK(
             canUseNaverApp: {
@@ -79,6 +86,9 @@ final class NaverCredentialProvider: SocialCredentialProviding {
             },
             handleURL: { url in
                 NidOAuth.shared.handleURL(url)
+            },
+            logout: {
+                NidOAuth.shared.logout()
             }
         )
     }

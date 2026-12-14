@@ -137,6 +137,75 @@ struct MyWithdrawViewModelTests {
         #expect(viewModel.failure == .retryable)
         #expect(!viewModel.isWithdrawing)
     }
+
+    // MARK: - SDK 토큰 정리
+
+    /// 서버가 연결을 끊었으니 이 기기의 SDK 토큰을 지운다. 남으면 다음 소셜 로그인이 끊긴 토큰으로 실패한다.
+    @Test(arguments: [SocialProvider.kakao, .naver, .apple])
+    func withdraw_성공_SDK토큰정리한번(provider: SocialProvider) async {
+        let credentials = SpySocialCredentialProvider()
+        let viewModel = Fixture.viewModel(provider: provider, auth: SpyAuthRepository(), credentials: credentials)
+
+        await viewModel.withdraw()
+
+        #expect(credentials.clearCount == 1)
+    }
+
+    /// 가입 경로를 몰라도 탈퇴가 성공하면 정리한다.
+    @Test
+    func withdraw_약관미동의성공_SDK토큰정리한번() async {
+        let credentials = SpySocialCredentialProvider()
+        let viewModel = MyWithdrawViewModel(
+            memberRepository: StubMemberRepository(fetchMeResult: .failure(.termsNotAgreed)),
+            authRepository: SpyAuthRepository(),
+            credentialProvider: credentials
+        )
+
+        await viewModel.withdraw()
+
+        #expect(credentials.clearCount == 1)
+    }
+
+    /// 탈퇴가 실패하면 계정이 남아 있으니 토큰을 그대로 둔다.
+    @Test
+    func withdraw_서버실패_SDK토큰정리안함() async {
+        let credentials = SpySocialCredentialProvider()
+        let auth = SpyAuthRepository(withdrawResult: .failure(.unavailable))
+        let viewModel = Fixture.viewModel(provider: .kakao, auth: auth, credentials: credentials)
+
+        await viewModel.withdraw()
+
+        #expect(credentials.clearCount == 0)
+    }
+
+    @Test(arguments: [SocialLoginError.cancelled, .failed])
+    func withdraw_네이버재로그인중단_SDK토큰정리안함(error: SocialLoginError) async {
+        let credentials = SpySocialCredentialProvider(results: [.naver: .failure(error)])
+        let viewModel = Fixture.viewModel(provider: .naver, auth: SpyAuthRepository(), credentials: credentials)
+
+        await viewModel.withdraw()
+
+        #expect(credentials.clearCount == 0)
+    }
+}
+
+/// 자격 증명은 스텁에 맡기고 토큰 정리 호출만 센다.
+@MainActor
+private final class SpySocialCredentialProvider: SocialCredentialProviding {
+    private let stub: StubSocialCredentialProvider
+    private(set) var clearCount = 0
+
+    init(results: [SocialProvider: Result<SocialCredential, SocialLoginError>] = StubSocialCredentialProvider.defaultResults) {
+        stub = StubSocialCredentialProvider(results: results)
+    }
+
+    func credential(for provider: SocialProvider) async throws(SocialLoginError) -> SocialCredential {
+        try await stub.credential(for: provider)
+    }
+
+    func clearLocalTokens() async {
+        clearCount += 1
+    }
 }
 
 private enum Fixture {
@@ -146,7 +215,7 @@ private enum Fixture {
     static func viewModel(
         provider: SocialProvider,
         auth: SpyAuthRepository,
-        credentials: StubSocialCredentialProvider = StubSocialCredentialProvider()
+        credentials: any SocialCredentialProviding = StubSocialCredentialProvider()
     ) -> MyWithdrawViewModel {
         let member = Member(
             id: Member.sample.id,

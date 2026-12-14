@@ -44,6 +44,12 @@ final class KakaoCredentialProvider: SocialCredentialProviding {
         }
     }
 
+    func clearLocalTokens() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            sdk.logout { continuation.resume() }
+        }
+    }
+
     private func loginWithKakaoTalk() async -> Outcome {
         // 카카오톡으로 나갔다 콜백 없이 돌아오면 completion 이 오지 않는다. 대기기가 취소로 끝낸다.
         let result: Result<Outcome, SocialLoginError> = await waiter.wait { finish in
@@ -105,6 +111,8 @@ final class KakaoCredentialProvider: SocialCredentialProviding {
         let loginWithKakaoAccount: Login
         /// 카카오톡 로그인 콜백 URL 이고 SDK 가 처리했으면 `true`.
         let handleURL: @MainActor (URL) -> Bool
+        /// 이 기기의 SDK 토큰을 지운다. 끝나면 결과와 상관없이 부른다.
+        let logout: @MainActor (@escaping @Sendable () -> Void) -> Void
 
         static let live = SDK(
             loginWithKakaoTalk: { deliver in
@@ -119,6 +127,11 @@ final class KakaoCredentialProvider: SocialCredentialProviding {
             },
             handleURL: { url in
                 AuthApi.isKakaoTalkLoginUrl(url) && AuthController.handleOpenUrl(url: url)
+            },
+            logout: { done in
+                // 에러는 무시한다. SDK 는 서버 호출이 실패해도 로컬 토큰을 지우고,
+                // 탈퇴 뒤에는 서버가 이미 연결을 끊어 서버 로그아웃 호출이 실패하는 게 예상된 일이다.
+                UserApi.shared.logout { _ in done() }
             }
         )
     }

@@ -8,7 +8,8 @@ import Observation
 
 /// 회원 탈퇴. 가입 경로를 확인하고, 네이버 회원이면 네이버 SDK 의 현재 access token 을 함께 보낸다.
 ///
-/// 성공하면 아무것도 하지 않는다. 세션이 끝나 App 의 세션 상태 구독이 로그인 화면으로 보낸다.
+/// 성공하면 이 기기의 소셜 SDK 토큰을 지운다. 서버가 연결을 끊은 토큰이 남아 다음 로그인을 막지 않게 하기 위해서다.
+/// 화면 전환은 하지 않는다. 세션이 끝나 App 의 세션 상태 구독이 로그인 화면으로 보낸다.
 @MainActor
 @Observable
 public final class MyWithdrawViewModel {
@@ -65,7 +66,10 @@ public final class MyWithdrawViewModel {
             try await authRepository.withdraw(naverAccessToken: naverAccessToken)
         } catch {
             failure = .retryable
+            return
         }
+        // 가입 경로를 모를 수 있어(약관 미동의) 설정된 모든 제공자의 토큰을 지운다.
+        await credentialProvider.clearLocalTokens()
     }
 
     /// 네이버 토큰을 얻은 결과.

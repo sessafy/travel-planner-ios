@@ -116,6 +116,25 @@ struct KakaoCredentialProviderTests {
         }
     }
 
+    // MARK: - 토큰 정리
+
+    /// 탈퇴 뒤 정리는 SDK 로그아웃 한 번이다. 서버 호출이 실패해도 SDK 가 로컬 토큰을 지운다.
+    @Test
+    func clearLocalTokens_호출됨_SDK로그아웃한번() async {
+        let counter = LogoutCounter()
+        let provider = KakaoCredentialProvider(
+            sdk: sdk(kakaoTalk: { deliver in deliver(.failed) }, logout: { done in
+                counter.count += 1
+                done()
+            }),
+            waiter: makeWaiter()
+        )
+
+        await provider.clearLocalTokens()
+
+        #expect(counter.count == 1)
+    }
+
     private func makeWaiter() -> ExternalLoginWaiter {
         ExternalLoginWaiter(notificationCenter: center, callbackGracePeriod: .zero)
     }
@@ -128,12 +147,20 @@ struct KakaoCredentialProviderTests {
     private func sdk(
         handlesURL: Bool = false,
         kakaoTalk: @escaping KakaoCredentialProvider.SDK.Login,
-        kakaoAccount: @escaping KakaoCredentialProvider.SDK.Login = { deliver in deliver(.failed) }
+        kakaoAccount: @escaping KakaoCredentialProvider.SDK.Login = { deliver in deliver(.failed) },
+        logout: @escaping @MainActor (@escaping @Sendable () -> Void) -> Void = { done in done() }
     ) -> KakaoCredentialProvider.SDK {
         KakaoCredentialProvider.SDK(
             loginWithKakaoTalk: kakaoTalk,
             loginWithKakaoAccount: kakaoAccount,
-            handleURL: { _ in handlesURL }
+            handleURL: { _ in handlesURL },
+            logout: logout
         )
     }
+}
+
+/// SDK 로그아웃 대역이 불린 횟수.
+@MainActor
+private final class LogoutCounter {
+    var count = 0
 }
