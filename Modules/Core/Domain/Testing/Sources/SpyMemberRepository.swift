@@ -22,11 +22,9 @@ public actor SpyMemberRepository: MemberRepository {
 
     public private(set) var fetchMeCount = 0
     public private(set) var profileUpdates: [ProfileUpdate] = []
-    public private(set) var marketingAgreements: [Bool] = []
 
     private var fetchMeResult: Result<Member, MemberError>
     private var updateProfileResult: Result<Member, MemberError>
-    private var updateMarketingAgreementResult: Result<Member, MemberError>
     private var isHoldingUpdates = false
     private var heldUpdates: [CheckedContinuation<Void, Never>] = []
     private var isHoldingFetchMe = false
@@ -44,12 +42,10 @@ public actor SpyMemberRepository: MemberRepository {
 
     public init(
         fetchMeResult: Result<Member, MemberError> = .success(.sample),
-        updateProfileResult: Result<Member, MemberError> = .success(.sample),
-        updateMarketingAgreementResult: Result<Member, MemberError> = .success(.sample)
+        updateProfileResult: Result<Member, MemberError> = .success(.sample)
     ) {
         self.fetchMeResult = fetchMeResult
         self.updateProfileResult = updateProfileResult
-        self.updateMarketingAgreementResult = updateMarketingAgreementResult
     }
 
     public func setFetchMeResult(_ result: Result<Member, MemberError>) {
@@ -60,11 +56,7 @@ public actor SpyMemberRepository: MemberRepository {
         updateProfileResult = result
     }
 
-    public func setUpdateMarketingAgreementResult(_ result: Result<Member, MemberError>) {
-        updateMarketingAgreementResult = result
-    }
-
-    /// 이후 `updateProfile`·`updateMarketingAgreement` 가 `release()` 까지 응답하지 않게 한다.
+    /// 이후 `updateProfile` 이 `release()` 까지 응답하지 않게 한다.
     /// 저장 중 상태를 확인하는 테스트가 쓴다.
     public func hold() {
         isHoldingUpdates = true
@@ -105,12 +97,6 @@ public actor SpyMemberRepository: MemberRepository {
         profileUpdates.append(ProfileUpdate(nickname: nickname, profile: profile))
         await waitIfHolding()
         return try updateProfileResult.get()
-    }
-
-    public func updateMarketingAgreement(_ agreed: Bool) async throws(MemberError) -> Member {
-        marketingAgreements.append(agreed)
-        await waitIfHolding()
-        return try updateMarketingAgreementResult.get()
     }
 
     private func waitIfHolding() async {

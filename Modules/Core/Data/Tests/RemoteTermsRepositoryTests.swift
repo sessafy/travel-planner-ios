@@ -39,7 +39,6 @@ struct RemoteTermsRepositoryTests {
         (Components.Schemas.TermsResponse._TypePayload.service, TermsKind.service),
         (.privacy, .privacy),
         (.age14, .age14),
-        (.marketing, .marketing),
     ])
     func fetchTerms_ok_mapsEveryKind(type: Components.Schemas.TermsResponse._TypePayload, expected: TermsKind) async throws {
         let response = makeResponse(id: 1, type: type, contentUrl: "https://example.com/terms")

@@ -44,8 +44,6 @@ extension Components.Schemas.TermsResponse {
             .privacy
         case .age14:
             .age14
-        case .marketing:
-            .marketing
         }
     }
 }

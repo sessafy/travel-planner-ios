@@ -87,10 +87,6 @@ public struct TermsAgreementView: View {
                 }
                 .padding(.horizontal, Layout.rowHorizontalPadding)
                 .padding(.top, Layout.rowsTopSpacing)
-                Text(String(localized: "마케팅 수신은 마이에서 언제든 바꿀 수 있어요", bundle: .module))
-                    .appText(\.caption, color: \.textSecondary)
-                    .padding(.horizontal, Layout.rowHorizontalPadding)
-                    .padding(.top, Layout.noticeTopSpacing)
             }
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.top, Layout.topPadding)
@@ -189,7 +185,6 @@ public struct TermsAgreementView: View {
         static let allAgreementHorizontalPadding: CGFloat = 14
         static let rowsTopSpacing: CGFloat = 10
         static let rowHorizontalPadding: CGFloat = 14
-        static let noticeTopSpacing: CGFloat = 12
         static let footerHorizontalPadding: CGFloat = 20
         static let footerVerticalPadding: CGFloat = 8
     }
@@ -221,11 +216,11 @@ private struct PreviewTermsRepository: TermsRepository {
                 contentURL: nil
             ),
             Terms(
-                id: PreviewTerms.marketingID,
-                kind: .marketing,
-                title: String(localized: "마케팅 정보 수신", bundle: .module),
+                id: PreviewTerms.privacyID,
+                kind: .privacy,
+                title: String(localized: "개인정보처리방침", bundle: .module),
                 version: PreviewTerms.version,
-                isRequired: false,
+                isRequired: true,
                 contentURL: nil
             ),
         ]
@@ -236,7 +231,7 @@ private struct PreviewTermsRepository: TermsRepository {
 
 private enum PreviewTerms {
     static let serviceID: Int64 = 1
-    static let marketingID: Int64 = 2
+    static let privacyID: Int64 = 2
     static let version = 1
 }
 

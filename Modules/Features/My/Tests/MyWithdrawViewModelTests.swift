@@ -221,8 +221,7 @@ private enum Fixture {
             id: Member.sample.id,
             nickname: Member.sample.nickname,
             profile: Member.sample.profile,
-            provider: provider,
-            isMarketingAgreed: Member.sample.isMarketingAgreed
+            provider: provider
         )
         return MyWithdrawViewModel(
             memberRepository: StubMemberRepository(fetchMeResult: .success(member)),

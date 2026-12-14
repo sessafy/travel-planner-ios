@@ -12,18 +12,7 @@ extension MyViewState {
         self.init(
             nickname: member.nickname,
             avatar: MyAvatar(profile: member.profile),
-            accountSummary: Self.accountSummary(for: member.provider),
-            isMarketingAgreed: member.isMarketingAgreed
-        )
-    }
-
-    /// 마케팅 동의 값만 바꾼 화면 값.
-    func replacingMarketingAgreed(_ isMarketingAgreed: Bool) -> MyViewState {
-        MyViewState(
-            nickname: nickname,
-            avatar: avatar,
-            accountSummary: accountSummary,
-            isMarketingAgreed: isMarketingAgreed
+            accountSummary: Self.accountSummary(for: member.provider)
         )
     }
 

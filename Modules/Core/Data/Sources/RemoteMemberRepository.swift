@@ -7,7 +7,7 @@ import Diagnostics
 import Domain
 import Networking
 
-/// 서버에서 내 정보를 읽고 프로필·마케팅 동의를 바꾸는 `MemberRepository` 구현.
+/// 서버에서 내 정보를 읽고 프로필을 바꾸는 `MemberRepository` 구현.
 ///
 /// 생성된 `APIProtocol` 에 의존한다. 기본 URL, 인증, 재시도는 App 이 `APIClientFactory` 로 조립한다.
 /// 보고 규칙은 `RemoteAuthRepository` 와 같다. 생성 클라이언트를 부르는 `catch` 에서만 보고하고,
@@ -76,26 +76,6 @@ public struct RemoteMemberRepository: MemberRepository {
             throw .duplicateNickname
         case .unauthorized, .undocumented:
             // 명세에 403 이 없어 TERMS_NOT_AGREED 도 여기로 온다. 약관 동의 화면 이동은 getMe 의 403 이 맡는다.
-            throw .unavailable
-        }
-    }
-
-    public func updateMarketingAgreement(_ agreed: Bool) async throws(MemberError) -> Member {
-        let output: Operations.UpdateMarketingAgreement.Output
-        do {
-            output = try await client.updateMarketingAgreement(body: .json(.init(agreed: agreed)))
-        } catch {
-            reporter.reportNetworkFailure(error)
-            throw .unavailable
-        }
-
-        switch output {
-        case let .ok(ok):
-            guard let response = try? ok.body.json else {
-                throw .unavailable
-            }
-            return response.toDomain()
-        case .unauthorized, .undocumented:
             throw .unavailable
         }
     }

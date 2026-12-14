@@ -12,7 +12,7 @@ import SwiftUI
 extension AppContainer {
     /// 마이 탭의 루트 화면.
     ///
-    /// 내 정보와 마케팅 동의는 `MyViewModel` 이 서버에서 불러오고 저장한다.
+    /// 내 정보는 `MyViewModel` 이 서버에서 불러온다.
     /// "로그아웃"은 확인 없이 세션을 끝내고, 서버 응답까지 화면이 진행 표시를 한다.
     /// 로그인 화면으로 돌아가는 것은 세션 상태 구독(`followSessionStatuses`)이 `.signedOut` 을 받아 한다.
     /// 로그아웃 중 만료(`.expired` 선행)를 만료 안내로 보이지 않게 서버 호출 전에 `expectUserSignOut()` 을 부른다.

@@ -13,7 +13,7 @@ let project = Project.feature(
     ],
     dependencies: [
         .module(.designSystem),
-        // 내 정보·프로필·마케팅 동의 Repository, 탈퇴용 인증 Repository 와 소셜 자격 증명 프로토콜. SDK 는 App 의 어댑터만 안다.
+        // 내 정보·프로필 Repository, 탈퇴용 인증 Repository 와 소셜 자격 증명 프로토콜. SDK 는 App 의 어댑터만 안다.
         .module(.domain),
         .module(.navigation),
     ],

@@ -13,8 +13,7 @@ extension Components.Schemas.MemberResponse {
             id: memberId,
             nickname: nickname,
             profile: profile.toDomain(),
-            provider: provider.toDomain(),
-            isMarketingAgreed: marketingAgreed
+            provider: provider.toDomain()
         )
     }
 }

@@ -412,7 +412,6 @@ public struct Client: APIProtocol {
     ///
     /// 로그인 응답의 signupRequired가 true일 때, 약관 동의 화면(1.6)에서 '동의하고 시작하기'를 누르면 보낸다.
     /// 서버는 이때 회원과 약관 동의 기록을 함께 저장하고, 닉네임과 프로필 색을 자동으로 만든 뒤 우리 토큰을 준다.
-    /// 마케팅 동의 여부도 이 값으로 저장된다.
     ///
     /// 실패 code
     /// - 400 BAD_REQUEST: 필수 값 누락
@@ -920,99 +919,6 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// 마케팅 정보 수신 동의 바꾸기
-    ///
-    /// 마이페이지 토글에서 쓴다. 언제든 바꿀 수 있고, 서버는 바꾼 기록(언제, 무엇으로)을 남긴다.
-    ///
-    /// - Remark: HTTP `PUT /members/me/marketing-agreement`.
-    /// - Remark: Generated from `#/paths//members/me/marketing-agreement/put(updateMarketingAgreement)`.
-    public func updateMarketingAgreement(_ input: Operations.UpdateMarketingAgreement.Input) async throws -> Operations.UpdateMarketingAgreement.Output {
-        try await client.send(
-            input: input,
-            forOperation: Operations.UpdateMarketingAgreement.id,
-            serializer: { input in
-                let path = try converter.renderedPath(
-                    template: "/members/me/marketing-agreement",
-                    parameters: []
-                )
-                var request: HTTPTypes.HTTPRequest = .init(
-                    soar_path: path,
-                    method: .put
-                )
-                suppressMutabilityWarning(&request)
-                converter.setAcceptHeader(
-                    in: &request.headerFields,
-                    contentTypes: input.headers.accept
-                )
-                let body: OpenAPIRuntime.HTTPBody?
-                switch input.body {
-                case let .json(value):
-                    body = try converter.setRequiredRequestBodyAsJSON(
-                        value,
-                        headerFields: &request.headerFields,
-                        contentType: "application/json; charset=utf-8"
-                    )
-                }
-                return (request, body)
-            },
-            deserializer: { response, responseBody in
-                switch response.status.code {
-                case 200:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.UpdateMarketingAgreement.Output.Ok.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.MemberResponse.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .ok(.init(body: body))
-                case 401:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.UpdateMarketingAgreement.Output.Unauthorized.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.ErrorResponse.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .unauthorized(.init(body: body))
-                default:
-                    return .undocumented(
-                        statusCode: response.status.code,
-                        .init(
-                            headerFields: response.headerFields,
-                            body: responseBody
-                        )
-                    )
-                }
-            }
-        )
-    }
     /// [변경 가능] 프로필 변경 (아이콘·닉네임)
     ///
     /// 프로필 변경 화면(8.6)의 저장 버튼에서 부른다. 닉네임, 색, 캐릭터를 한 번에 바꾼다.
@@ -1158,17 +1064,15 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// [변경 가능] 회원 탈퇴
+    /// 회원 탈퇴
     ///
     /// 탈퇴하면 바로 쓸 수 없게 되고, 30일 동안 보관한 뒤 완전히 삭제한다.
     /// 30일 안에는 고객센터(이메일)로 복구를 요청할 수 있고, 같은 소셜 계정으로 다시 가입할 수 없다.
-    /// 내가 제안한 후보는 남고, 내 반응은 지워진다.
+    /// 복구하면 닉네임과 프로필 아이콘만 되살아나고, 참여했던 여행과 반응은 돌아오지 않는다.                    내가 제안한 후보는 남고, 내 반응은 지워진다.
     /// 내가 계획자인 여행은 동행자가 있으면 가장 먼저 참여한 동행자가 계획자가 되고, 동행자가 없으면 여행이 삭제된다.
     /// 서버는 소셜 서비스(카카오, 네이버, Apple)와의 연결도 끊는다.
     /// 약관 동의 전이어도 부를 수 있다. (약관이 바뀌었을 때 "동의 또는 탈퇴"를 고를 수 있어야 하기 때문)
     /// 성공하면 앱은 저장된 토큰을 지우고 로그인 화면으로 보낸다.
-    ///
-    /// 변경 가능한 부분: 30일 안에 복구할 때 반응·여행·계획자 권한을 어디까지 되살릴지는 기획 답변을 기다리는 중이다. 요청·응답 모양은 바뀌지 않을 예정이다.
     ///
     ///
     /// - Remark: HTTP `POST /members/me/withdrawal`.
@@ -1376,7 +1280,7 @@ public struct Client: APIProtocol {
     /// 로그인 응답의 termsAgreementRequired가 true이거나, 다른 API가 TERMS_NOT_AGREED를 돌려줬을 때 보낸다.
     /// 처음 가입할 때의 동의는 이 API가 아니라 POST /auth/signup으로 보낸다.
     /// GET /terms로 받은 현재 약관 전체에 대한 동의 여부를 보낸다.
-    /// 성공하면 다른 API를 쓸 수 있다. 마케팅 동의 여부도 이 값으로 저장된다.
+    /// 성공하면 다른 API를 쓸 수 있다.
     ///
     /// 실패 code
     /// - 400 REQUIRED_TERMS_NOT_AGREED: 필수 약관 중 동의하지 않은 것이 있음
@@ -2246,13 +2150,13 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// [변경 가능] 후보 추가 (직접 입력)
+    /// 후보 추가 (직접 입력)
     ///
     /// 멤버 모두 추가할 수 있다. 추가한 사람이 suggester로 남는다.
     /// 같은 이름의 후보는 막지 않는다. 앱이 가진 후보 목록과 비교해서 "같은 이름의 후보가 이미 있어요"(9.1)를 먼저 띄우고,
     /// 사용자가 '추가하기'를 누르면 이 API를 부른다.
     /// 비교 규칙: 장소명만 본다(주소는 안 봄). 띄어쓰기, 영문 대소문자, 특수문자를 무시한다. 예: "강릉 중앙시장"과 "강릉중앙시장!"은 같다.
-    /// 변경 가능한 부분: 글자 수 제한은 기획에 없어 서버가 임시로 정했다.
+    /// 글자 수: 장소명 30자, 주소 60자, 메모 100자.
     ///
     /// 실패 code
     /// - 400 BAD_REQUEST: 장소명이 비었거나 글자 수 초과
@@ -3474,7 +3378,7 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// [변경 가능] 반응 현황
+    /// 반응 현황
     ///
     /// 반응 현황 탭(4.1~4.3)에서 쓴다.
     /// 계획자와 동행자 모두 같은 값을 받는다. 멤버별 응답 진행과 후보별 반응을 모두 준다.
@@ -3485,8 +3389,6 @@ public struct Client: APIProtocol {
     /// - ALL_LIKE: 모두 좋아요, MAJORITY_LIKE: 좋아요가 절반보다 많음, SPLIT: 좋아요와 별로가 같음
     /// - DISLIKE: 별로가 절반보다 많음, NONE: 반응 없음 (보여 주지 않음)
     /// - 2명 여행에서 '같음/다름'은 ALL_LIKE·DISLIKE(같음), SPLIT(다름)으로 보여 준다
-    ///
-    /// 변경 가능한 부분: 묶음 기준은 기획에서 아직 '제안' 상태다. 기준이 바뀌어도 서버만 고친다.
     ///
     /// 실패 code
     /// - 404 TRIP_NOT_FOUND, 403 NOT_TRIP_MEMBER

@@ -29,7 +29,7 @@ final class AppContainer {
     let settingsRepository: any SettingsRepository
     /// 로그인·로그아웃과 세션 상태. 인증 미들웨어와 같은 `AuthSession` 을 쓴다.
     let authRepository: any AuthRepository
-    /// 내 정보 조회, 프로필·마케팅 동의 변경. 세션은 `authRepository` 가 맡는다.
+    /// 내 정보 조회, 프로필 변경. 세션은 `authRepository` 가 맡는다.
     let memberRepository: any MemberRepository
     /// 약관 목록과 동의. 목록은 로그인 전에도 부를 수 있다.
     let termsRepository: any TermsRepository

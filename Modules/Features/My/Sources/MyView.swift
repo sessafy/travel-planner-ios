@@ -10,7 +10,7 @@ import SwiftUI
 
 /// 마이 탭 루트(시안 86:2209). 프로필, 설정, 계정.
 ///
-/// 프로필과 마케팅 스위치는 `MyViewModel` 이 서버 내 정보로 채운다. 화면이 나타날 때마다 다시 불러온다.
+/// 프로필은 `MyViewModel` 이 서버 내 정보로 채운다. 화면이 나타날 때마다 다시 불러온다.
 /// 불러오지 못해도 설정·계정 섹션은 쓸 수 있고, "프로필 변경"만 불러오기 전까지 꺼진다.
 /// "프로필 변경"과 "회원 탈퇴"는 `router`로 push 한다. "로그아웃"은 확인 없이 `onSignOut`을 기다린다.
 /// 서버 응답을 기다리는 동안 로그아웃 줄에 진행 표시를 하고 계정 버튼을 잠근다.
@@ -51,15 +51,6 @@ public struct MyView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task {
             await viewModel.load()
-        }
-        .alert(
-            viewModel.failure?.title ?? "",
-            isPresented: isShowingFailure,
-            presenting: viewModel.failure
-        ) { _ in
-            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
-        } message: { failure in
-            Text(failure.message)
         }
     }
 
@@ -104,33 +95,9 @@ public struct MyView: View {
         return state
     }
 
-    /// 스위치는 바로 바뀌고 저장은 ViewModel 이 한다. 화면이 사라져도 저장을 취소하지 않는다.
-    private var isMarketingAgreed: Binding<Bool> {
-        Binding {
-            loadedState?.isMarketingAgreed ?? false
-        } set: { isAgreed in
-            Task { await viewModel.setMarketingAgreed(isAgreed) }
-        }
-    }
-
-    private var isShowingFailure: Binding<Bool> {
-        Binding {
-            viewModel.failure != nil
-        } set: { isShowing in
-            if !isShowing {
-                viewModel.failure = nil
-            }
-        }
-    }
-
     private var settings: some View {
         VStack(alignment: .leading, spacing: 0) {
             AppSectionHeader(title: String(localized: "설정", bundle: .module))
-            Toggle(String(localized: "마케팅 정보 수신", bundle: .module), isOn: isMarketingAgreed)
-                .toggleStyle(.appSwitch)
-                .disabled(loadedState == nil || viewModel.isSavingMarketing)
-                .frame(minHeight: theme.metrics.minimumHitTarget)
-            AppDivider()
             rowButton(String(localized: "약관 및 정책", bundle: .module)) {}
             AppDivider()
             rowButton(String(localized: "고객센터", bundle: .module)) {}

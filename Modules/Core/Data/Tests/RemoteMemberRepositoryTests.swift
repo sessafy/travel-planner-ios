@@ -16,7 +16,6 @@ import Testing
 struct RemoteMemberRepositoryTests {
     private let reporter = SpyDiagnosticReporter()
     private let response = Components.Schemas.MemberResponse(
-        marketingAgreed: true,
         memberId: 7,
         nickname: "여행자1234",
         profile: .init(character: "CAT", color: "MINT"),
@@ -26,8 +25,7 @@ struct RemoteMemberRepositoryTests {
         id: 7,
         nickname: "여행자1234",
         profile: MemberProfile(color: "MINT", character: "CAT"),
-        provider: .naver,
-        isMarketingAgreed: true
+        provider: .naver
     )
     private let errorBody = Components.Schemas.ErrorResponse(code: "CODE", message: "")
 
@@ -105,24 +103,6 @@ struct RemoteMemberRepositoryTests {
         await #expect(throws: MemberError.invalidProfile) {
             try await repository.updateProfile(nickname: "a", profile: member.profile)
         }
-    }
-
-    @Test("마케팅 동의 변경 200 응답을 도메인 회원으로 변환한다")
-    func updateMarketingAgreement_ok_mapsToDomain() async throws {
-        let repository = makeRepository(StubAPI(updateMarketingAgreement: .success(.ok(.init(body: .json(response))))))
-
-        #expect(try await repository.updateMarketingAgreement(true) == member)
-    }
-
-    @Test("마케팅 동의 변경 전송 실패는 보고하고 unavailable 로 바뀐다")
-    func updateMarketingAgreement_transportFailure_reportsAndThrowsUnavailable() async {
-        let failure = wrappedByRuntime(URLError(.cannotConnectToHost), operationID: "updateMarketingAgreement")
-        let repository = makeRepository(StubAPI(updateMarketingAgreement: .failure(failure)))
-
-        await #expect(throws: MemberError.unavailable) {
-            try await repository.updateMarketingAgreement(false)
-        }
-        #expect(reporter.reported.map(\.operationID) == ["updateMarketingAgreement"])
     }
 
     @Test("소셜 로그인 종류를 모두 도메인 값으로 바꾼다", arguments: [

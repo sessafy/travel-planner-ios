@@ -14,14 +14,11 @@ public struct Member: Identifiable, Equatable, Sendable {
     public let profile: MemberProfile
     /// 가입한 소셜 로그인 종류. 본인에게만 보여 준다.
     public let provider: SocialProvider
-    /// 마케팅 정보 수신 동의 여부. 마이페이지 토글에 쓴다.
-    public let isMarketingAgreed: Bool
 
-    public init(id: Int64, nickname: String, profile: MemberProfile, provider: SocialProvider, isMarketingAgreed: Bool) {
+    public init(id: Int64, nickname: String, profile: MemberProfile, provider: SocialProvider) {
         self.id = id
         self.nickname = nickname
         self.profile = profile
         self.provider = provider
-        self.isMarketingAgreed = isMarketingAgreed
     }
 }

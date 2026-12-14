@@ -11,6 +11,4 @@ public enum TermsKind: Equatable, Hashable, Sendable, CaseIterable {
     case privacy
     /// 만 14세 이상 확인.
     case age14
-    /// 마케팅 정보 수신.
-    case marketing
 }

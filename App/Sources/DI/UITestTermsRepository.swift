@@ -9,6 +9,7 @@
     /// UI 테스트가 서버 없이 약관 화면을 확인하도록 필수 하나·선택 하나를 돌려주는 `TermsRepository`.
     ///
     /// Release 에는 들어가지 않는다. 스텁 인증으로 실행할 때만 쓴다.
+    /// 서버는 1차에 모든 약관을 필수로 주지만, 선택 약관 처리를 함께 확인하려고 하나는 선택으로 둔다.
     struct UITestTermsRepository: TermsRepository {
         func fetchTerms() async throws(TermsError) -> [Terms] {
             [
@@ -21,9 +22,9 @@
                     contentURL: nil
                 ),
                 Terms(
-                    id: StubTerms.marketingID,
-                    kind: .marketing,
-                    title: StubTerms.marketingTitle,
+                    id: StubTerms.optionalID,
+                    kind: .age14,
+                    title: StubTerms.optionalTitle,
                     version: StubTerms.version,
                     isRequired: false,
                     contentURL: nil
@@ -36,9 +37,9 @@
 
     private enum StubTerms {
         static let serviceID: Int64 = 1
-        static let marketingID: Int64 = 2
+        static let optionalID: Int64 = 2
         static let version = 1
         static let serviceTitle = "UI 테스트 서비스 약관"
-        static let marketingTitle = "UI 테스트 마케팅 약관"
+        static let optionalTitle = "UI 테스트 선택 약관"
     }
 #endif

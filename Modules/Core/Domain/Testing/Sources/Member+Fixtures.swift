@@ -11,8 +11,7 @@ public extension Member {
         id: SampleMember.id,
         nickname: "여행자1234",
         profile: MemberProfile(color: "MINT", character: nil),
-        provider: .kakao,
-        isMarketingAgreed: false
+        provider: .kakao
     )
 }
 

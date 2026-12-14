@@ -212,8 +212,7 @@ private enum Fixture {
         id: Member.sample.id,
         nickname: Member.sample.nickname,
         profile: MemberProfile(color: "BLUE", character: "CAP"),
-        provider: .kakao,
-        isMarketingAgreed: false
+        provider: .kakao
     )
 
     /// 규칙 위반(1자).
