@@ -48,6 +48,10 @@ private extension View {
 private enum FittedSheetLayout {
     /// 측정 전 첫 프레임에 쓰는 높이. 짧은 목록 시트의 평균 높이.
     static let estimatedHeight: CGFloat = 200
+    /// Figma「1차 디자인 가이드」03: 시트 내부 여백 28 위 · 24 좌우 · 34 아래.
+    static let topPadding: CGFloat = 28
+    static let horizontalPadding: CGFloat = 24
+    static let bottomPadding: CGFloat = 34
 }
 
 /// 콘텐츠 높이에 맞춰 시트가 딱 맞게 열리는 컨테이너.
@@ -88,9 +92,9 @@ public struct AppFittedSheet<Content: View>: View {
                 content
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, theme.metrics.spacing.screenHorizontal)
-            .padding(.top, theme.metrics.spacing.xl)
-            .padding(.bottom, theme.metrics.spacing.xxl)
+            .padding(.horizontal, FittedSheetLayout.horizontalPadding)
+            .padding(.top, FittedSheetLayout.topPadding)
+            .padding(.bottom, FittedSheetLayout.bottomPadding)
             .measureHeight(ContentHeightKey.self)
         }
         .measureHeight(ViewportHeightKey.self)

@@ -67,12 +67,17 @@ public struct RadiusTokens {
         self.full = full
     }
 
+    /// 배지.
     public var xs: CGFloat
+    /// 작은 안내 박스.
     public var sm: CGFloat
+    /// 버튼·입력·카드.
     public var md: CGFloat
+    /// 팝업.
     public var lg: CGFloat
+    /// 바텀시트 상단.
     public var xl: CGFloat
-    /// 캡슐 형태를 위한 충분히 큰 값.
+    /// 칩·필. 캡슐 형태를 위한 충분히 큰 값.
     public var full: CGFloat
 }
 
@@ -229,7 +234,9 @@ public extension MetricTokens {
             screenHorizontal: 20,
             screenHorizontalRegular: 40
         ),
-        radius: RadiusTokens(xs: 4, sm: 8, md: 12, lg: 16, xl: 24, full: 999),
+        // Figma「1차 디자인 가이드」03 Radius: 배지 6, 버튼·입력·카드 12, 팝업 18, 바텀시트 상단 24, 칩 Full.
+        // 시트 버튼(14)은 시트 버튼 스타일이 생길 때 그 컴포넌트 안에 둔다. sm(8)은 가이드에 없지만 기존 안내 박스가 쓴다.
+        radius: RadiusTokens(xs: 6, sm: 8, md: 12, lg: 18, xl: 24, full: 999),
         border: BorderTokens(hairline: 1 / 3, regular: 1, thick: 2, focus: 3),
         icon: IconSizeTokens(xs: 12, sm: 16, md: 20, lg: 24, xl: 32),
         shadow: ShadowTokens(

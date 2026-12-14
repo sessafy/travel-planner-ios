@@ -60,7 +60,7 @@ public struct AppTag: View {
 
     /// `RoundedRectangle`은 모서리 반경을 짧은 변의 절반으로 제한하므로 `radius.full`이면 캡슐이 된다.
     private var tagShape: RoundedRectangle {
-        let radius = shape == .capsule ? theme.metrics.radius.full : Layout.cornerRadius
+        let radius = shape == .capsule ? theme.metrics.radius.full : theme.metrics.radius.xs
         return RoundedRectangle(cornerRadius: radius, style: .continuous)
     }
 
@@ -99,7 +99,6 @@ public struct AppTag: View {
     }
 
     private enum Layout {
-        static let cornerRadius: CGFloat = 6
         static let horizontalPadding: CGFloat = 8
         /// 테두리 태그 높이 22(글자 16 + 위아래 3).
         static let verticalPadding: CGFloat = 3

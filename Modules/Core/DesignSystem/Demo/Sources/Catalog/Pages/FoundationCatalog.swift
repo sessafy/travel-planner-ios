@@ -135,11 +135,19 @@ struct FoundationCatalog: View {
         ("titleLarge", \.titleLarge),
         ("titleMedium", \.titleMedium),
         ("titleSmall", \.titleSmall),
+        ("headline", \.headline),
+        ("header", \.header),
         ("bodyLarge", \.bodyLarge),
-        ("bodyMedium", \.bodyMedium),
-        ("bodySmall", \.bodySmall),
+        ("bodyRelaxed", \.bodyRelaxed),
         ("label", \.label),
+        ("bodyMedium", \.bodyMedium),
+        ("bodyMediumStrong", \.bodyMediumStrong),
+        ("bodySmall", \.bodySmall),
+        ("labelSmall", \.labelSmall),
         ("caption", \.caption),
+        ("captionStrong", \.captionStrong),
+        ("microStrong", \.microStrong),
+        ("micro", \.micro),
     ]
 
     private static let colorSamples: [(name: String, keyPath: KeyPath<ColorTokens, Color>)] = [

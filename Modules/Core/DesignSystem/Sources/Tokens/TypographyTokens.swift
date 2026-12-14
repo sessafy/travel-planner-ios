@@ -135,11 +135,14 @@ public struct TypographyTokens {
         titleMedium: FontToken,
         titleSmall: FontToken,
         headline: FontToken,
+        header: FontToken,
         bodyLarge: FontToken,
+        bodyRelaxed: FontToken,
         bodyMediumStrong: FontToken,
         bodyMedium: FontToken,
         bodySmall: FontToken,
         label: FontToken,
+        labelSmall: FontToken,
         captionStrong: FontToken,
         caption: FontToken,
         microStrong: FontToken,
@@ -151,11 +154,14 @@ public struct TypographyTokens {
         self.titleMedium = titleMedium
         self.titleSmall = titleSmall
         self.headline = headline
+        self.header = header
         self.bodyLarge = bodyLarge
+        self.bodyRelaxed = bodyRelaxed
         self.bodyMediumStrong = bodyMediumStrong
         self.bodyMedium = bodyMedium
         self.bodySmall = bodySmall
         self.label = label
+        self.labelSmall = labelSmall
         self.captionStrong = captionStrong
         self.caption = caption
         self.microStrong = microStrong
@@ -171,54 +177,75 @@ public struct TypographyTokens {
     public var titleMedium: FontToken
     /// 홈 앱 이름.
     public var titleSmall: FontToken
-    /// 섹션 제목, 내비 제목.
+    /// 섹션 제목. 가이드 Heading.
     public var headline: FontToken
-    /// 입력 값.
+    /// 상단 바 제목. 가이드 Header.
+    public var header: FontToken
+    /// 큰 입력 값.
     public var bodyLarge: FontToken
+    /// 팝업·시트 설명. 가이드 Body L.
+    public var bodyRelaxed: FontToken
     /// 카드 제목, 선택된 상단 탭, 로그인 버튼.
     public var bodyMediumStrong: FontToken
     /// 비선택 상단 탭, 플레이스홀더.
     public var bodyMedium: FontToken
     /// 상세 기간, 메모, 부제.
     public var bodySmall: FontToken
-    /// CTA 버튼, 장소명.
+    /// CTA 버튼, 목록 장소명. 가이드 Button.
     public var label: FontToken
+    /// 입력 필드 라벨. 가이드 Label S.
+    public var labelSmall: FontToken
     /// 선택 칩, 지역·기간 라벨.
     public var captionStrong: FontToken
     /// 보조 설명, 필드 라벨.
     public var caption: FontToken
     /// 태그, 배지, 선택된 탭바 라벨.
     public var microStrong: FontToken
-    /// 비선택 탭바 라벨, 약관 문구.
+    /// 하단 탭 라벨, 약관 문구. 가이드 Tiny.
     public var micro: FontToken
 
     public var provider: any FontProviding
 }
 
 public extension TypographyTokens {
-    /// 시안(Noto Sans KR Regular·Bold) 스케일. 행간 배수는 시안 행간(px) ÷ 글자 크기다.
+    /// Figma「1차 디자인 가이드」(node 73-2) 01 타이포그래피 스케일. 행간 배수는 가이드 행간(px) ÷ 글자 크기다.
+    ///
+    /// 가이드 이름과의 대응: Display=display, Title 1~3=titleLarge·titleMedium·titleSmall, Heading=headline,
+    /// Header=header, Body L=bodyRelaxed, Button=label, Body=bodyMedium, Label=bodyMediumStrong,
+    /// Caption L=bodySmall, Label S=labelSmall, Caption=caption, Chip=captionStrong, Tag=microStrong, Tiny=micro.
+    /// bodyLarge(16 Regular)는 가이드에 없지만 기존 화면이 쓰고 있어 남겨 둔다.
     ///
     /// Noto Sans KR 은 `FontRegistrar.registerBundledFonts()`로 등록한 뒤에야 적용된다.
     static let standard = TypographyTokens(
-        display: FontToken(size: 24, weight: .bold, textStyle: .largeTitle, lineHeightMultiple: 1.4, tracking: -0.5),
-        titleLarge: FontToken(size: 22, weight: .bold, textStyle: .title, lineHeightMultiple: 1.45, tracking: -0.5),
-        titleMedium: FontToken(size: 20, weight: .bold, textStyle: .title2, lineHeightMultiple: 1.45),
-        titleSmall: FontToken(size: 18, weight: .bold, textStyle: .title3, lineHeightMultiple: 1.45, tracking: -0.4),
-        headline: FontToken(size: 16, weight: .bold, textStyle: .headline, lineHeightMultiple: 1.45),
+        display: FontToken(size: 24, weight: .heavy, textStyle: .largeTitle, lineHeightMultiple: 34 / 24, tracking: -0.5),
+        titleLarge: FontToken(size: 22, weight: .heavy, textStyle: .title, lineHeightMultiple: 32 / 22, tracking: -0.5),
+        titleMedium: FontToken(size: 20, weight: .heavy, textStyle: .title2, lineHeightMultiple: 29 / 20, tracking: -0.4),
+        titleSmall: FontToken(size: 18, weight: .heavy, textStyle: .title3, lineHeightMultiple: 26 / 18),
+        headline: FontToken(size: 16, weight: .heavy, textStyle: .headline, lineHeightMultiple: 23 / 16),
+        header: FontToken(size: 16, weight: .bold, textStyle: .headline, lineHeightMultiple: 23 / 16),
         bodyLarge: FontToken(size: 16, weight: .regular, textStyle: .body, lineHeightMultiple: 1.45),
-        bodyMediumStrong: FontToken(size: 14, weight: .bold, textStyle: .subheadline, lineHeightMultiple: 1.45),
-        bodyMedium: FontToken(size: 14, weight: .regular, textStyle: .subheadline, lineHeightMultiple: 1.45),
-        bodySmall: FontToken(size: 13, weight: .regular, textStyle: .footnote, lineHeightMultiple: 1.45),
-        label: FontToken(size: 15, weight: .bold, textStyle: .callout, lineHeightMultiple: 1.45),
-        captionStrong: FontToken(size: 12, weight: .bold, textStyle: .caption, lineHeightMultiple: 1.45),
-        caption: FontToken(size: 12, weight: .regular, textStyle: .caption, lineHeightMultiple: 1.45),
-        microStrong: FontToken(size: 11, weight: .bold, textStyle: .caption2, lineHeightMultiple: 1.45),
-        micro: FontToken(size: 11, weight: .regular, textStyle: .caption2, lineHeightMultiple: 1.45),
-        provider: CustomFontProvider { weight in
-            boldWeights.contains(weight) ? FontRegistrar.PostScriptName.bold : FontRegistrar.PostScriptName.regular
-        }
+        bodyRelaxed: FontToken(size: 15, weight: .regular, textStyle: .callout, lineHeightMultiple: 24 / 15),
+        bodyMediumStrong: FontToken(size: 14, weight: .bold, textStyle: .subheadline, lineHeightMultiple: 20 / 14),
+        bodyMedium: FontToken(size: 14, weight: .regular, textStyle: .subheadline, lineHeightMultiple: 20 / 14),
+        bodySmall: FontToken(size: 13, weight: .regular, textStyle: .footnote, lineHeightMultiple: 19 / 13),
+        label: FontToken(size: 15, weight: .bold, textStyle: .callout, lineHeightMultiple: 22 / 15),
+        labelSmall: FontToken(size: 13, weight: .bold, textStyle: .footnote, lineHeightMultiple: 19 / 13),
+        captionStrong: FontToken(size: 12, weight: .bold, textStyle: .caption, lineHeightMultiple: 17 / 12),
+        caption: FontToken(size: 12, weight: .regular, textStyle: .caption, lineHeightMultiple: 17 / 12),
+        microStrong: FontToken(size: 11, weight: .bold, textStyle: .caption2, lineHeightMultiple: 16 / 11),
+        micro: FontToken(size: 11, weight: .medium, textStyle: .caption2, lineHeightMultiple: 16 / 11),
+        provider: CustomFontProvider(postScriptName: postScriptName(for:))
     )
 
-    /// Bold 파일로 그릴 굵기. 번들에는 Regular·Bold 두 굵기만 있다.
-    private static let boldWeights: Set<Font.Weight> = [.semibold, .bold, .heavy, .black]
+    /// 굵기를 번들 폰트 파일로 옮긴다. 번들에는 Regular(400)·Medium(500)·Bold(700)·ExtraBold(800)가 있다.
+    ///
+    /// 번들에 없는 굵기는 가까운 파일로 내린다: 얇은 굵기는 Regular, SemiBold 는 Bold, Black 은 ExtraBold.
+    private nonisolated static func postScriptName(for weight: Font.Weight) -> String {
+        switch weight {
+        case .medium: FontRegistrar.PostScriptName.medium
+        case .semibold, .bold: FontRegistrar.PostScriptName.bold
+        case .heavy, .black: FontRegistrar.PostScriptName.extraBold
+        default: FontRegistrar.PostScriptName.regular
+        }
+    }
 }

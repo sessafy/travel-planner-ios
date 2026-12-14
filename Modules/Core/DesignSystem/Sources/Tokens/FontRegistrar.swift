@@ -18,7 +18,9 @@ public enum FontRegistrar {
     /// nonisolated 문맥에서도 읽을 수 있다.
     public enum PostScriptName {
         public nonisolated static let regular = "NotoSansKR-Regular"
+        public nonisolated static let medium = "NotoSansKR-Medium"
         public nonisolated static let bold = "NotoSansKR-Bold"
+        public nonisolated static let extraBold = "NotoSansKR-ExtraBold"
     }
 
     public enum RegistrationError: Error, Equatable {
@@ -28,17 +30,32 @@ public enum FontRegistrar {
         case registrationFailed(fileName: String, code: Int)
     }
 
-    private static let fileNames = [PostScriptName.regular, PostScriptName.bold]
-    private static let fileExtension = "otf"
+    /// 번들 폰트 파일. 파일 이름은 PostScript 이름과 같다.
+    ///
+    /// Regular·Medium·Bold 는 Adobe/Google `noto-cjk` 의 SubsetOTF/KR 이다. 그 배포본에는 ExtraBold(800)가 없어
+    /// Google Fonts 의 가변 글꼴 `NotoSansKR[wght].ttf` 에서 wght=800 정적 인스턴스를 잘라 TTF 로 넣었다.
+    private static let fonts: [(name: String, fileExtension: String)] = [
+        (PostScriptName.regular, FileExtension.otf),
+        (PostScriptName.medium, FileExtension.otf),
+        (PostScriptName.bold, FileExtension.otf),
+        (PostScriptName.extraBold, FileExtension.ttf),
+    ]
+
+    private enum FileExtension {
+        static let otf = "otf"
+        static let ttf = "ttf"
+    }
 
     /// 번들 폰트를 모두 등록한다.
     ///
     /// - Throws: 처음 실패한 파일의 `RegistrationError`.
     public static func registerBundledFonts() throws {
-        try registerFonts(named: fileNames, in: Bundle.module)
+        for font in fonts {
+            try registerFonts(named: [font.name], withExtension: font.fileExtension, in: Bundle.module)
+        }
     }
 
-    static func registerFonts(named names: [String], in bundle: Bundle) throws {
+    static func registerFonts(named names: [String], withExtension fileExtension: String = FileExtension.otf, in bundle: Bundle) throws {
         for name in names {
             guard let url = bundle.url(forResource: name, withExtension: fileExtension) else {
                 throw RegistrationError.fontFileNotFound(name)
