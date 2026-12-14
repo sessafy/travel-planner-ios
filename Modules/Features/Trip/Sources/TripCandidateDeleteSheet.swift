@@ -7,9 +7,9 @@ import DesignSystem
 import Navigation
 import SwiftUI
 
-/// 후보 삭제 확인 시트(시안 86:1683). 포함된 일정과 받은 반응 수를 보여 준다.
+/// 후보 삭제 확인 팝업(디자인 최종 3.6). 포함된 일정과 받은 반응 수를 보여 준다. 가운데 팝업으로 뜬다.
 ///
-/// "삭제"는 지운 뒤에 시트를 닫는다(`onDeleted`). 실패하면 시트 안에 알림을 띄운다. 지우는 중에는 닫지 못한다.
+/// "삭제"는 지운 뒤에 팝업을 닫는다(`onDeleted`). 실패하면 알림을 띄운다. 지우는 중에는 버튼을 막는다.
 public struct TripCandidateDeleteSheet: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
     public init(viewModel: TripCandidateDeleteViewModel, router: any Routing) {
@@ -21,39 +21,35 @@ public struct TripCandidateDeleteSheet: View {
     private let router: any Routing
 
     public var body: some View {
-        AppFittedSheet {
-            AppConfirmSheetLayout(
-                title: Self.title(for: viewModel.candidate),
-                message: String(localized: "삭제하면 일정에서도 빠지고, 받은 반응도 함께 지워져요.", bundle: .module)
-            ) {
-                if let candidate = viewModel.candidate {
-                    AppSummaryCard {
-                        AppKeyValueRow(
-                            title: String(localized: "포함된 일정", bundle: .module),
-                            value: TripCandidateDayText.text(for: candidate.scheduledDays)
-                                ?? String(localized: "없음", bundle: .module)
+        AppConfirmSheetLayout(
+            title: Self.title(for: viewModel.candidate),
+            message: String(localized: "삭제하면 일정에서도 빠지고, 받은 반응도 함께 지워져요.", bundle: .module)
+        ) {
+            if let candidate = viewModel.candidate {
+                AppSummaryCard {
+                    AppKeyValueRow(
+                        title: String(localized: "포함된 일정", bundle: .module),
+                        value: TripCandidateDayText.text(for: candidate.scheduledDays)
+                            ?? String(localized: "없음", bundle: .module)
+                    )
+                    AppKeyValueRow(
+                        title: String(localized: "받은 반응", bundle: .module),
+                        value: String(
+                            localized: "\(candidate.likeCount + candidate.dislikeCount)개",
+                            bundle: .module
                         )
-                        AppKeyValueRow(
-                            title: String(localized: "받은 반응", bundle: .module),
-                            value: String(
-                                localized: "\(candidate.likeCount + candidate.dislikeCount)개",
-                                bundle: .module
-                            )
-                        )
-                    }
+                    )
                 }
-            } actions: {
-                Button(String(localized: "취소", bundle: .module)) { router.dismiss() }
-                    .buttonStyle(.appMuted)
-                Button(String(localized: "삭제", bundle: .module)) {
-                    Task { await viewModel.delete() }
-                }
-                .buttonStyle(.appDestructive)
             }
-            .disabled(viewModel.isDeleting)
+        } actions: {
+            Button(String(localized: "취소", bundle: .module)) { router.dismiss() }
+                .buttonStyle(.appMuted)
+            Button(String(localized: "삭제", bundle: .module)) {
+                Task { await viewModel.delete() }
+            }
+            .buttonStyle(.appDestructive)
         }
-        .toolbar(.hidden, for: .navigationBar)
-        .interactiveDismissDisabled(viewModel.isDeleting)
+        .disabled(viewModel.isDeleting)
         .task { await viewModel.load() }
         .alert(
             String(localized: "요청을 처리하지 못했어요", bundle: .module),

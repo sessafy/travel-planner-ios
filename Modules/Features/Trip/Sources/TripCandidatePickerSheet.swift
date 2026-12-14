@@ -7,10 +7,11 @@ import DesignSystem
 import Navigation
 import SwiftUI
 
-/// 일정에 넣을 후보를 고르는 시트(시안 86:1827). 반응 좋은 순으로 늘어놓고 여러 곳을 고른다.
+/// 일정에 넣을 후보를 고르는 팝업(디자인 최종 5.3). 반응 좋은 순으로 늘어놓고 여러 곳을 고른다.
 ///
-/// 후보와 일정은 `TripCandidatePickerViewModel` 이 읽는다. 그날 일정에 이미 있는 후보는 고를 수 없다.
-/// "n곳 추가"는 일정에 넣은 뒤 시트를 닫는다(`onAdded`). 실패하면 시트 안에 알림을 띄운다. 넣는 중에는 닫지 못한다.
+/// 후보와 일정은 `TripCandidatePickerViewModel` 이 읽는다. 그날 일정에 이미 있는 후보는 고를 수 없고
+/// 오른쪽에 "이 날 일정에 넣었어요"를 붙인다. "n곳 추가"는 일정에 넣은 뒤 팝업을 닫는다(`onAdded`).
+/// 실패하면 알림을 띄운다. 넣는 중에는 닫기와 버튼을 막는다.
 public struct TripCandidatePickerSheet: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
     public init(viewModel: TripCandidatePickerViewModel, router: any Routing) {
@@ -24,21 +25,15 @@ public struct TripCandidatePickerSheet: View {
     @Environment(\.theme) private var theme
 
     public var body: some View {
-        AppFittedSheet {
-            VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                VStack(alignment: .leading, spacing: theme.metrics.spacing.sm) {
-                    Text(heading)
-                        .appText(\.titleSmall, color: \.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(String(localized: "반응 좋은 순이에요.", bundle: .module))
-                        .appText(\.bodyMedium, color: \.textSecondary)
-                }
-                content
-            }
+        VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+            TripPopupHeader(
+                title: String(localized: "\(viewModel.title) 일정", bundle: .module),
+                message: String(localized: "반응 좋은 순이에요.", bundle: .module),
+                onClose: router.dismiss
+            )
+            .disabled(viewModel.isAdding)
+            content
         }
-        .toolbar(.hidden, for: .navigationBar)
-        // 늦게 온 성공(`onAdded` = `router.dismiss()`)이 그때 떠 있는 다른 시트를 닫지 않게 한다(결정 K7 과 같다).
-        .interactiveDismissDisabled(viewModel.isAdding)
         .task { await viewModel.load() }
         .alert(
             String(localized: "요청을 처리하지 못했어요", bundle: .module),
@@ -93,14 +88,6 @@ public struct TripCandidatePickerSheet: View {
         }
     }
 
-    /// "첫째 날 12.27 일정". 날짜는 일정을 읽은 뒤에 붙는다.
-    private var heading: String {
-        guard let dateText = viewModel.dateText else {
-            return String(localized: "\(viewModel.title) 일정", bundle: .module)
-        }
-        return String(localized: "\(viewModel.title) \(dateText) 일정", bundle: .module)
-    }
-
     private var isShowingFailure: Binding<Bool> {
         Binding {
             viewModel.failure != nil
@@ -113,17 +100,25 @@ public struct TripCandidatePickerSheet: View {
 
     private func row(for candidate: TripCandidate) -> some View {
         let isScheduled = !viewModel.isSelectable(candidate)
-        return Toggle(isOn: binding(for: candidate)) {
-            VStack(alignment: .leading, spacing: Layout.rowTextSpacing) {
-                Text(candidate.name)
-                    .appText(\.bodyLarge, color: isScheduled ? \.textDisabled : \.textPrimary)
-                Text(detail(for: candidate, isScheduled: isScheduled))
-                    .appText(\.caption, color: isScheduled ? \.textDisabled : \.textSecondary)
+        return HStack(spacing: theme.metrics.spacing.sm) {
+            Toggle(isOn: binding(for: candidate)) {
+                VStack(alignment: .leading, spacing: Layout.rowTextSpacing) {
+                    Text(candidate.name)
+                        .appText(\.label, color: \.textPrimary)
+                    Text(detail(for: candidate))
+                        .appText(\.caption, color: \.textSecondary)
+                }
+            }
+            .toggleStyle(.appCheckbox(alignment: .leading))
+            .disabled(isScheduled || viewModel.isAdding)
+            if isScheduled {
+                Text(String(localized: "이 날 일정에 넣었어요", bundle: .module))
+                    .appText(\.caption, color: \.accentText)
+                    .fixedSize()
             }
         }
-        .toggleStyle(.appCheckbox(alignment: .trailing))
-        .disabled(isScheduled || viewModel.isAdding)
         .padding(.vertical, Layout.rowVerticalPadding)
+        .accessibilityElement(children: .combine)
     }
 
     private func binding(for candidate: TripCandidate) -> Binding<Bool> {
@@ -135,10 +130,7 @@ public struct TripCandidatePickerSheet: View {
     }
 
     /// "주소 · 좋아요 n". 별로가 더 많으면 "주소 · 별로 n". 주소가 없으면 반응 수만.
-    private func detail(for candidate: TripCandidate, isScheduled: Bool) -> String {
-        if isScheduled {
-            return String(localized: "이 날 일정에 있어요", bundle: .module)
-        }
+    private func detail(for candidate: TripCandidate) -> String {
         let shown = TripCandidatePickerRule.shownReaction(for: candidate)
         let reaction = switch shown.reaction {
         case .like:
@@ -151,9 +143,10 @@ public struct TripCandidatePickerSheet: View {
     }
 
     private enum Layout {
-        static let sectionSpacing: CGFloat = 24
+        /// 시안 5.3: 머리와 목록 사이 20.
+        static let sectionSpacing: CGFloat = 20
         static let rowTextSpacing: CGFloat = 2
-        static let rowVerticalPadding: CGFloat = 6
+        static let rowVerticalPadding: CGFloat = 4
         static let placeholderHeight: CGFloat = 120
         static let failureSpacing: CGFloat = 12
     }

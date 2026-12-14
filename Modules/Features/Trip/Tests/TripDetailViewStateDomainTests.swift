@@ -25,6 +25,48 @@ struct TripDetailViewStateDomainTests {
     }
 
     @Test
+    func init_멤버별반응_후보에멤버id로옮긴다() throws {
+        let status = ReactionStatus.fixture(candidates: [
+            CandidateReactionSummary(
+                candidateID: PlaceCandidateID(TripFixtureValue.candidate),
+                group: .split,
+                memberReactions: [
+                    MemberPlaceReaction(memberID: TripFixtureValue.planner, reaction: .like),
+                    MemberPlaceReaction(memberID: TripFixtureValue.companion, reaction: .dislike),
+                ]
+            ),
+        ])
+        let state = TripDetailViewState(
+            detail: .fixture(),
+            candidates: PlaceCandidateList.fixture().candidates,
+            status: status,
+            schedule: nil,
+            calendar: TripCalendar.seoul
+        )
+
+        let candidate = try #require(state.candidates.first)
+        #expect(candidate.memberReactions == [
+            String(TripFixtureValue.planner): .like,
+            String(TripFixtureValue.companion): .dislike,
+        ])
+    }
+
+    @Test
+    func init_현황에없는후보_멤버별반응비어있음() {
+        #expect(state.candidates.last?.memberReactions.isEmpty == true)
+    }
+
+    @Test
+    func avatarColor_서버이름표_단색으로고른다() {
+        #expect(TripAvatarColor(serverLabel: "BLUE") == .blue)
+    }
+
+    @Test
+    func avatarColor_모르는이름표_보라() {
+        #expect(TripAvatarColor(serverLabel: "MINT") == .purple)
+    }
+
+    @Test
     func init_일정_빈날까지DAY번호로옮긴다() {
         #expect(state.scheduleDays.map(\.id) == [1, 2, 3])
         #expect(state.scheduleDays.map(\.places.count) == [2, 0, 0])

@@ -50,4 +50,18 @@ struct TripScheduleHintTests {
     func text_일정없음_확정규칙만() {
         #expect(TripScheduleHint.text(for: []) == Self.rule)
     }
+
+    @Test
+    func isScheduleEmpty_모든날비어있음_true() {
+        let days = [day("첫째 날", placeCount: 0), day("둘째 날", placeCount: 0)]
+
+        #expect(TripScheduleHint.isScheduleEmpty(days))
+    }
+
+    @Test
+    func isScheduleEmpty_한곳이라도있음_false() {
+        let days = [day("첫째 날", placeCount: 0), day("둘째 날", placeCount: 1)]
+
+        #expect(!TripScheduleHint.isScheduleEmpty(days))
+    }
 }

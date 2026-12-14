@@ -44,18 +44,28 @@ extension TripDetailViewState {
 
 private extension TripDetailViewState {
     static func candidates(_ candidates: [PlaceCandidate], status: ReactionStatus?) -> [TripCandidate] {
-        let groups = (status?.candidates ?? []).reduce(into: [PlaceCandidateID: ReactionGroup]()) { result, summary in
-            result[summary.candidateID] = summary.group
+        let summaries = (status?.candidates ?? []).reduce(into: [PlaceCandidateID: CandidateReactionSummary]()) {
+            $0[$1.candidateID] = $1
         }
         return candidates.map { candidate in
-            TripCandidate(candidate, group: groups[candidate.id].flatMap(TripReactionCategory.init(group:)))
+            let summary = summaries[candidate.id]
+            return TripCandidate(
+                candidate,
+                group: summary.flatMap { TripReactionCategory(group: $0.group) },
+                memberReactions: summary?.memberReactions ?? []
+            )
         }
     }
 
     static func members(_ participants: [TripParticipant], status: ReactionStatus?) -> [TripMember] {
         let responded = Set((status?.members ?? []).filter(\.hasResponded).map(\.memberID))
         return participants.map {
-            TripMember(id: String($0.memberID), nickname: $0.nickname, hasResponded: responded.contains($0.memberID))
+            TripMember(
+                id: String($0.memberID),
+                nickname: $0.nickname,
+                hasResponded: responded.contains($0.memberID),
+                avatarColor: TripAvatarColor(serverLabel: $0.profile.color)
+            )
         }
     }
 }

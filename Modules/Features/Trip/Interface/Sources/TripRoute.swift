@@ -35,18 +35,24 @@ public enum TripRoute: Route {
 
     /// 여행 수정(이름·기간). 상세의 "더보기" 에서 push 한다. 계획자만, 확정 전에만 보인다.
     case edit(id: TripID)
-    /// 후보 직접 추가 시트.
+    /// 후보 직접 추가 팝업.
     case addCandidate(tripID: TripID)
-    /// 후보 삭제 확인 시트.
+    /// 후보 행 "…" 팝업(수정·삭제 고르기). 계획자만, 확정 전에만 보인다.
+    case candidateMenu(tripID: TripID, candidateID: PlaceCandidateID)
+    /// 후보 수정 팝업.
+    case editCandidate(tripID: TripID, candidateID: PlaceCandidateID)
+    /// 후보 삭제 확인 팝업.
     case deleteCandidate(tripID: TripID, candidateID: PlaceCandidateID)
-    /// 확정 취소 확인 시트.
+    /// 확정 취소 확인 팝업.
     case cancelConfirmation(id: TripID)
-    /// 그날 일정에 넣을 후보 선택 시트. `day` 는 DAY 번호(1부터)다.
+    /// 그날 일정에 넣을 후보 선택 팝업. `day` 는 DAY 번호(1부터)다.
     case pickCandidates(tripID: TripID, day: Int)
-    /// 일정 확정 확인 시트.
+    /// 일정 확정 확인 팝업.
     case confirmSchedule(id: TripID)
-    /// 동행자가 1명이라 확정할 수 없다는 시트.
+    /// 동행자가 1명이라 확정할 수 없다는 팝업.
     case confirmUnavailable(id: TripID)
+    /// 확정된 일정 공유 팝업.
+    case shareSchedule(id: TripID)
     /// 확정 완료 화면.
     case confirmed(id: TripID)
 }
