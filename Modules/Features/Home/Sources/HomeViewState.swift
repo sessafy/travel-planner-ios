@@ -15,7 +15,7 @@ public struct HomeViewState: Hashable, Sendable {
 
     /// 인사말에 들어가는 내 닉네임. 읽지 못했으면 `nil` 이고 닉네임 없는 인사말을 쓴다.
     public let nickname: String?
-    /// "내 여행" 카드. 서버가 준 순서 그대로다.
+    /// "내 여행" 카드. 끝나지 않은 여행이 출발일 빠른 순으로 먼저, 끝난 여행이 맨 뒤다.
     public let trips: [HomeTrip]
 
     /// 여행이 하나도 없는지. 홈은 이때 빈 상태 본문을 그린다.

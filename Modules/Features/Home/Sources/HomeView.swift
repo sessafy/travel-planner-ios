@@ -8,14 +8,14 @@ import Navigation
 import SwiftUI
 import TripInterface
 
-/// 홈 탭 루트(시안 06_2.2). 인사, 새 여행 만들기, 초대코드 칸, "내 여행" 두 열 카드.
+/// 홈 탭 루트(시안 06_2.2). 인사, 새 여행 만들기, "내 여행" 두 열 카드.
 /// 여행이 하나도 없으면(`HomeViewState.isEmpty`) 앱 이름만 있는 앱바와 빈 상태 본문(`HomeEmptyContent`)을 그린다.
 ///
 /// 목록은 `HomeViewModel` 이 읽는다. 처음 읽는 동안은 진행 표시를, 실패하면 다시 시도 버튼을 그린다.
 /// 당겨서 새로고침하는 동안에는 목록을 그대로 둔다. 여행이 바뀌면(만들기·수정·삭제·나가기) 목록을 다시 읽는다.
 ///
-/// "새 여행 만들기"와 카드는 `router`로 `TripRoute`를 push 한다. 초대코드를 제출하면 초대 화면(`TripRoute.invitation`)을
-/// 전체 화면 모달로 띄운다(딥링크와 같은 경로). 오른쪽 위 프로필 버튼은 아직 동작이 없다.
+/// "새 여행 만들기"와 카드는 `router`로 `TripRoute`를 push 한다. 오른쪽 위 프로필 버튼은 아직 동작이 없다.
+/// 초대는 링크(딥링크)로만 들어온다. 최종 시안에 초대코드 입력이 없어 홈에서 코드를 받지 않는다.
 public struct HomeView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
     public init(viewModel: HomeViewModel, router: any Routing) {
@@ -91,7 +91,6 @@ private struct HomeContent: View {
     let router: any Routing
     let refresh: () async -> Void
 
-    @State private var inviteCode = ""
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -134,8 +133,6 @@ private struct HomeContent: View {
                 }
                 .buttonStyle(.appPrimary(size: .large))
                 .padding(.top, Layout.createButtonTopPadding)
-                inviteCodeField
-                    .padding(.top, Layout.inviteFieldTopPadding)
                 tripsSection
                     .padding(.top, Layout.sectionTopPadding)
             }
@@ -188,46 +185,18 @@ private struct HomeContent: View {
         return String(localized: "\(nickname) 님,\n이번엔 어디로 가요?", bundle: .module)
     }
 
-    /// 다듬은 코드가 있으면 초대 화면을 띄우고 칸을 비운다. 비어 있으면 아무것도 하지 않는다.
-    private func submitInviteCode() {
-        guard let code = HomeInviteCode.normalized(inviteCode) else { return }
-        inviteCode = ""
-        router.present(TripRoute.invitation(code: code), style: .fullScreenCover)
-    }
-
-    /// 초대코드로 참여하는 칸. 최종 시안에는 없지만 링크 없이 코드로 참여하는 길이 여기뿐이라 남긴다.
-    private var inviteCodeField: some View {
-        HStack(spacing: Layout.inviteIconSpacing) {
-            Image(.link)
-                .appIcon(\.sm)
-                .foregroundStyle(theme.colors.textTertiary)
-                .accessibilityHidden(true)
-            TextField(
-                String(localized: "초대코드", bundle: .module),
-                text: $inviteCode,
-                prompt: Text(String(localized: "초대코드를 입력하고 참여하기", bundle: .module))
-                    .foregroundStyle(theme.colors.textTertiary)
-            )
-            .appText(\.bodyMedium, color: \.textPrimary)
-            .textInputAutocapitalization(.characters)
-            .autocorrectionDisabled()
-            .submitLabel(.join)
-            .onSubmit(submitInviteCode)
-        }
-        .frame(height: Layout.inviteRowHeight)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(theme.colors.border)
-                .frame(height: theme.metrics.border.regular)
-        }
-    }
-
-    /// "내 여행". 두 열 격자로 서버 순서대로 놓는다.
+    /// "내 여행". 두 열 격자로 `HomeViewState.trips` 순서(출발일 빠른 순)대로 놓는다.
     private var tripsSection: some View {
         VStack(alignment: .leading, spacing: Layout.sectionTitleSpacing) {
-            Text(String(localized: "내 여행", bundle: .module))
-                .appText(\.headline, color: \.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline) {
+                Text(String(localized: "내 여행", bundle: .module))
+                    .appText(\.headline, color: \.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: Layout.sortLabelMinimumSpacing)
+                // 정렬을 바꾸는 버튼이 아니라 지금 순서를 알리는 라벨이다.
+                Text(String(localized: "출발일 빠른 순", bundle: .module))
+                    .appText(\.caption, color: \.textSecondary)
+            }
             LazyVGrid(columns: gridColumns, alignment: .leading, spacing: Layout.cardRowSpacing) {
                 ForEach(state.trips) { trip in
                     TripCard(trip: trip) { router.push(TripRoute.detail(id: trip.id)) }
@@ -251,11 +220,9 @@ private struct HomeContent: View {
         static let capWidth: CGFloat = 92
         static let capHeight: CGFloat = 90
         static let createButtonTopPadding: CGFloat = 20
-        static let inviteFieldTopPadding: CGFloat = 8
-        static let inviteRowHeight: CGFloat = 44
-        static let inviteIconSpacing: CGFloat = 8
-        static let sectionTopPadding: CGFloat = 32
+        static let sectionTopPadding: CGFloat = 38
         static let sectionTitleSpacing: CGFloat = 16
+        static let sortLabelMinimumSpacing: CGFloat = 8
         static let columnCount = 2
         static let cardColumnSpacing: CGFloat = 12
         static let cardRowSpacing: CGFloat = 24

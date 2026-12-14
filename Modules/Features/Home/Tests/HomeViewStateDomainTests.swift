@@ -31,13 +31,32 @@ struct HomeViewStateDomainTests {
     }
 
     @Test
-    func init_섞인순서_서버순서를지킨다() {
+    func init_섞인출발일_출발일빠른순으로놓는다() {
+        let state = HomeViewState(nickname: nil, trips: [
+            .fixture(id: TripID(1), startDate: .fixture(2027, 2, 3), endDate: .fixture(2027, 2, 6)),
+            .fixture(id: TripID(2), startDate: .fixture(2026, 12, 27), endDate: .fixture(2026, 12, 29)),
+            .fixture(id: TripID(3), startDate: .fixture(2027, 1, 10), endDate: .fixture(2027, 1, 11), phase: .confirmed),
+        ])
+
+        #expect(state.trips.map(\.id) == [TripID(2), TripID(3), TripID(1)])
+    }
+
+    @Test
+    func init_끝난여행_출발일이빨라도맨뒤에놓는다() {
+        let state = HomeViewState(nickname: nil, trips: [
+            .fixture(id: TripID(1), startDate: .fixture(2026, 11, 15), endDate: .fixture(2026, 11, 15), isEnded: true),
+            .fixture(id: TripID(2), startDate: .fixture(2027, 1, 10), endDate: .fixture(2027, 1, 11)),
+            .fixture(id: TripID(3), startDate: .fixture(2026, 10, 1), endDate: .fixture(2026, 10, 2), isEnded: true),
+            .fixture(id: TripID(4), startDate: .fixture(2026, 12, 27), endDate: .fixture(2026, 12, 29)),
+        ])
+
+        #expect(state.trips.map(\.id) == [TripID(4), TripID(2), TripID(3), TripID(1)])
+    }
+
+    @Test
+    func init_같은출발일_서버순서를지킨다() {
         let ids: [Int64] = [3, 1, 2]
-        let phases: [TripPhase] = [.confirmed, .collecting, .confirmed]
-        let state = HomeViewState(
-            nickname: nil,
-            trips: zip(ids, phases).map { .fixture(id: TripID($0), phase: $1) }
-        )
+        let state = HomeViewState(nickname: nil, trips: ids.map { .fixture(id: TripID($0)) })
 
         #expect(state.trips.map(\.id) == ids.map(TripID.init))
     }
