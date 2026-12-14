@@ -7,10 +7,10 @@ import Domain
 import Foundation
 import TripInterface
 
-/// 시안(노드 86:1338, 86:1388)과 같은 값. 프리뷰와 아직 서버와 잇지 않은 화면(일정·확정)에 쓴다.
+/// 시안(노드 86:1338, 86:1388)과 같은 값. 데모·프리뷰·테스트에만 쓴다.
 /// 상세 화면 자체는 서버 값(`TripDetailViewState+Domain`)을 그린다.
 public extension TripDetailViewState {
-    /// 아직 서버와 잇지 않은 화면이 식별자로 고르는 샘플.
+    /// 식별자로 고르는 샘플.
     ///
     /// 홈의 "확정된 여행" 행(`confirmedSampleID`)은 확정 상태를, 그 밖의 식별자는 의견 받는 중 상태를 돌려준다.
     /// 확정 상태를 서버 없이 앱에서 열어 보기 위한 분기다(계획 D10).
@@ -38,14 +38,14 @@ public extension TripDetailViewState {
         periodSummary: sample.periodSummary,
         candidates: sample.candidates,
         scheduleDays: sample.scheduleDays.map { day in
-            guard day.id == SampleValue.secondDayID else { return day }
+            guard day.id == SampleValue.secondDay else { return day }
             return TripScheduleDay(
                 id: day.id,
                 title: day.title,
                 dateText: day.dateText,
                 places: day.places + [
                     TripSchedulePlace(
-                        id: "jumunjin",
+                        id: SampleScheduleItem.jumunjin,
                         name: String(localized: "주문진 수산시장", bundle: .module),
                         address: String(localized: "강원 강릉시 주문진읍", bundle: .module)
                     ),
@@ -147,29 +147,41 @@ public extension TripDetailViewState {
         ],
         scheduleDays: [
             TripScheduleDay(
-                id: "day1",
+                id: 1,
                 title: String(localized: "첫째 날", bundle: .module),
                 dateText: String(localized: "12.27", bundle: .module),
                 places: [
-                    TripSchedulePlace(id: "anmok", name: SamplePlace.anmok, address: SampleAddress.changhae),
-                    TripSchedulePlace(id: "jungang", name: SamplePlace.jungang, address: SampleAddress.geumseong),
-                    TripSchedulePlace(id: "gyeongpo", name: SamplePlace.gyeongpo, address: SampleAddress.gangmun),
+                    TripSchedulePlace(
+                        id: SampleScheduleItem.anmok,
+                        name: SamplePlace.anmok,
+                        address: SampleAddress.changhae
+                    ),
+                    TripSchedulePlace(
+                        id: SampleScheduleItem.jungang,
+                        name: SamplePlace.jungang,
+                        address: SampleAddress.geumseong
+                    ),
+                    TripSchedulePlace(
+                        id: SampleScheduleItem.gyeongpo,
+                        name: SamplePlace.gyeongpo,
+                        address: SampleAddress.gangmun
+                    ),
                 ]
             ),
             TripScheduleDay(
-                id: SampleValue.secondDayID,
+                id: SampleValue.secondDay,
                 title: String(localized: "둘째 날", bundle: .module),
                 dateText: String(localized: "12.28", bundle: .module),
                 places: [
                     TripSchedulePlace(
-                        id: "ojukheon",
+                        id: SampleScheduleItem.ojukheon,
                         name: String(localized: "오죽헌", bundle: .module),
                         address: String(localized: "강원 강릉시 율곡로", bundle: .module)
                     ),
                 ]
             ),
             TripScheduleDay(
-                id: "day3",
+                id: SampleValue.thirdDay,
                 title: String(localized: "셋째 날", bundle: .module),
                 dateText: String(localized: "12.29", bundle: .module),
                 places: []
@@ -189,8 +201,8 @@ private enum SampleValue {
     static let tripID: Int64 = 101
     static let confirmedTripID: Int64 = 102
     static let soloTripID: Int64 = 103
-    static let secondDayID = "day2"
     static let secondDay = 2
+    static let thirdDay = 3
     static let anmokLikes = 3
     static let jungangDislikes = 2
     static let ojukheonLikes = 2
@@ -229,5 +241,22 @@ private enum SampleCandidate {
         static let jungang: Int64 = 1003
         static let ojukheon: Int64 = 1004
         static let jumunjin: Int64 = 1005
+    }
+}
+
+/// 샘플 일정 항목 식별자. 후보와 같은 이유로 2000 대를 쓴다.
+private enum SampleScheduleItem {
+    static let anmok = ScheduleItemID(Raw.anmok)
+    static let jungang = ScheduleItemID(Raw.jungang)
+    static let gyeongpo = ScheduleItemID(Raw.gyeongpo)
+    static let ojukheon = ScheduleItemID(Raw.ojukheon)
+    static let jumunjin = ScheduleItemID(Raw.jumunjin)
+
+    private enum Raw {
+        static let anmok: Int64 = 2001
+        static let jungang: Int64 = 2002
+        static let gyeongpo: Int64 = 2003
+        static let ojukheon: Int64 = 2004
+        static let jumunjin: Int64 = 2005
     }
 }

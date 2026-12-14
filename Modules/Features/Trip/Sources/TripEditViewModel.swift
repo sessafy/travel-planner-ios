@@ -9,17 +9,24 @@ import Observation
 
 /// 여행 수정 화면의 상태와 동작. 지금 값을 읽어 채우고, 이름·기간을 바꿔 저장한다. 지역은 바꿀 수 없다.
 ///
+/// 기간을 줄이면 지워질 일정이 있는지 보려고 여행과 함께 일정을 읽는다(결정 S7).
 /// 저장한 뒤의 이동(상세로 pop)은 생성할 때 받은 `onSaved` 로 띄운 쪽(App)에 맡긴다.
 /// 상세와 홈은 저장소의 변경 알림(`.updated`)으로 다시 읽는다.
 @MainActor
 @Observable
 public final class TripEditViewModel {
     /// - Parameter onSaved: 저장이 성공했을 때.
-    public convenience init(id: TripID, tripRepository: any TripRepository, onSaved: @escaping () -> Void) {
+    public convenience init(
+        id: TripID,
+        tripRepository: any TripRepository,
+        scheduleRepository: any ScheduleRepository,
+        onSaved: @escaping () -> Void
+    ) {
         let calendar = TripCalendar.seoul
         self.init(
             id: id,
             tripRepository: tripRepository,
+            scheduleRepository: scheduleRepository,
             calendar: calendar,
             today: { LocalDate(date: Date(), in: calendar) },
             onSaved: onSaved
@@ -30,12 +37,14 @@ public final class TripEditViewModel {
     init(
         id: TripID,
         tripRepository: any TripRepository,
+        scheduleRepository: any ScheduleRepository,
         calendar: Calendar,
         today: @escaping () -> LocalDate,
         onSaved: @escaping () -> Void
     ) {
         self.id = id
         self.tripRepository = tripRepository
+        self.scheduleRepository = scheduleRepository
         self.calendar = calendar
         todayProvider = today
         self.onSaved = onSaved
@@ -49,6 +58,9 @@ public final class TripEditViewModel {
     public private(set) var original: TripDetail?
     /// 처음 읽기가 실패했다.
     public private(set) var loadFailure: TripError?
+    /// 여행과 함께 읽은 일정. 읽지 못했으면 `nil` 이고, 그러면 기간만으로 경고한다.
+    /// 화면은 읽지 않는다. `requiresShrinkWarning`·`removedDays` 만 쓴다(R1-6).
+    private var schedule: TripSchedule?
     /// 여행 이름. 비우면 서버가 "시도 시군구 N박 M일" 로 짓는다.
     ///
     /// 15자를 넘겨도 자르지 않고 저장을 막는다. 입력 중에 값을 바꾸면 한글 조합이 깨진다.
@@ -64,6 +76,7 @@ public final class TripEditViewModel {
 
     @ObservationIgnored private let todayProvider: () -> LocalDate
     @ObservationIgnored private let tripRepository: any TripRepository
+    @ObservationIgnored private let scheduleRepository: any ScheduleRepository
     @ObservationIgnored private let onSaved: () -> Void
 
     /// 시작일 하한(한국 시간 오늘). 화면의 달력이 쓴다.
@@ -91,25 +104,47 @@ public final class TripEditViewModel {
         return original.isEditable(today: today) && !isNameTooLong && !isSaving
     }
 
-    /// 새 기간이 지금 기간을 다 품지 못하는지(줄이거나 옮김). 그러면 범위 밖 날의 일정이 지워지므로 저장 전에 경고한다.
+    /// 저장하면 지워질 일정이 있어 저장 전에 경고해야 하는지(결정 S7).
     ///
-    /// 지워질 일정이 실제로 있는지는 일정 조회가 붙은 뒤에 본다. 지금은 기간만으로 판단한다(계획 D10).
+    /// 일정을 읽었으면 지워질 DAY(`removedDays`)에 장소가 있을 때만 경고한다. 일정을 못 읽었으면 데이터를 잃지 않도록
+    /// 새 기간이 지금 기간을 다 품지 못할 때(줄이거나 옮김) 경고한다.
     public var requiresShrinkWarning: Bool {
         guard let original else { return false }
-        return startDate > original.startDate || endDate < original.endDate
+        guard schedule != nil else {
+            return startDate > original.startDate || endDate < original.endDate
+        }
+        return !removedDays.isEmpty
     }
 
-    /// 지금 값을 읽어 칸을 채운다.
+    /// 지금 고른 기간으로 저장하면 지워질, 장소가 있는 DAY 번호들. 일정을 못 읽었으면 비어 있다(무엇이 지워질지 모른다).
+    var removedDays: [Int] {
+        guard let schedule else { return [] }
+        return TripScheduleShrink.removedDays(in: schedule, newStart: startDate, newEnd: endDate, calendar: calendar)
+    }
+
+    /// 지금 값을 읽어 칸을 채운다. 일정도 함께 읽는다.
     public func load() async {
         guard original == nil else { return }
         loadFailure = nil
-        do {
-            let detail = try await tripRepository.fetchTrip(id: id)
+        let id = id
+        let tripRepository = tripRepository
+        let scheduleRepository = scheduleRepository
+        async let detailResult = TripResult.of { () async throws(TripError) in
+            try await tripRepository.fetchTrip(id: id)
+        }
+        async let scheduleResult = TripResult.of { () async throws(TripError) in
+            try await scheduleRepository.fetchSchedule(tripID: id)
+        }
+        let results = await (detailResult, scheduleResult)
+        switch results.0 {
+        case let .success(detail):
             original = detail
             name = detail.title
             startDate = detail.startDate
             endDate = detail.endDate
-        } catch {
+            // 일정 읽기 실패는 화면 실패로 만들지 않는다. `nil` 이면 경고가 기간만 보고 더 자주 뜰 뿐이다.
+            schedule = try? results.1.get()
+        case let .failure(error):
             // 화면이 사라져 취소됐으면 실패를 그리지 않는다. 취소도 `.unavailable` 로 온다.
             guard !Task.isCancelled else { return }
             loadFailure = error

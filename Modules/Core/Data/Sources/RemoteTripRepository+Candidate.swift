@@ -198,18 +198,6 @@ extension RemoteTripRepository: CandidateRepository {
         }
     }
 
-    /// 404 는 CANDIDATE_NOT_FOUND 와 TRIP_NOT_FOUND 두 가지다. code 를 못 읽거나 모르는 값이면 여행이 없는 것으로 본다.
-    private static func notFoundError(code: String?) -> TripError {
-        switch code {
-        case TripErrorCode.candidateNotFound:
-            .candidateNotFound
-        case TripErrorCode.tripNotFound:
-            .notFound
-        default:
-            .notFound
-        }
-    }
-
     /// 공백뿐인 주소·메모는 보내지 않는다(`nil`).
     private static func normalizedOptional(_ text: String?) -> String? {
         guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {

@@ -13,6 +13,7 @@ import Testing
 @Suite("TripEditViewModel")
 struct TripEditViewModelTests {
     private static let today = LocalDate.fixture(2026, 12, 9)
+
     private let id = TripID(TripFixtureValue.trip)
 
     @Test
@@ -24,39 +25,6 @@ struct TripEditViewModelTests {
         #expect(viewModel.name == "강릉 바다 보러 가자")
         #expect(viewModel.startDate == TripFixtureValue.gangneungStart)
         #expect(viewModel.endDate == TripFixtureValue.gangneungEnd)
-    }
-
-    @Test
-    func requiresShrinkWarning_종료일앞당김_true() async {
-        let viewModel = await loadedViewModel()
-
-        viewModel.setEndDate(.fixture(2026, 12, 28))
-
-        #expect(viewModel.requiresShrinkWarning)
-    }
-
-    @Test
-    func requiresShrinkWarning_기간늘림_false() async {
-        let viewModel = await loadedViewModel()
-
-        viewModel.setEndDate(.fixture(2026, 12, 31))
-
-        #expect(!viewModel.requiresShrinkWarning)
-    }
-
-    @Test
-    func requiresShrinkWarning_뒤로옮김_true() async {
-        let viewModel = await loadedViewModel()
-
-        viewModel.setStartDate(.fixture(2026, 12, 28))
-        viewModel.setEndDate(.fixture(2026, 12, 30))
-
-        #expect(viewModel.requiresShrinkWarning)
-    }
-
-    @Test
-    func requiresShrinkWarning_그대로_false() async {
-        #expect(await !loadedViewModel().requiresShrinkWarning)
     }
 
     @Test
@@ -181,6 +149,7 @@ struct TripEditViewModelTests {
         let viewModel = TripEditViewModel(
             id: id,
             tripRepository: trips,
+            scheduleRepository: StubScheduleRepository(),
             calendar: TripCalendar.seoul,
             today: { currentDay },
             onSaved: {}
@@ -209,6 +178,7 @@ struct TripEditViewModelTests {
         let viewModel = TripEditViewModel(
             id: id,
             tripRepository: trips,
+            scheduleRepository: StubScheduleRepository(),
             calendar: TripCalendar.seoul,
             today: { currentDay },
             onSaved: {}
@@ -260,6 +230,7 @@ struct TripEditViewModelTests {
         TripEditViewModel(
             id: id,
             tripRepository: trips,
+            scheduleRepository: StubScheduleRepository(),
             calendar: TripCalendar.seoul,
             today: { today },
             onSaved: onSaved

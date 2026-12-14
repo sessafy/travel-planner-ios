@@ -14,4 +14,6 @@ public enum TripChange: Equatable, Sendable {
     case joined(TripID)
     /// 장소 후보가 더해지거나 지워졌거나 반응이 바뀌었다.
     case candidatesChanged(TripID)
+    /// 일정에 장소가 더해졌다. (확정·확정 취소는 `.updated` 다)
+    case scheduleChanged(TripID)
 }

@@ -13,25 +13,23 @@ import Trip
 import TripInterface
 
 extension AppContainer {
-    /// 여행·초대·후보 저장소. 참여·후보 변경 알림을 홈·상세가 받도록 셋은 같은 인스턴스다
-    /// (스텁이면 스텁 하나, 아니면 Remote 하나).
+    /// 여행·초대·후보·일정을 함께 맡는 저장소. 참여·후보·일정 변경 알림이 한 `tripChanges()` 로 가야 해서
+    /// 네 역할을 한 인스턴스가 맡는다.
+    typealias TripRepositories = CandidateRepository & InvitationRepository & ScheduleRepository & TripRepository
+
+    /// 여행·초대·후보·일정 저장소. 스텁이면 스텁 하나, 아니면 Remote 하나다.
     static func makeTripRepositories(
         _ client: any APIProtocol,
         _ reporter: any DiagnosticReporting,
         stub: UITestStubs?
-    ) -> (any TripRepository, any InvitationRepository, any CandidateRepository) {
-        if let stub {
-            return (stub.trip, stub.invitation, stub.candidate)
-        }
-        let remote = RemoteTripRepository(client: client, reporter: reporter)
-        return (remote, remote, remote)
+    ) -> any TripRepositories {
+        stub?.trip ?? RemoteTripRepository(client: client, reporter: reporter)
     }
 
     /// `TripRoute` 를 화면으로 바꾼다. 탭 스택의 push 든 모달이든 여기를 거친다.
     ///
     /// 상세·계획자 초대는 `tripRepository`, 초대 진입·참여는 `invitationRepository`, 상세의 후보·반응은
-    /// `candidateRepository` 로 서버 값을 읽는다.
-    /// 아직 서버와 잇지 않은 화면(일정·확정)은 식별자로 샘플 상태를 고른다(`TripDetailViewState.sample(for:)`).
+    /// `candidateRepository`, 일정·확정은 `scheduleRepository` 로 서버 값을 읽는다. 샘플 상태는 쓰지 않는다.
     ///
     /// - Parameter router: 이 화면이 놓일 문맥의 `Routing`. 시트를 띄우고 닫는 데 쓴다.
     @ViewBuilder
@@ -45,7 +43,12 @@ extension AppContainer {
             TripDetailView(viewModel: detailViewModel(id: id, onClosed: { router.pop() }), router: router)
         case let .edit(id):
             TripEditView(
-                viewModel: TripEditViewModel(id: id, tripRepository: tripRepository, onSaved: { router.pop() })
+                viewModel: TripEditViewModel(
+                    id: id,
+                    tripRepository: tripRepository,
+                    scheduleRepository: scheduleRepository,
+                    onSaved: { router.pop() }
+                )
             )
         case let .invite(id, isNewlyCreated):
             TripInviteView(
@@ -58,10 +61,7 @@ extension AppContainer {
                 router: router
             )
         case let .invitation(code):
-            TripInvitationView(
-                viewModel: TripInvitationViewModel(code: code, invitationRepository: invitationRepository),
-                router: router
-            )
+            TripInvitationView(viewModel: invitationViewModel(code: code), router: router)
         case let .candidateReactions(tripID):
             TripCandidateReactionView(viewModel: reactionViewModel(tripID: tripID), router: router)
         case let .suggestPlace(tripID):
@@ -75,16 +75,47 @@ extension AppContainer {
                 }),
                 router: router
             )
-        case .cancelConfirmation:
-            TripCancelConfirmationSheet(router: router)
-        case let .pickCandidates(tripID, dayID):
-            TripCandidatePickerSheet(state: .sample(for: tripID), dayID: dayID, router: router)
+        case .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed:
+            makeScheduleView(for: route, router: router)
+        }
+    }
+
+    /// 일정·확정 화면. `makeView(for:router:)` 가 일정 탭에서 띄우는 라우트만 넘긴다.
+    @ViewBuilder
+    private func makeScheduleView(for route: TripRoute, router: any Routing) -> some View {
+        switch route {
+        case let .cancelConfirmation(id):
+            TripCancelConfirmationSheet(
+                viewModel: TripCancelConfirmationViewModel(
+                    tripID: id,
+                    scheduleRepository: scheduleRepository,
+                    onCancelled: { router.dismiss() }
+                ),
+                router: router
+            )
+        case let .pickCandidates(tripID, day):
+            TripCandidatePickerSheet(
+                viewModel: candidatePickerViewModel(tripID: tripID, day: day, onAdded: { router.dismiss() }),
+                router: router
+            )
         case let .confirmSchedule(id):
-            TripConfirmSheet(state: .sample(for: id), router: router)
+            TripConfirmSheet(viewModel: confirmViewModel(id: id, router: router), router: router)
         case let .confirmUnavailable(id):
             TripConfirmUnavailableSheet(tripID: id, router: router)
         case let .confirmed(id):
-            TripConfirmedView(state: .sample(for: id), invite: .sample(for: id), router: router)
+            TripConfirmedView(
+                viewModel: TripConfirmedViewModel(
+                    tripID: id,
+                    tripRepository: tripRepository,
+                    scheduleRepository: scheduleRepository,
+                    inviteLinkScheme: AppConfiguration.appURLScheme
+                ),
+                router: router
+            )
+        case .create, .detail, .edit, .invite, .invitation, .candidateReactions, .suggestPlace, .addCandidate,
+             .deleteCandidate:
+            // `makeView(for:router:)` 가 직접 그린다. 여기로 오지 않는다.
+            EmptyView()
         }
     }
 
@@ -95,7 +126,16 @@ extension AppContainer {
             id: id,
             tripRepository: tripRepository,
             candidateRepository: candidateRepository,
+            scheduleRepository: scheduleRepository,
             onClosed: onClosed
+        )
+    }
+
+    private func invitationViewModel(code: String) -> TripInvitationViewModel {
+        TripInvitationViewModel(
+            code: code,
+            invitationRepository: invitationRepository,
+            scheduleRepository: scheduleRepository
         )
     }
 
@@ -110,6 +150,30 @@ extension AppContainer {
     /// 계획자의 후보 추가 시트와 동행자의 장소 제안이 함께 쓴다.
     private func candidateFormViewModel(tripID: TripID, onAdded: @escaping () -> Void) -> TripCandidateFormViewModel {
         TripCandidateFormViewModel(tripID: tripID, candidateRepository: candidateRepository, onAdded: onAdded)
+    }
+
+    /// 확정한 뒤에만 시트를 확정 완료 화면으로 갈아 끼운다(결정 S6).
+    private func confirmViewModel(id: TripID, router: any Routing) -> TripConfirmViewModel {
+        TripConfirmViewModel(
+            tripID: id,
+            scheduleRepository: scheduleRepository,
+            candidateRepository: candidateRepository,
+            onConfirmed: { router.present(TripRoute.confirmed(id: id), style: .fullScreenCover) }
+        )
+    }
+
+    private func candidatePickerViewModel(
+        tripID: TripID,
+        day: Int,
+        onAdded: @escaping () -> Void
+    ) -> TripCandidatePickerViewModel {
+        TripCandidatePickerViewModel(
+            tripID: tripID,
+            day: day,
+            candidateRepository: candidateRepository,
+            scheduleRepository: scheduleRepository,
+            onAdded: onAdded
+        )
     }
 
     private func candidateDeleteViewModel(

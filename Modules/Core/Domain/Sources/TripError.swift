@@ -24,6 +24,14 @@ public enum TripError: Error, Equatable, Sendable {
     case candidateNotFound
     /// 서버가 받지 않는 입력이다. (이름 길이 등)
     case invalidInput
+    /// 일정이 모두 비어 확정할 수 없다.
+    case scheduleEmpty
+    /// 계획자 혼자라 확정할 수 없다.
+    case notEnoughMembers
+    /// 확정되지 않은 여행이라 확정을 취소할 수 없다.
+    case notConfirmed
+    /// 여행 기간에 없는 DAY 다.
+    case invalidScheduleDay
     /// 지금은 처리할 수 없다. (연결 실패, 서버 오류, 인증 만료 등) 다시 시도하면 된다.
     case unavailable
 }

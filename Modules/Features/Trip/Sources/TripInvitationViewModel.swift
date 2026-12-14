@@ -10,17 +10,32 @@ import Observation
 /// 초대 화면의 상태와 동작. 초대를 조회하고, 참여한다.
 ///
 /// 화면 이동은 하지 않는다. `join()` 결과로 화면이 후보 반응 화면을 push 한다(결정 I7).
-/// 확정된 여행에 참여하면 같은 화면을 읽기 전용 일정으로 바꾼다(결정 I3).
+/// 확정된 여행에 참여하면 일정을 읽어 같은 화면을 읽기 전용 일정으로 바꾼다(결정 I3, S10).
 @MainActor
 @Observable
 public final class TripInvitationViewModel {
-    public convenience init(code: String, invitationRepository: any InvitationRepository) {
-        self.init(code: code, invitationRepository: invitationRepository, calendar: TripCalendar.seoul)
+    public convenience init(
+        code: String,
+        invitationRepository: any InvitationRepository,
+        scheduleRepository: any ScheduleRepository
+    ) {
+        self.init(
+            code: code,
+            invitationRepository: invitationRepository,
+            scheduleRepository: scheduleRepository,
+            calendar: TripCalendar.seoul
+        )
     }
 
-    init(code: String, invitationRepository: any InvitationRepository, calendar: Calendar) {
+    init(
+        code: String,
+        invitationRepository: any InvitationRepository,
+        scheduleRepository: any ScheduleRepository,
+        calendar: Calendar
+    ) {
         self.code = code
         self.invitationRepository = invitationRepository
+        self.scheduleRepository = scheduleRepository
         self.calendar = calendar
     }
 
@@ -29,9 +44,13 @@ public final class TripInvitationViewModel {
     public private(set) var isJoining = false
     /// 알림으로 보여 줄 참여 실패. 연결 실패만 여기로 오고 화면은 진입에 둔다. 알림을 닫으면 `nil` 로 되돌린다.
     public var failure: TripInvitationError?
+    /// 확정 여행에 참여한 뒤 일정을 읽지 못했다. 참여는 끝났으므로 빈 일정을 그리고 알림만 띄운다.
+    /// 알림을 닫으면 `nil` 로 되돌린다.
+    public var scheduleFailure: TripError?
 
     @ObservationIgnored private let code: String
     @ObservationIgnored private let invitationRepository: any InvitationRepository
+    @ObservationIgnored private let scheduleRepository: any ScheduleRepository
     @ObservationIgnored private let calendar: Calendar
 
     /// 화면이 나타날 때와 "다시 시도" 에서 부른다.
@@ -98,8 +117,26 @@ public final class TripInvitationViewModel {
         case .collecting:
             return .reactions(detail.id)
         case .confirmed:
-            state = .joinedConfirmed(TripCompanionScheduleViewState(detail: detail, calendar: calendar))
+            // 참여는 끝났다. 일정을 읽는 동안 "참여하기" 가 진행 중으로 남지 않게 화면부터 바꾸고 일정을 채운다(R1-7).
+            state = .joinedConfirmed(TripCompanionScheduleViewState(detail: detail, schedule: nil, calendar: calendar))
+            isJoining = false
+            let schedule = await confirmedSchedule(tripID: detail.id)
+            state = .joinedConfirmed(TripCompanionScheduleViewState(
+                detail: detail,
+                schedule: schedule,
+                calendar: calendar
+            ))
             return .confirmed
+        }
+    }
+
+    /// 참여한 확정 여행의 일정. 읽는 동안 화면은 빈 일정이다. 못 읽으면 `scheduleFailure` 알림을 띄우고 `nil`(빈 일정)이다.
+    private func confirmedSchedule(tripID: TripID) async -> TripSchedule? {
+        do {
+            return try await scheduleRepository.fetchSchedule(tripID: tripID)
+        } catch {
+            scheduleFailure = error
+            return nil
         }
     }
 

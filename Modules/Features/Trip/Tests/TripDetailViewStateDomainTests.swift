@@ -14,6 +14,7 @@ struct TripDetailViewStateDomainTests {
         detail: .fixture(),
         candidates: PlaceCandidateList.fixture().candidates,
         status: .fixture(),
+        schedule: .fixture(),
         calendar: TripCalendar.seoul
     )
 
@@ -24,8 +25,39 @@ struct TripDetailViewStateDomainTests {
     }
 
     @Test
-    func init_일정_아직비어있음() {
+    func init_일정_빈날까지DAY번호로옮긴다() {
+        #expect(state.scheduleDays.map(\.id) == [1, 2, 3])
+        #expect(state.scheduleDays.map(\.places.count) == [2, 0, 0])
+    }
+
+    @Test
+    func init_일정_제목과날짜문구() {
+        #expect(state.scheduleDays.map(\.title) == ["첫째 날", "둘째 날", "셋째 날"])
+        #expect(state.scheduleDays.map(\.dateText) == ["12.27", "12.28", "12.29"])
+    }
+
+    @Test
+    func init_일정장소_주소없으면nil() {
+        let places = state.scheduleDays.first?.places ?? []
+        #expect(places.map(\.address) == ["강원 강릉시 금성로 21", nil])
+    }
+
+    @Test
+    func init_일정없음_날이없다() {
+        let state = TripDetailViewState(
+            detail: .fixture(),
+            candidates: [],
+            status: nil,
+            schedule: nil,
+            calendar: TripCalendar.seoul
+        )
         #expect(state.scheduleDays.isEmpty)
+    }
+
+    @Test
+    func title_열하루이상_DAY번호() {
+        #expect(TripScheduleDay.title(forDay: 10) == "열째 날")
+        #expect(TripScheduleDay.title(forDay: 11) == "DAY 11")
     }
 
     @Test
@@ -45,6 +77,7 @@ struct TripDetailViewStateDomainTests {
             detail: .fixture(),
             candidates: [],
             status: status,
+            schedule: nil,
             calendar: TripCalendar.seoul
         )
 
@@ -68,6 +101,7 @@ struct TripDetailViewStateDomainTests {
             detail: .fixture(),
             candidates: [candidate],
             status: nil,
+            schedule: nil,
             calendar: TripCalendar.seoul
         )
 
@@ -85,6 +119,7 @@ struct TripDetailViewStateDomainTests {
             detail: .fixture(myRole: .companion),
             candidates: [],
             status: nil,
+            schedule: nil,
             calendar: TripCalendar.seoul
         )
 
@@ -97,6 +132,7 @@ struct TripDetailViewStateDomainTests {
             detail: .fixture(phase: .confirmed),
             candidates: [],
             status: nil,
+            schedule: nil,
             calendar: TripCalendar.seoul
         )
 

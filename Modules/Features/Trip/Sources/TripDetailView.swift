@@ -184,7 +184,7 @@ private struct TripDetailContent: View {
         self.onReact = onReact
         self.refresh = refresh
         _reactions = State(initialValue: Self.reactions(of: state.candidates))
-        _selectedDayID = State(initialValue: state.scheduleDays.first?.id ?? "")
+        _selectedDayID = State(initialValue: state.scheduleDays.first?.id)
     }
 
     private let state: TripDetailViewState
@@ -199,9 +199,9 @@ private struct TripDetailContent: View {
 
     @State private var tab = TripDetailTab.candidates
     // 탭 내용은 `switch` 로 갈아 끼워 탭을 바꿀 때마다 새로 만들어진다.
-    // 화면 수명 동안 남아야 하는 선택은 여기 두고 바인딩으로 넘긴다.
+    // 화면 수명 동안 남아야 하는 선택은 여기 두고 바인딩으로 넘긴다. 일정이 비어 날이 없으면 날짜 선택은 `nil` 이다.
     @State private var reactions: [TripCandidate.ID: TripReaction]
-    @State private var selectedDayID: TripScheduleDay.ID
+    @State private var selectedDayID: TripScheduleDay.ID?
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -222,8 +222,8 @@ private struct TripDetailContent: View {
         .refreshable { await refresh() }
         // 다시 읽어 후보·일정이 바뀌면 init 에서 한 번 정한 선택을 맞춘다. 사라진 날짜를 고른 채 남지 않게 한다.
         .onChange(of: state.scheduleDays.map(\.id)) { _, dayIDs in
-            if !dayIDs.contains(selectedDayID) {
-                selectedDayID = dayIDs.first ?? ""
+            if selectedDayID.map(dayIDs.contains) != true {
+                selectedDayID = dayIDs.first
             }
         }
         .onChange(of: state.candidates) {
@@ -321,9 +321,9 @@ private struct TripDetailContent: View {
                 TripScheduleList(
                     days: state.scheduleDays,
                     selectedDayID: $selectedDayID,
-                    isEditable: !isConfirmed,
+                    isEditable: !isConfirmed && state.isPlanner,
                     onAddPlace: { day in
-                        router.present(TripRoute.pickCandidates(tripID: state.id, dayID: day.id), style: .sheet)
+                        router.present(TripRoute.pickCandidates(tripID: state.id, day: day.id), style: .sheet)
                     }
                 )
             }
@@ -344,6 +344,7 @@ private struct TripDetailContent: View {
     }
 
     /// 확정된 여행은 일정 탭에서만 공유·확정 취소를 보인다. 후보는 더 추가할 수 없다.
+    /// 확정 취소는 계획자만 할 수 있어 동행자에게는 공유만 보인다(결정 S4).
     @ViewBuilder
     private var confirmedCTA: some View {
         if tab == .schedule {
@@ -351,10 +352,12 @@ private struct TripDetailContent: View {
                 // 공유는 카카오 SDK 연동 때 붙인다.
                 Button(String(localized: "일정 공유하기", bundle: .module)) {}
                     .buttonStyle(.appSecondary(size: .large))
-                Button(String(localized: "확정 취소", bundle: .module)) {
-                    router.present(TripRoute.cancelConfirmation(id: state.id), style: .sheet)
+                if state.isPlanner {
+                    Button(String(localized: "확정 취소", bundle: .module)) {
+                        router.present(TripRoute.cancelConfirmation(id: state.id), style: .sheet)
+                    }
+                    .buttonStyle(.appMuted(size: .large))
                 }
-                .buttonStyle(.appMuted(size: .large))
             }
             .padding(.horizontal, Layout.ctaHorizontalPadding)
             .padding(.vertical, Layout.ctaVerticalPadding)
@@ -362,11 +365,12 @@ private struct TripDetailContent: View {
         }
     }
 
+    /// 일정 확정은 계획자만 할 수 있어 동행자의 일정 탭에는 CTA 가 없다(결정 S4).
     @ViewBuilder
     private var collectingCTA: some View {
         let title: String? = switch tab {
         case .candidates: String(localized: "여행지 추가하기", bundle: .module)
-        case .schedule: String(localized: "일정 확정하기", bundle: .module)
+        case .schedule: state.isPlanner ? String(localized: "일정 확정하기", bundle: .module) : nil
         case .reactions: nil
         }
         if let title {

@@ -33,6 +33,25 @@ public struct TripInvitationView: View {
             } message: { failure in
                 Text(failure.message)
             }
+            .alert(
+                String(localized: "일정을 불러오지 못했어요", bundle: .module),
+                isPresented: isShowingScheduleFailure,
+                presenting: viewModel.scheduleFailure
+            ) { _ in
+                Button(String(localized: "확인", bundle: .module), role: .cancel) {}
+            } message: { failure in
+                Text(failure.message)
+            }
+    }
+
+    private var isShowingScheduleFailure: Binding<Bool> {
+        Binding {
+            viewModel.scheduleFailure != nil
+        } set: { isShowing in
+            if !isShowing {
+                viewModel.scheduleFailure = nil
+            }
+        }
     }
 
     @ViewBuilder
@@ -87,7 +106,11 @@ public struct TripInvitationView: View {
 #Preview("초대 진입") {
     NavigationStack {
         TripInvitationView(
-            viewModel: TripInvitationViewModel(code: "", invitationRepository: PreviewInvitationRepository()),
+            viewModel: TripInvitationViewModel(
+                code: "",
+                invitationRepository: PreviewInvitationRepository(),
+                scheduleRepository: PreviewTripRepository()
+            ),
             router: Router()
         )
     }
@@ -99,7 +122,8 @@ public struct TripInvitationView: View {
         TripInvitationView(
             viewModel: TripInvitationViewModel(
                 code: "",
-                invitationRepository: PreviewInvitationRepository(error: .tripFull)
+                invitationRepository: PreviewInvitationRepository(error: .tripFull),
+                scheduleRepository: PreviewTripRepository()
             ),
             router: Router()
         )
@@ -112,7 +136,8 @@ public struct TripInvitationView: View {
         TripInvitationView(
             viewModel: TripInvitationViewModel(
                 code: "",
-                invitationRepository: PreviewInvitationRepository(error: .unavailable)
+                invitationRepository: PreviewInvitationRepository(error: .unavailable),
+                scheduleRepository: PreviewTripRepository()
             ),
             router: Router()
         )

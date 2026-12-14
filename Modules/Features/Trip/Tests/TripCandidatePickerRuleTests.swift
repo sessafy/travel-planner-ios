@@ -24,26 +24,14 @@ struct TripCandidatePickerRuleTests {
         )
     }
 
-    private static let day = TripScheduleDay(
-        id: "day1",
-        title: "첫째 날",
-        dateText: "12.27",
-        places: [TripSchedulePlace(id: "place-anmok", name: "안목해변 카페거리", address: "")]
-    )
-
     @Test
-    func isScheduled_그날일정에같은이름_참() {
-        #expect(TripCandidatePickerRule.isScheduled(Self.candidate(name: "안목해변 카페거리"), in: Self.day))
+    func isScheduled_그날DAY에있는후보_참() {
+        #expect(TripCandidatePickerRule.isScheduled(Self.candidate(name: "안목해변 카페거리"), onDay: 1))
     }
 
     @Test
-    func isScheduled_그날일정에없는이름_거짓() {
-        #expect(!TripCandidatePickerRule.isScheduled(Self.candidate(name: "오죽헌"), in: Self.day))
-    }
-
-    @Test
-    func isScheduled_날짜없음_거짓() {
-        #expect(!TripCandidatePickerRule.isScheduled(Self.candidate(name: "안목해변 카페거리"), in: nil))
+    func isScheduled_다른날DAY에만있는후보_거짓() {
+        #expect(!TripCandidatePickerRule.isScheduled(Self.candidate(name: "안목해변 카페거리"), onDay: 2))
     }
 
     @Test

@@ -39,6 +39,10 @@ struct StubAPI: APIProtocol {
     private let react: Result<Operations.React.Output, any Error>?
     private let cancelReaction: Result<Operations.CancelReaction.Output, any Error>?
     private let getReactionStatus: Result<Operations.GetReactionStatus.Output, any Error>?
+    private let getSchedule: Result<Operations.GetSchedule.Output, any Error>?
+    private let addScheduleItems: Result<Operations.AddScheduleItems.Output, any Error>?
+    private let confirmTrip: Result<Operations.ConfirmTrip.Output, any Error>?
+    private let cancelConfirmation: Result<Operations.CancelConfirmation.Output, any Error>?
 
     init(
         login: Result<Operations.Login.Output, any Error>? = nil,
@@ -64,7 +68,11 @@ struct StubAPI: APIProtocol {
         deleteCandidate: Result<Operations.DeleteCandidate.Output, any Error>? = nil,
         react: Result<Operations.React.Output, any Error>? = nil,
         cancelReaction: Result<Operations.CancelReaction.Output, any Error>? = nil,
-        getReactionStatus: Result<Operations.GetReactionStatus.Output, any Error>? = nil
+        getReactionStatus: Result<Operations.GetReactionStatus.Output, any Error>? = nil,
+        getSchedule: Result<Operations.GetSchedule.Output, any Error>? = nil,
+        addScheduleItems: Result<Operations.AddScheduleItems.Output, any Error>? = nil,
+        confirmTrip: Result<Operations.ConfirmTrip.Output, any Error>? = nil,
+        cancelConfirmation: Result<Operations.CancelConfirmation.Output, any Error>? = nil
     ) {
         self.login = login
         self.signup = signup
@@ -90,6 +98,10 @@ struct StubAPI: APIProtocol {
         self.react = react
         self.cancelReaction = cancelReaction
         self.getReactionStatus = getReactionStatus
+        self.getSchedule = getSchedule
+        self.addScheduleItems = addScheduleItems
+        self.confirmTrip = confirmTrip
+        self.cancelConfirmation = cancelConfirmation
     }
 
     func login(_ input: Operations.Login.Input) async throws -> Operations.Login.Output {
@@ -207,6 +219,26 @@ struct StubAPI: APIProtocol {
         return try result(getReactionStatus, "getReactionStatus")
     }
 
+    func getSchedule(_ input: Operations.GetSchedule.Input) async throws -> Operations.GetSchedule.Output {
+        await recorder.record(getSchedule: input)
+        return try result(getSchedule, "getSchedule")
+    }
+
+    func addScheduleItems(_ input: Operations.AddScheduleItems.Input) async throws -> Operations.AddScheduleItems.Output {
+        await recorder.record(addScheduleItems: input)
+        return try result(addScheduleItems, "addScheduleItems")
+    }
+
+    func confirmTrip(_ input: Operations.ConfirmTrip.Input) async throws -> Operations.ConfirmTrip.Output {
+        await recorder.record(confirmTrip: input)
+        return try result(confirmTrip, "confirmTrip")
+    }
+
+    func cancelConfirmation(_ input: Operations.CancelConfirmation.Input) async throws -> Operations.CancelConfirmation.Output {
+        await recorder.record(cancelConfirmation: input)
+        return try result(cancelConfirmation, "cancelConfirmation")
+    }
+
     // MARK: - 결과를 정할 수 없는 operation
 
     func refresh(_: Operations.Refresh.Input) async throws -> Operations.Refresh.Output {
@@ -215,22 +247,6 @@ struct StubAPI: APIProtocol {
 
     func updateCandidate(_: Operations.UpdateCandidate.Input) async throws -> Operations.UpdateCandidate.Output {
         try result(nil, "updateCandidate")
-    }
-
-    func confirmTrip(_: Operations.ConfirmTrip.Input) async throws -> Operations.ConfirmTrip.Output {
-        try result(nil, "confirmTrip")
-    }
-
-    func cancelConfirmation(_: Operations.CancelConfirmation.Input) async throws -> Operations.CancelConfirmation.Output {
-        try result(nil, "cancelConfirmation")
-    }
-
-    func getSchedule(_: Operations.GetSchedule.Input) async throws -> Operations.GetSchedule.Output {
-        try result(nil, "getSchedule")
-    }
-
-    func addScheduleItems(_: Operations.AddScheduleItems.Input) async throws -> Operations.AddScheduleItems.Output {
-        try result(nil, "addScheduleItems")
     }
 
     func reorderScheduleItems(_: Operations.ReorderScheduleItems.Input) async throws -> Operations.ReorderScheduleItems.Output {
@@ -272,6 +288,10 @@ extension StubAPI {
         private(set) var reactInputs: [Operations.React.Input] = []
         private(set) var cancelReactionInputs: [Operations.CancelReaction.Input] = []
         private(set) var getReactionStatusInputs: [Operations.GetReactionStatus.Input] = []
+        private(set) var getScheduleInputs: [Operations.GetSchedule.Input] = []
+        private(set) var addScheduleItemsInputs: [Operations.AddScheduleItems.Input] = []
+        private(set) var confirmTripInputs: [Operations.ConfirmTrip.Input] = []
+        private(set) var cancelConfirmationInputs: [Operations.CancelConfirmation.Input] = []
 
         func record(login input: Operations.Login.Input) {
             loginInputs.append(input)
@@ -347,6 +367,22 @@ extension StubAPI {
 
         func record(getReactionStatus input: Operations.GetReactionStatus.Input) {
             getReactionStatusInputs.append(input)
+        }
+
+        func record(getSchedule input: Operations.GetSchedule.Input) {
+            getScheduleInputs.append(input)
+        }
+
+        func record(addScheduleItems input: Operations.AddScheduleItems.Input) {
+            addScheduleItemsInputs.append(input)
+        }
+
+        func record(confirmTrip input: Operations.ConfirmTrip.Input) {
+            confirmTripInputs.append(input)
+        }
+
+        func record(cancelConfirmation input: Operations.CancelConfirmation.Input) {
+            cancelConfirmationInputs.append(input)
         }
     }
 }

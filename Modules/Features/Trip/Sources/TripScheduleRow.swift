@@ -39,8 +39,10 @@ struct TripScheduleRow: View {
             VStack(alignment: .leading, spacing: Layout.addressSpacing) {
                 Text(place.name)
                     .appText(\.label, color: \.textPrimary)
-                Text(place.address)
-                    .appText(\.caption, color: \.textSecondary)
+                if let address = place.address {
+                    Text(address)
+                        .appText(\.caption, color: \.textSecondary)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

@@ -227,6 +227,7 @@ struct TripDetailViewModelTests {
     private func makeViewModel(
         _ trips: StubTripRepository,
         candidates: StubCandidateRepository = StubCandidateRepository(),
+        schedules: StubScheduleRepository = StubScheduleRepository(),
         today: LocalDate = .fixture(2026, 12, 9),
         onClosed: @escaping () -> Void = {}
     ) -> TripDetailViewModel {
@@ -234,6 +235,7 @@ struct TripDetailViewModelTests {
             id: id,
             tripRepository: trips,
             candidateRepository: candidates,
+            scheduleRepository: schedules,
             calendar: TripCalendar.seoul,
             today: { today },
             onClosed: onClosed

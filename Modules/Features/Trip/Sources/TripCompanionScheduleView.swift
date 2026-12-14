@@ -16,14 +16,14 @@ public struct TripCompanionScheduleView: View {
         self.state = state
         self.router = router
         self.isPresentedAsRoot = isPresentedAsRoot
-        _selectedDayID = State(initialValue: state.trip.scheduleDays.first?.id ?? "")
+        _selectedDayID = State(initialValue: state.trip.scheduleDays.first?.id)
     }
 
     private let state: TripCompanionScheduleViewState
     private let router: any Routing
     private let isPresentedAsRoot: Bool
 
-    @State private var selectedDayID: TripScheduleDay.ID
+    @State private var selectedDayID: TripScheduleDay.ID?
     @Environment(\.theme) private var theme
 
     public var body: some View {
@@ -47,6 +47,12 @@ public struct TripCompanionScheduleView: View {
             .padding(.bottom, Layout.bottomPadding)
         }
         .background(theme.colors.background.ignoresSafeArea())
+        // 참여 직후 빈 일정으로 먼저 그린 뒤 일정이 채워진다(결정 Q17). init 에서 한 번 정한 선택을 맞춘다.
+        .onChange(of: state.trip.scheduleDays.map(\.id)) { _, dayIDs in
+            if selectedDayID.map(dayIDs.contains) != true {
+                selectedDayID = dayIDs.first
+            }
+        }
         .toolbar {
             if isPresentedAsRoot {
                 // 툴바 안에서는 시스템이 버튼 모양을 입히므로 `TripDetailView` 의 더보기처럼 아이콘만 둔다.

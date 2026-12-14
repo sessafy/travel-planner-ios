@@ -131,7 +131,7 @@ public struct TripEditView: View {
         AppFittedSheet {
             AppConfirmSheetLayout(
                 title: String(localized: "기간을 바꿀까요?", bundle: .module),
-                message: String(localized: "바뀐 기간 밖의 날짜에 넣은 일정은 지워져요.", bundle: .module)
+                message: shrinkWarningMessage
             ) {
                 Button(String(localized: "닫기", bundle: .module)) { isShowingShrinkWarning = false }
                     .buttonStyle(.appMuted)
@@ -142,6 +142,14 @@ public struct TripEditView: View {
                 .buttonStyle(.appDestructive)
             }
         }
+    }
+
+    /// 지워질 DAY 를 알면 "DAY 3 일정이 지워져요." 처럼 짚는다. 일정을 못 읽었으면 일반 안내다(결정 S7).
+    private var shrinkWarningMessage: String {
+        guard let days = TripCandidateDayText.text(for: viewModel.removedDays) else {
+            return String(localized: "바뀐 기간 밖의 날짜에 넣은 일정은 지워져요.", bundle: .module)
+        }
+        return String(localized: "\(days) 일정이 지워져요.", bundle: .module)
     }
 
     private func saveTapped() {
@@ -187,7 +195,12 @@ public struct TripEditView: View {
 
 #Preview {
     NavigationStack {
-        TripEditView(viewModel: TripEditViewModel(id: TripID(1), tripRepository: PreviewTripRepository(), onSaved: {}))
+        TripEditView(viewModel: TripEditViewModel(
+            id: TripID(1),
+            tripRepository: PreviewTripRepository(),
+            scheduleRepository: PreviewTripRepository(),
+            onSaved: {}
+        ))
     }
     .theme(.standard)
 }
