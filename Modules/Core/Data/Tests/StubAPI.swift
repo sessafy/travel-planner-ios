@@ -31,6 +31,8 @@ struct StubAPI: APIProtocol {
     private let deleteTrip: Result<Operations.DeleteTrip.Output, any Error>?
     private let leaveTrip: Result<Operations.LeaveTrip.Output, any Error>?
     private let getRegions: Result<Operations.GetRegions.Output, any Error>?
+    private let previewInvitation: Result<Operations.PreviewInvitation.Output, any Error>?
+    private let joinTrip: Result<Operations.JoinTrip.Output, any Error>?
 
     init(
         login: Result<Operations.Login.Output, any Error>? = nil,
@@ -48,7 +50,9 @@ struct StubAPI: APIProtocol {
         updateTrip: Result<Operations.UpdateTrip.Output, any Error>? = nil,
         deleteTrip: Result<Operations.DeleteTrip.Output, any Error>? = nil,
         leaveTrip: Result<Operations.LeaveTrip.Output, any Error>? = nil,
-        getRegions: Result<Operations.GetRegions.Output, any Error>? = nil
+        getRegions: Result<Operations.GetRegions.Output, any Error>? = nil,
+        previewInvitation: Result<Operations.PreviewInvitation.Output, any Error>? = nil,
+        joinTrip: Result<Operations.JoinTrip.Output, any Error>? = nil
     ) {
         self.login = login
         self.signup = signup
@@ -66,6 +70,8 @@ struct StubAPI: APIProtocol {
         self.deleteTrip = deleteTrip
         self.leaveTrip = leaveTrip
         self.getRegions = getRegions
+        self.previewInvitation = previewInvitation
+        self.joinTrip = joinTrip
     }
 
     func login(_ input: Operations.Login.Input) async throws -> Operations.Login.Output {
@@ -143,18 +149,20 @@ struct StubAPI: APIProtocol {
         try result(getRegions, "getRegions")
     }
 
+    func previewInvitation(_ input: Operations.PreviewInvitation.Input) async throws -> Operations.PreviewInvitation.Output {
+        await recorder.record(previewInvitation: input)
+        return try result(previewInvitation, "previewInvitation")
+    }
+
+    func joinTrip(_ input: Operations.JoinTrip.Input) async throws -> Operations.JoinTrip.Output {
+        await recorder.record(joinTrip: input)
+        return try result(joinTrip, "joinTrip")
+    }
+
     // MARK: - 결과를 정할 수 없는 operation
 
     func refresh(_: Operations.Refresh.Input) async throws -> Operations.Refresh.Output {
         try result(nil, "refresh")
-    }
-
-    func previewInvitation(_: Operations.PreviewInvitation.Input) async throws -> Operations.PreviewInvitation.Output {
-        try result(nil, "previewInvitation")
-    }
-
-    func joinTrip(_: Operations.JoinTrip.Input) async throws -> Operations.JoinTrip.Output {
-        try result(nil, "joinTrip")
     }
 
     func getCandidates(_: Operations.GetCandidates.Input) async throws -> Operations.GetCandidates.Output {
@@ -230,6 +238,8 @@ struct StubAPI: APIProtocol {
         private(set) var updateTripInputs: [Operations.UpdateTrip.Input] = []
         private(set) var deleteTripInputs: [Operations.DeleteTrip.Input] = []
         private(set) var leaveTripInputs: [Operations.LeaveTrip.Input] = []
+        private(set) var previewInvitationInputs: [Operations.PreviewInvitation.Input] = []
+        private(set) var joinTripInputs: [Operations.JoinTrip.Input] = []
 
         func record(login input: Operations.Login.Input) {
             loginInputs.append(input)
@@ -273,6 +283,14 @@ struct StubAPI: APIProtocol {
 
         func record(leaveTrip input: Operations.LeaveTrip.Input) {
             leaveTripInputs.append(input)
+        }
+
+        func record(previewInvitation input: Operations.PreviewInvitation.Input) {
+            previewInvitationInputs.append(input)
+        }
+
+        func record(joinTrip input: Operations.JoinTrip.Input) {
+            joinTripInputs.append(input)
         }
     }
 }

@@ -31,6 +31,16 @@ struct AppConfiguration: Sendable {
         )
     }
 
+    /// 앱의 커스텀 스킴(`AppConstants.urlScheme`). 공유할 초대 링크(`<스킴>://invite/<코드>`)에 쓴다.
+    ///
+    /// 매니페스트(`App/Project.swift`)가 항상 넣으므로 없으면 서버 주소처럼 설정이 깨진 것이다. 처음 읽을 때 한 번만 읽는다.
+    static let appURLScheme: String = {
+        guard let scheme = nonEmptyValue(for: InfoKey.appURLScheme) else {
+            preconditionFailure("Info.plist 의 \(InfoKey.appURLScheme) 이 비어 있습니다. App/Project.swift 를 확인하세요.")
+        }
+        return scheme
+    }()
+
     private static func naverLoginConfiguration() -> NaverLoginConfiguration? {
         guard
             let clientID = nonEmptyValue(for: InfoKey.naverClientID),
@@ -61,5 +71,6 @@ struct AppConfiguration: Sendable {
         static let naverClientSecret = "NAVER_CLIENT_SECRET"
         static let naverURLScheme = "NAVER_LOGIN_URL_SCHEME"
         static let displayName = "CFBundleDisplayName"
+        static let appURLScheme = "APP_URL_SCHEME"
     }
 }

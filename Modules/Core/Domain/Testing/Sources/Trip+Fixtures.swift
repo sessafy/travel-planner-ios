@@ -115,3 +115,33 @@ public extension TripDetail {
         )
     }
 }
+
+public extension InvitationPreview {
+    static func fixture(
+        tripID: TripID = TripID(TripFixtureValue.trip),
+        title: String = "강릉 바다 보러 가자",
+        region: Region = .gangneung,
+        startDate: LocalDate = TripFixtureValue.gangneungStart,
+        endDate: LocalDate = TripFixtureValue.gangneungEnd,
+        phase: TripPhase = .collecting,
+        plannerNickname: String = "여행가는구름",
+        plannerProfile: MemberProfile = MemberProfile(color: "MINT", character: nil),
+        memberCount: Int = TripFixtureValue.memberCount,
+        maxMemberCount: Int = TripFixtureValue.maxMemberCount,
+        candidateCount: Int = TripFixtureValue.candidateCount
+    ) -> InvitationPreview {
+        InvitationPreview(
+            tripID: tripID,
+            title: title,
+            region: region,
+            startDate: startDate,
+            endDate: endDate,
+            phase: phase,
+            plannerNickname: plannerNickname,
+            plannerProfile: plannerProfile,
+            memberCount: memberCount,
+            maxMemberCount: maxMemberCount,
+            candidateCount: candidateCount
+        )
+    }
+}

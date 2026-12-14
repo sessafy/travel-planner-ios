@@ -16,6 +16,10 @@ public enum TripFixtureValue {
     /// 동행자 회원.
     public static let companion: Int64 = 8
     public static let maxMemberCount = 4
+    /// 초대 미리보기의 지금 인원.
+    public static let memberCount = 2
+    /// 초대 미리보기의 장소 후보 수.
+    public static let candidateCount = 5
 
     public static let gangneungStart = LocalDate.fixture(Day.year, Day.december, Day.gangneungStart)
     public static let gangneungEnd = LocalDate.fixture(Day.year, Day.december, Day.gangneungEnd)

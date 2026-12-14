@@ -10,4 +10,6 @@ public enum TripChange: Equatable, Sendable {
     case deleted(TripID)
     /// 내가 여행에서 나갔다.
     case left(TripID)
+    /// 내가 초대로 참여했다. (이미 멤버였어도 온다)
+    case joined(TripID)
 }

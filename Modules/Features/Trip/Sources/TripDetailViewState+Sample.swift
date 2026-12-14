@@ -7,7 +7,7 @@ import Domain
 import Foundation
 import TripInterface
 
-/// 시안(노드 86:1338, 86:1388)과 같은 값. 프리뷰와 아직 서버와 잇지 않은 화면(초대·후보·확정)에 쓴다.
+/// 시안(노드 86:1338, 86:1388)과 같은 값. 프리뷰와 아직 서버와 잇지 않은 화면(후보·확정)에 쓴다.
 /// 상세 화면 자체는 서버 값(`TripDetailViewState+Domain`)을 그린다.
 public extension TripDetailViewState {
     /// 아직 서버와 잇지 않은 화면이 식별자로 고르는 샘플.

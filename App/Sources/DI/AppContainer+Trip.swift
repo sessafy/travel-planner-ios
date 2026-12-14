@@ -3,16 +3,33 @@
 //  TravelPlanner
 //
 
+import Data
+import Diagnostics
+import Domain
 import Navigation
+import Networking
 import SwiftUI
 import Trip
 import TripInterface
 
 extension AppContainer {
+    /// 여행·초대 저장소. 참여 알림을 홈이 받도록 둘은 같은 인스턴스다(스텁이면 스텁 하나, 아니면 Remote 하나).
+    static func makeTripRepositories(
+        _ client: any APIProtocol,
+        _ reporter: any DiagnosticReporting,
+        stub: UITestStubs?
+    ) -> (any TripRepository, any InvitationRepository) {
+        if let stub {
+            return (stub.trip, stub.invitation)
+        }
+        let remote = RemoteTripRepository(client: client, reporter: reporter)
+        return (remote, remote)
+    }
+
     /// `TripRoute` 를 화면으로 바꾼다. 탭 스택의 push 든 모달이든 여기를 거친다.
     ///
-    /// 상세는 `tripRepository` 로 서버 값을 읽는다. 아직 서버와 잇지 않은 화면(초대·후보·확정)은
-    /// 식별자로 샘플 상태를 고른다(`TripDetailViewState.sample(for:)`).
+    /// 상세·계획자 초대는 `tripRepository`, 초대 진입·참여는 `invitationRepository` 로 서버 값을 읽는다.
+    /// 아직 서버와 잇지 않은 화면(후보·확정)은 식별자로 샘플 상태를 고른다(`TripDetailViewState.sample(for:)`).
     ///
     /// - Parameter router: 이 화면이 놓일 문맥의 `Routing`. 시트를 띄우고 닫는 데 쓴다.
     @ViewBuilder
@@ -33,12 +50,19 @@ extension AppContainer {
             )
         case let .invite(id, isNewlyCreated):
             TripInviteView(
-                state: isNewlyCreated ? .newlyCreatedSample(for: id) : .sample(for: id),
+                viewModel: TripInviteViewModel(
+                    id: id,
+                    tripRepository: tripRepository,
+                    inviteLinkScheme: AppConfiguration.appURLScheme
+                ),
                 isNewlyCreated: isNewlyCreated,
                 router: router
             )
         case let .invitation(code):
-            TripInvitationView(code: code, router: router)
+            TripInvitationView(
+                viewModel: TripInvitationViewModel(code: code, invitationRepository: invitationRepository),
+                router: router
+            )
         case let .candidateReactions(tripID):
             TripCandidateReactionView(state: .sample(for: tripID), router: router)
         case let .suggestPlace(tripID):
