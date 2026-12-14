@@ -2,9 +2,14 @@
 
 기기 안 저장소를 맡는다. 키-값 설정(UserDefaults)과 구조화 데이터(SwiftData)를 이 모듈에 가둔다.
 Foundation, SwiftData 외에는 import 하지 않는다(Testing 타깃은 락 때문에 `os` 도 쓴다).
-Domain 을 모르므로 `Item` 같은 엔티티와의 변환은 Data 가 맡는다.
+Domain 을 모르므로 엔티티와의 변환은 Data 가 맡는다.
 
-의존 방향: Data → Persistence. App 이 조립한다. Feature 는 이 모듈을 모르고 Domain 의 `ItemRepository`,
+> **지금 앱이 쓰는 것은 키-값 설정뿐이다.** SwiftData 쪽(`LocalDatabase`, `ItemEntity`, `ItemCache`)은 템플릿의
+> 항목 샘플이 남긴 틀이다. 앱의 항목 샘플(Domain `Item`, Data `CachedItemRepository`)을 지우면서 App 은 더 이상
+> `LocalDatabase` 를 열지 않는다. 오프라인 캐시가 필요해지면 이 틀을 참고해 앱 엔티티로 바꾸고, 아래 '주의'의
+> 캐시 비우기·쓰기 순서 규칙을 Data·App 에 다시 만든다.
+
+의존 방향: Data → Persistence. App 이 조립한다. Feature 는 이 모듈을 모르고 Domain 의
 `SettingsRepository` 만 쓴다. 비밀값(토큰 등)은 여기 두지 않고 Auth 의 `KeychainTokenStore` 에 둔다.
 
 ## 구성
@@ -75,13 +80,13 @@ Domain 을 모르므로 `Item` 같은 엔티티와의 변환은 Data 가 맡는�
 ## 주의
 
 - 캐시 만료·신선도 정책은 아직 없다. 원격이 `.unavailable` 일 때 마지막 결과를 그대로 돌려준다.
-- 로그인 상태가 아니게 되면(로그아웃·만료) App 이 Data 의 `CachedItemRepository.clearCache()` 로 캐시를 비운다.
+- (캐시를 다시 쓸 때의 규칙. 지금은 연결된 캐시가 없다.) 로그인 상태가 아니게 되면(로그아웃·만료) App 이 캐시를 비워야 한다.
   원격이 401 도 `.unavailable` 로 올리므로 비우지 않으면 이전 계정의 항목이 보인다.
   Keychain 을 읽지 못해도(예: 첫 잠금 해제 전 백그라운드 실행) 첫 상태가 `.signedOut` 이라 로그인한 사용자의 캐시도
   비워진다. 그 상태에서는 원격도 인증할 수 없어 잃는 것은 캐시뿐이다.
   지금은 첫 잠금 해제 전에 실행될 경로(백그라운드 모드·BGTask·silent push)가 없다. 그런 경로를 추가하면,
   읽기 실패를 `.signedOut` 과 구분하도록 다시 검토한다.
-- 비우기와 쓰기는 Data 의 `ItemCacheWriter` 가 요청 시작 순서로 판단하고, 캐시 호출도 그 순서대로 하나씩 실행한다.
+- 비우기와 쓰기는 요청 시작 순서로 판단하고, 캐시 호출도 그 순서대로 하나씩 실행해야 한다(지운 `ItemCacheWriter` 가 하던 일).
   `ItemCache` 구현 안에 중단 지점이 있거나 호출 우선순위가 달라도 비운 캐시에 이전 요청의 목록이 다시 쓰이지 않는다.
 - 저장소는 앱 그룹·CloudKit 을 쓰지 않는다고 명시한다(`groupContainer: .none`, `cloudKitDatabase: .none`).
   `.automatic` 이면 앱 그룹 엔타이틀먼트를 더하는 순간 위치가 그룹 컨테이너로 바뀌어 기존 캐시를 잃는다.

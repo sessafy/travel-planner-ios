@@ -17,19 +17,17 @@ import Tracking
 /// 앱의 조립 지점(composition root).
 ///
 /// 구현 타입(`APIClientFactory`, `AuthSession`, `KeychainTokenStore`, `RemoteAuthRepository`, `RemoteMemberRepository`,
-/// `RemoteTermsRepository`, `RemoteTripRepository`, `PlaceholderItemRepository`, `CachedItemRepository`, `LocalSettingsRepository`,
-/// `LocalDatabase`, `SwiftDataItemCache`, `UserDefaultsKeyValueStore`, `DiagnosticReporter`, `CrashlyticsDiagnosticSink`,
+/// `RemoteTermsRepository`, `RemoteTripRepository`, `LocalSettingsRepository`,
+/// `UserDefaultsKeyValueStore`, `DiagnosticReporter`, `CrashlyticsDiagnosticSink`,
 /// `LoggerDiagnosticSink`, `NetworkBreadcrumbAdapter`, `FirebaseEventTracker`, `LoggerEventTracker`,
 /// `RemoteConfigFeatureFlagProvider`, `DefaultFeatureFlagProvider`)을
 /// 아는 곳은 여기뿐이다.
 /// 피처는 Domain 프로토콜만 받는다. 피처별 화면 생성은 `AppContainer+<Feature>.swift` 에 둔다.
 @MainActor
 final class AppContainer {
-    /// 원격 결과를 오프라인 캐시에 남기고, 원격을 쓸 수 없으면 캐시를 돌려준다.
-    let itemRepository: any ItemRepository
     /// 기기 안 설정(온보딩 완료 여부 등).
     let settingsRepository: any SettingsRepository
-    /// 로그인·로그아웃과 세션 상태. 인증 미들웨어와 같은 `AuthSession` 을 쓴다. 로그인 상태가 아니게 되면 항목 캐시를 비운다.
+    /// 로그인·로그아웃과 세션 상태. 인증 미들웨어와 같은 `AuthSession` 을 쓴다.
     let authRepository: any AuthRepository
     /// 내 정보 조회, 프로필·마케팅 동의 변경. 세션은 `authRepository` 가 맡는다.
     let memberRepository: any MemberRepository
@@ -69,7 +67,6 @@ final class AppContainer {
         )
         // 생성 클라이언트를 부르는 Repository 가 함께 쓴다. 같은 실패의 중복 억제를 앱 전체에서 공유한다.
         let diagnosticReporter = DiagnosticReporter(sink: diagnosticSink)
-        let localDatabase = Self.makeLocalDatabase(reporter: diagnosticReporter)
         eventTracker = Self.makeEventTracker(
             firebaseDecision: firebaseDecision,
             logger: Logger(subsystem: bundleIdentifier, category: LogCategory.tracking)
@@ -95,14 +92,7 @@ final class AppContainer {
             logSubsystem: bundleIdentifier,
             activityObserver: activityObserver
         )
-        let cachedItemRepository = CachedItemRepository(
-            remote: PlaceholderItemRepository(),
-            cache: SwiftDataItemCache(database: localDatabase),
-            reporter: diagnosticReporter
-        )
-        let arguments = ProcessInfo.processInfo.arguments
-        itemRepository = Self.makeItemRepository(default: cachedItemRepository, arguments: arguments)
-        let stub = Self.makeUITestAuth(arguments: arguments)
+        let stub = Self.makeUITestAuth(arguments: ProcessInfo.processInfo.arguments)
         authRepository = stub?.auth
             ?? RemoteAuthRepository(client: client, session: authSession, reporter: diagnosticReporter)
         memberRepository = stub?.member ?? RemoteMemberRepository(client: client, reporter: diagnosticReporter)
@@ -111,7 +101,6 @@ final class AppContainer {
         (tripRepository, invitationRepository, candidateRepository, scheduleRepository) = (trips, trips, trips, trips)
         settingsRepository = LocalSettingsRepository(store: UserDefaultsKeyValueStore(), reporter: diagnosticReporter)
         (socialCredentialProvider, socialLoginURLHandlers) = Self.makeSocialLogin(configuration, stub: stub?.social)
-        Self.startClearingItemCache(of: cachedItemRepository, whenSignedOutIn: authRepository)
     }
 
     /// 토큰을 Keychain 에 두고, 401 갱신은 인증 미들웨어를 타지 않는 별도 클라이언트로 하는 세션을 만든다.
@@ -132,39 +121,6 @@ final class AppContainer {
             // 만료 로그는 AuthSession 이 남긴다. 로그인 화면이 아직 없으므로 화면 전환은 범위 밖이다.
             logger: Logger(subsystem: bundleIdentifier, category: LogCategory.session)
         )
-    }
-
-    /// 세션 상태를 구독해 로그인 상태가 아니게 되거나 새로 로그인할 때마다 항목 캐시를 비운다. 세션 상태 스트림은 끝나지 않으므로 앱 수명 동안 돈다.
-    ///
-    /// 앱은 돌려받은 Task 를 버린다. 테스트는 끝나는 상태 스트림을 넘기고 Task 를 기다려 연결을 확인한다
-    /// (`AppContainerItemCacheInvalidationTests`).
-    @discardableResult
-    static func startClearingItemCache(
-        of repository: CachedItemRepository,
-        whenSignedOutIn authRepository: any AuthRepository
-    ) -> Task<Void, Never> {
-        Task {
-            await clearItemCacheWhenSignedOut(statuses: authRepository.sessionStatuses(), clear: repository.clearCache)
-        }
-    }
-
-    /// 세션이 로그인 상태가 아니게 되거나(로그아웃·만료) 새로 로그인하면 항목 캐시를 비운다. `statuses` 가 끝날 때까지 돈다.
-    ///
-    /// 원격은 401 도 `.unavailable` 로 올리므로, 비우지 않으면 로그아웃 뒤나 다른 계정에서 이전 계정의 항목이 캐시에서 나온다.
-    /// 첫 상태(현재 상태)가 `.signedOut` 이면 앱 시작 때도 비운다. 첫 `.signedIn` 은 저장된 세션을 찾은 것이라 비우지 않고,
-    /// 그 뒤의 `.signedIn` 은 로그인이라 비운다. 로그아웃 없이 다른 계정으로 로그인할 수 있고, 로그아웃 뒤에 끝난
-    /// 이전 계정의 요청이 캐시를 채웠을 수 있어서다. 분기는 `AppContainerItemCacheInvalidationTests` 가 고정한다.
-    static func clearItemCacheWhenSignedOut(statuses: AsyncStream<SessionStatus>, clear: () async -> Void) async {
-        var isInitialStatus = true
-        for await status in statuses {
-            defer { isInitialStatus = false }
-            switch status {
-            case .signedIn where isInitialStatus:
-                continue
-            case .signedIn, .signedOut, .expired:
-                await clear()
-            }
-        }
     }
 
     /// 키가 있는 소셜 SDK 만 초기화해 제공자별 어댑터로 묶는다. Apple 은 키가 필요 없어 항상 넣는다.
@@ -270,40 +226,6 @@ final class AppContainer {
         /// 여행·초대·후보·일정을 한 인스턴스가 맡는다.
         let trip: any TripRepositories
         let member: any MemberRepository
-    }
-
-    /// UI 테스트가 `UITestLaunchArgument.stubItems` 로 실행했으면 고정 항목 저장소를, 아니면 `default` 를 쓴다.
-    ///
-    /// DEBUG 에서만 인자를 본다. Release 는 인자와 상관없이 `default` 다.
-    /// 캐시 비우기 연결은 이 선택과 상관없이 실제 캐시 저장소에 붙는다. 분기는 `AppContainerItemRepositoryTests` 가 고정한다.
-    static func makeItemRepository(default repository: any ItemRepository, arguments: [String]) -> any ItemRepository {
-        #if DEBUG
-            if arguments.contains(UITestLaunchArgument.stubItems) {
-                return UITestItemRepository()
-            }
-        #endif
-        return repository
-    }
-
-    /// 디스크 저장소를 연다. 열지 못하면 보고하고 메모리 저장소로 연다.
-    ///
-    /// 캐시 때문에 앱 실행이 막히면 안 된다. 폴백해도 캐시가 앱 수명 동안만 남을 뿐 동작은 원격만 쓸 때와 같다.
-    /// 분기는 `AppContainerLocalDatabaseTests` 가 고정한다.
-    /// - Parameter open: 저장소를 여는 방법. 테스트가 디스크 실패를 흉내 낼 때만 바꾼다.
-    static func makeLocalDatabase(
-        reporter: any DiagnosticReporting,
-        open: (LocalDatabase.Location) throws(PersistenceError) -> LocalDatabase = LocalDatabase.init(location:)
-    ) -> LocalDatabase {
-        do {
-            return try open(.onDisk)
-        } catch {
-            reporter.reportPersistenceFailure(error)
-        }
-        do {
-            return try open(.inMemory)
-        } catch {
-            preconditionFailure("메모리 저장소도 열 수 없습니다(\(error)). 스키마 선언이 잘못됐습니다.")
-        }
     }
 
     /// Firebase 를 초기화했으면 Crashlytics 로, 아니면 로그로만 남긴다. 건너뛴 이유를 로그로 남긴다.
