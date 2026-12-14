@@ -217,6 +217,33 @@ struct FlowComponentSnapshotTests {
         #expect(failure == nil, "\(failure ?? "")")
     }
 
+    @Test("가운데 팝업", arguments: conditions)
+    func popup(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            Color.clear
+                .appScreenBackground()
+                .appPopup(isPresented: .constant(true)) {
+                    AppConfirmSheetLayout(
+                        title: "탈퇴 처리된 계정이에요",
+                        message: "복구는 고객센터로 문의해주세요. 탈퇴 후 30일까지 복구할 수 있고, 닉네임과 프로필이 돌아와요."
+                    ) {
+                        Button("확인") {}
+                            .buttonStyle(.appMuted)
+                        Button("고객센터 문의") {}
+                            .buttonStyle(.appPrimary(size: .sheet))
+                    }
+                },
+            named: "AppPopup",
+            // 접근성 확대에서도 카드가 스크롤 없이 들어가게 화면 한 장 높이로 그린다.
+            // `ImageRenderer` 는 `ScrollView` 안을 그리지 못해, 넘치면 빈 카드만 찍힌다.
+            size: CGSize(width: 390, height: 844),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
     @Test("완료 화면 틀", arguments: conditions)
     func completionLayout(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
         let failure = Snapshot.compare(

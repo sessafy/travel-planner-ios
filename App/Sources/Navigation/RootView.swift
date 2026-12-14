@@ -45,13 +45,17 @@ struct RootView: View {
                 }
             )
         }
-        // 모달 바인딩은 단계 분기 바깥에 둔다. 로그인 화면 위에서 띄운 시트(탈퇴 계정 차단)도 같은 자리에서 뜬다.
+        // 모달 바인딩은 단계 분기 바깥에 둔다. 로그인 화면 위에서 띄운 팝업(탈퇴 계정 차단)도 같은 자리에서 뜬다.
         // 단계가 바뀌면 `AppRouter` 가 모달을 비우므로 이전 단계의 시트가 새 단계 위에 남지 않는다.
         .sheet(item: $router[presented: .sheet]) { presented in
             modal(presented)
         }
         .fullScreenCover(item: $router[presented: .fullScreenCover]) { presented in
             modal(presented)
+        }
+        // 가운데 팝업은 시스템 모달이 아니라 이 화면 위에 덮는다. 딤을 누르면 닫힌다.
+        .appPopup(item: $router[presented: .popup]) { presented in
+            popup(presented)
         }
         // 세션 안내도 단계 분기 바깥에 둔다. 만료로 탭 → 로그인 화면으로 넘어가는 전환 중에도 사라지지 않는다.
         // 만료 때 `AppRouter.signOut()` 이 모달을 먼저 비우므로 시트에 가리지 않는다. 약관 재동의 표시도 이 층에 붙인다.
@@ -106,6 +110,15 @@ struct RootView: View {
             container.makeView(for: presented.root, router: modalRouter, session: router)
                 .appDestinations(container, router: modalRouter, session: router)
         }
+    }
+
+    /// 팝업은 자기 스택이 없다. 안의 화면은 그 팝업에 묶인 라우터로 닫기만 한다.
+    private func popup(_ presented: PresentedRoute) -> some View {
+        container.makeView(
+            for: presented.root,
+            router: router.router(forPresented: presented.id),
+            session: router
+        )
     }
 
     private enum Timing {

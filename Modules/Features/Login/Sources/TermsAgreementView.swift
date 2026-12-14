@@ -75,6 +75,15 @@ public struct TermsAgreementView: View {
     }
 
     private func agreement(_ selection: TermsAgreementSelection) -> some View {
+        GeometryReader { proxy in
+            agreementContent(selection)
+                .safeAreaInset(edge: .bottom) {
+                    footer(bottomSafeAreaInset: proxy.safeAreaInsets.bottom)
+                }
+        }
+    }
+
+    private func agreementContent(_ selection: TermsAgreementSelection) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
@@ -93,9 +102,6 @@ public struct TermsAgreementView: View {
             .padding(.bottom, Layout.bottomPadding)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) {
-            footer
-        }
     }
 
     private var header: some View {
@@ -156,7 +162,9 @@ public struct TermsAgreementView: View {
             : String(localized: "[선택] \(item.title)", bundle: .module)
     }
 
-    private var footer: some View {
+    /// 시안처럼 버튼 아래 끝을 화면 아래 끝에서 `footerBottomFromScreenEdge` 에 둔다.
+    /// 홈 인디케이터 영역(안전 영역)이 그보다 크면 안전 영역 바로 위에 둬 겹치지 않게 한다.
+    private func footer(bottomSafeAreaInset: CGFloat) -> some View {
         Button {
             Task { await viewModel.submit() }
         } label: {
@@ -171,7 +179,8 @@ public struct TermsAgreementView: View {
         .buttonStyle(.appPrimary(size: .large))
         .disabled(!viewModel.canSubmit)
         .padding(.horizontal, Layout.footerHorizontalPadding)
-        .padding(.vertical, Layout.footerVerticalPadding)
+        .padding(.top, Layout.footerTopPadding)
+        .padding(.bottom, max(Layout.footerBottomFromScreenEdge - bottomSafeAreaInset, 0))
         .background(theme.colors.background)
     }
 
@@ -186,7 +195,9 @@ public struct TermsAgreementView: View {
         static let rowsTopSpacing: CGFloat = 10
         static let rowHorizontalPadding: CGFloat = 14
         static let footerHorizontalPadding: CGFloat = 20
-        static let footerVerticalPadding: CGFloat = 8
+        static let footerTopPadding: CGFloat = 8
+        /// 시안(03_1.3): 버튼 아래 끝에서 화면 아래 끝까지 32.
+        static let footerBottomFromScreenEdge: CGFloat = 32
     }
 }
 

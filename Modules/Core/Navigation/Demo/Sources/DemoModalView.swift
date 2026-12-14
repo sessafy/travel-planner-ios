@@ -36,6 +36,7 @@ struct DemoModalView: View {
         switch router.presented?.style {
         case .sheet: "sheet"
         case .fullScreenCover: "fullScreenCover"
+        case .popup: "popup"
         case nil: "없음"
         }
     }

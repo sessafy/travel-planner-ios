@@ -7,7 +7,7 @@ import XCTest
 
 /// 실행 인자가 테스트마다 달라 `TravelPlannerSmokeUITests` 와 나눈 세션 흐름 테스트.
 ///
-/// 시작 흐름과 탈퇴 계정 차단 시트는 스플래시 → 로그인을 그대로 지난다.
+/// 시작 흐름과 탈퇴 계정 차단 팝업는 스플래시 → 로그인을 그대로 지난다.
 /// 로그아웃·홈 빈 상태는 `skipOnboarding` 으로 약관을 건너뛴다.
 @MainActor
 final class TravelPlannerSessionUITests: XCTestCase {
@@ -106,8 +106,8 @@ final class TravelPlannerSessionUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars[Label.createTitle].waitForExistence(timeout: Timeout.element))
     }
 
-    /// 스텁 인증이 탈퇴한 계정으로 답한다. 차단 시트가 뜨고 "확인"을 누르면 로그인 화면으로 돌아간다.
-    func testWithdrawnAccount_showsBlockingSheet_thenDismisses() {
+    /// 스텁 인증이 탈퇴한 계정으로 답한다. 차단 팝업이 뜨고 "확인"을 누르면 로그인 화면으로 돌아간다.
+    func testWithdrawnAccount_showsBlockingPopup_thenDismisses() {
         launch(skipOnboarding: false, extraArguments: [UITestLaunchArgument.sampleWithdrawnAccount])
 
         let apple = app.buttons[Label.appleSignIn]
