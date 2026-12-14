@@ -245,7 +245,7 @@ public struct RemoteTripRepository: TripRepository {
 
     /// 403 은 NOT_TRIP_PLANNER, NOT_TRIP_MEMBER, PLANNER_CANNOT_LEAVE 세 가지라 code 로 나눈다.
     /// 멤버가 아니면 볼 수 없는 여행이므로 화면에는 없는 여행과 같다.
-    /// 후보(`RemoteTripRepository+Candidate.swift`)도 쓴다.
+    /// 후보(`RemoteTripRepository+Candidate.swift`)·일정(`+Schedule.swift`)도 쓴다.
     static func forbiddenError(code: String?) -> TripError {
         switch code {
         case TripErrorCode.notTripPlanner:
@@ -258,9 +258,39 @@ public struct RemoteTripRepository: TripRepository {
             .unavailable
         }
     }
+
+    /// 404 는 CANDIDATE_NOT_FOUND 와 TRIP_NOT_FOUND 두 가지다. code 를 못 읽거나 모르는 값이면 여행이 없는 것으로 본다.
+    /// 후보·일정 extension 이 함께 쓴다.
+    static func notFoundError(code: String?) -> TripError {
+        switch code {
+        case TripErrorCode.candidateNotFound:
+            .candidateNotFound
+        case TripErrorCode.tripNotFound:
+            .notFound
+        default:
+            .notFound
+        }
+    }
+
+    /// 409 는 TRIP_CONFIRMED, SCHEDULE_EMPTY, NOT_ENOUGH_MEMBERS, TRIP_NOT_CONFIRMED 네 가지라 code 로 나눈다.
+    /// 모르는 code 는 `.unavailable` 이다. 일정 extension 이 쓴다. (409 가 TRIP_CONFIRMED 하나뿐인 곳은 이 함수를 거치지 않는다)
+    static func conflictError(code: String?) -> TripError {
+        switch code {
+        case TripErrorCode.tripConfirmed:
+            .alreadyConfirmed
+        case TripErrorCode.scheduleEmpty:
+            .scheduleEmpty
+        case TripErrorCode.notEnoughMembers:
+            .notEnoughMembers
+        case TripErrorCode.tripNotConfirmed:
+            .notConfirmed
+        default:
+            .unavailable
+        }
+    }
 }
 
-/// 실패 응답 `code` 중 같은 status 안에서 나눠야 하는 값. 후보 extension 도 쓰므로 모듈 안에서 보이게 둔다.
+/// 실패 응답 `code` 중 같은 status 안에서 나눠야 하는 값. 후보·일정 extension 도 쓰므로 모듈 안에서 보이게 둔다.
 enum TripErrorCode {
     static let badRequest = "BAD_REQUEST"
     static let regionNotFound = "REGION_NOT_FOUND"
@@ -270,4 +300,9 @@ enum TripErrorCode {
     static let plannerCannotLeave = "PLANNER_CANNOT_LEAVE"
     static let candidateNotFound = "CANDIDATE_NOT_FOUND"
     static let tripNotFound = "TRIP_NOT_FOUND"
+    static let tripConfirmed = "TRIP_CONFIRMED"
+    static let scheduleEmpty = "SCHEDULE_EMPTY"
+    static let notEnoughMembers = "NOT_ENOUGH_MEMBERS"
+    static let tripNotConfirmed = "TRIP_NOT_CONFIRMED"
+    static let invalidScheduleDay = "INVALID_SCHEDULE_DAY"
 }

@@ -19,6 +19,10 @@ public enum TripFixtureValue {
     public static let candidate: Int64 = 301
     /// 둘째 장소 후보(`PlaceCandidateList.fixture()` 의 두 번째).
     public static let secondCandidate: Int64 = 302
+    /// 첫 일정 항목(`TripSchedule.fixture()` 1일차 첫 장소).
+    public static let scheduleItem: Int64 = 401
+    /// 둘째 일정 항목(`TripSchedule.fixture()` 1일차 둘째 장소).
+    public static let secondScheduleItem: Int64 = 402
     /// `PlaceCandidateList.fixture()` 의 후보 수.
     public static let candidateCountInList = 2
     public static let maxMemberCount = 4
@@ -28,6 +32,8 @@ public enum TripFixtureValue {
     public static let candidateCount = 5
 
     public static let gangneungStart = LocalDate.fixture(Day.year, Day.december, Day.gangneungStart)
+    /// 강릉 여행의 둘째 날.
+    public static let gangneungSecondDay = LocalDate.fixture(Day.year, Day.december, Day.gangneungSecondDay)
     public static let gangneungEnd = LocalDate.fixture(Day.year, Day.december, Day.gangneungEnd)
     public static let gyeongjuStart = LocalDate.fixture(Day.nextYear, Day.january, Day.gyeongjuStart)
     public static let gyeongjuEnd = LocalDate.fixture(Day.nextYear, Day.january, Day.gyeongjuEnd)
@@ -38,6 +44,7 @@ public enum TripFixtureValue {
         static let december = 12
         static let january = 1
         static let gangneungStart = 27
+        static let gangneungSecondDay = 28
         static let gangneungEnd = 29
         static let gyeongjuStart = 10
         static let gyeongjuEnd = 11

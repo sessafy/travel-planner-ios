@@ -9,12 +9,15 @@ import SwiftUI
 
 /// 확정 취소 확인 시트(시안 86:2034).
 ///
-/// 서버 연동 전이라 두 버튼 모두 시트를 닫기만 한다. 상태는 바뀌지 않는다.
+/// "확정 취소"는 취소한 뒤에 시트를 닫는다(`onCancelled`). 실패하면 시트 안에 알림을 띄운다. 취소하는 중에는 닫지 못한다.
 public struct TripCancelConfirmationSheet: View {
-    public init(router: any Routing) {
+    /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
+    public init(viewModel: TripCancelConfirmationViewModel, router: any Routing) {
+        _viewModel = State(initialValue: viewModel)
         self.router = router
     }
 
+    @State private var viewModel: TripCancelConfirmationViewModel
     private let router: any Routing
 
     public var body: some View {
@@ -29,10 +32,33 @@ public struct TripCancelConfirmationSheet: View {
             ) {
                 Button(String(localized: "닫기", bundle: .module)) { router.dismiss() }
                     .buttonStyle(.appMuted)
-                Button(String(localized: "확정 취소", bundle: .module)) { router.dismiss() }
-                    .buttonStyle(.appDestructive)
+                Button(String(localized: "확정 취소", bundle: .module)) {
+                    Task { await viewModel.cancelConfirmation() }
+                }
+                .buttonStyle(.appDestructive)
             }
+            .disabled(viewModel.isCancelling)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .interactiveDismissDisabled(viewModel.isCancelling)
+        .alert(
+            String(localized: "요청을 처리하지 못했어요", bundle: .module),
+            isPresented: isShowingFailure,
+            presenting: viewModel.failure
+        ) { _ in
+            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
+        } message: { failure in
+            Text(failure.message)
+        }
+    }
+
+    private var isShowingFailure: Binding<Bool> {
+        Binding {
+            viewModel.failure != nil
+        } set: { isShowing in
+            if !isShowing {
+                viewModel.failure = nil
+            }
+        }
     }
 }

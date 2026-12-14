@@ -7,7 +7,7 @@ import Domain
 import Foundation
 import Observation
 
-/// 여행 상세의 상태와 동작. 여행·후보·반응 현황을 읽고, 역할에 맞는 "더보기" 항목을 정하고, 삭제·나가기와
+/// 여행 상세의 상태와 동작. 여행·후보·반응 현황·일정을 읽고, 역할에 맞는 "더보기" 항목을 정하고, 삭제·나가기와
 /// 후보 반응 저장을 한다.
 ///
 /// 시트·화면 이동은 지금처럼 `TripDetailView` 가 `router` 로 한다. 삭제·나가기가 성공해 상세를 닫는 일만
@@ -20,6 +20,7 @@ public final class TripDetailViewModel {
         id: TripID,
         tripRepository: any TripRepository,
         candidateRepository: any CandidateRepository,
+        scheduleRepository: any ScheduleRepository,
         onClosed: @escaping () -> Void
     ) {
         let calendar = TripCalendar.seoul
@@ -27,6 +28,7 @@ public final class TripDetailViewModel {
             id: id,
             tripRepository: tripRepository,
             candidateRepository: candidateRepository,
+            scheduleRepository: scheduleRepository,
             calendar: calendar,
             today: { LocalDate(date: Date(), in: calendar) },
             onClosed: onClosed
@@ -38,6 +40,7 @@ public final class TripDetailViewModel {
         id: TripID,
         tripRepository: any TripRepository,
         candidateRepository: any CandidateRepository,
+        scheduleRepository: any ScheduleRepository,
         calendar: Calendar,
         today: @escaping () -> LocalDate,
         onClosed: @escaping () -> Void
@@ -45,6 +48,7 @@ public final class TripDetailViewModel {
         self.id = id
         self.tripRepository = tripRepository
         self.candidateRepository = candidateRepository
+        self.scheduleRepository = scheduleRepository
         self.calendar = calendar
         self.today = today
         self.onClosed = onClosed
@@ -66,6 +70,7 @@ public final class TripDetailViewModel {
 
     @ObservationIgnored private let tripRepository: any TripRepository
     @ObservationIgnored private let candidateRepository: any CandidateRepository
+    @ObservationIgnored private let scheduleRepository: any ScheduleRepository
     @ObservationIgnored private let onClosed: () -> Void
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let today: () -> LocalDate
@@ -99,10 +104,12 @@ public final class TripDetailViewModel {
         await reload(showsFailure: true)
     }
 
-    /// 이 여행이 수정됐거나 후보·반응이 바뀌었다는 알림이 오면 다시 읽는다. 화면의 `.task` 가 취소하면 끝난다.
+    /// 이 여행이 수정·확정됐거나 후보·반응·일정이 바뀌었다는 알림이 오면 다시 읽는다. 화면의 `.task` 가 취소하면 끝난다.
     public func observeChanges() async {
         let id = id
-        let isMine: (TripChange) -> Bool = { $0 == .updated(id) || $0 == .candidatesChanged(id) }
+        let isMine: (TripChange) -> Bool = {
+            $0 == .updated(id) || $0 == .candidatesChanged(id) || $0 == .scheduleChanged(id)
+        }
         for await change in await tripRepository.tripChanges() where isMine(change) {
             await reload(showsFailure: false)
         }
@@ -214,11 +221,13 @@ public final class TripDetailViewModel {
         }
     }
 
-    /// 여행·후보·반응 현황을 함께 읽는다. 셋 다 성공해야 화면을 그린다(결정 C7). 실패는 여행, 후보, 현황 순으로 하나를 고른다.
+    /// 여행·후보·반응 현황·일정을 함께 읽는다. 넷 다 성공해야 화면을 그린다(결정 C7, S4).
+    /// 실패는 여행, 후보, 현황, 일정 순으로 하나를 고른다.
     private func fetch() async -> Result<LoadedTrip, TripError> {
         let id = id
         let tripRepository = tripRepository
         let candidateRepository = candidateRepository
+        let scheduleRepository = scheduleRepository
         async let detail = Self.result { () async throws(TripError) in
             try await tripRepository.fetchTrip(id: id)
         }
@@ -228,12 +237,16 @@ public final class TripDetailViewModel {
         async let status = Self.result { () async throws(TripError) in
             try await candidateRepository.fetchReactionStatus(tripID: id)
         }
-        let results = await (detail, candidates, status)
+        async let schedule = Self.result { () async throws(TripError) in
+            try await scheduleRepository.fetchSchedule(tripID: id)
+        }
+        let results = await (detail, candidates, status, schedule)
         do {
             return try .success(LoadedTrip(
                 detail: results.0.get(),
                 candidates: results.1.get().candidates,
-                status: results.2.get()
+                status: results.2.get(),
+                schedule: results.3.get()
             ))
         } catch {
             return .failure(error)
@@ -255,6 +268,7 @@ public final class TripDetailViewModel {
             detail: loaded.detail,
             candidates: loaded.candidates,
             status: loaded.status,
+            schedule: loaded.schedule,
             calendar: calendar
         )
         state = .loaded(viewState, isRefreshing: false)
@@ -280,4 +294,5 @@ private struct LoadedTrip: Sendable {
     let detail: TripDetail
     let candidates: [PlaceCandidate]
     let status: ReactionStatus
+    let schedule: TripSchedule
 }

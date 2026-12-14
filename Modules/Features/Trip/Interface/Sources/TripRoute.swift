@@ -41,8 +41,8 @@ public enum TripRoute: Route {
     case deleteCandidate(tripID: TripID, candidateID: PlaceCandidateID)
     /// 확정 취소 확인 시트.
     case cancelConfirmation(id: TripID)
-    /// 그날 일정에 넣을 후보 선택 시트.
-    case pickCandidates(tripID: TripID, dayID: String)
+    /// 그날 일정에 넣을 후보 선택 시트. `day` 는 DAY 번호(1부터)다.
+    case pickCandidates(tripID: TripID, day: Int)
     /// 일정 확정 확인 시트.
     case confirmSchedule(id: TripID)
     /// 동행자가 1명이라 확정할 수 없다는 시트.

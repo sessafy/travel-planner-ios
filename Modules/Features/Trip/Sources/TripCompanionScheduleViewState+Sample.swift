@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// 시안(노드 86:2157)과 같은 값. 데모·프리뷰와 서버 연동 전 화면 확인에 쓴다.
+/// 시안(노드 86:2157)과 같은 값. 데모·프리뷰에 쓴다.
 public extension TripCompanionScheduleViewState {
     static let sample = TripCompanionScheduleViewState(
         trip: .confirmedSample,

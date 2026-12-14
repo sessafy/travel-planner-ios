@@ -9,10 +9,11 @@ import SwiftUI
 /// 일정 탭 내용. 날짜 탭, 그날 장소 목록, "+ 여행지 추가" 버튼, 안내 문구.
 ///
 /// 탭을 오가도 고른 날짜가 남도록 선택은 `TripDetailView` 가 들고 바인딩으로 넘긴다.
+/// 일정이 비어 날이 하나도 없으면 선택은 `nil` 이다.
 struct TripScheduleList: View {
     let days: [TripScheduleDay]
-    @Binding var selectedDayID: TripScheduleDay.ID
-    /// 확정된 일정이면 `false`. 손잡이, "+ 여행지 추가", 안내 문구를 숨긴다.
+    @Binding var selectedDayID: TripScheduleDay.ID?
+    /// 확정된 일정이거나 계획자가 아니면 `false`. 손잡이, "+ 여행지 추가", 안내 문구를 숨긴다.
     var isEditable = true
     /// "+ 여행지 추가"를 눌렀을 때. 지금 고른 날을 넘긴다.
     var onAddPlace: (TripScheduleDay) -> Void = { _ in }
@@ -23,7 +24,7 @@ struct TripScheduleList: View {
         VStack(alignment: .leading, spacing: 0) {
             AppUnderlineTabs(
                 tabs: days.map { day in
-                    AppUnderlineTab(value: day.id, title: title(for: day))
+                    AppUnderlineTab(value: Optional(day.id), title: title(for: day))
                 },
                 selection: $selectedDayID,
                 style: .inline

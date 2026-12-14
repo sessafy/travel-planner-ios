@@ -7,7 +7,7 @@ import Domain
 import Foundation
 import TripInterface
 
-/// 시안(노드 86:1531)과 같은 값. 아직 서버와 잇지 않은 확정 완료 화면(`TripConfirmedView`)의 링크 복사에 쓴다.
+/// 시안(노드 86:1531)과 같은 값. 데모·프리뷰·테스트에만 쓴다.
 /// 초대 화면(`TripInviteView`)은 서버 값을 쓴다(`TripInviteViewState+Domain`).
 public extension TripInviteViewState {
     /// 확정 완료 화면이 보여 줄 샘플.

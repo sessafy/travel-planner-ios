@@ -3,6 +3,7 @@
 //  TripTests
 //
 
+import Domain
 import Testing
 @testable import Trip
 
@@ -13,10 +14,10 @@ struct TripScheduleHintTests {
 
     private func day(_ title: String, placeCount: Int) -> TripScheduleDay {
         TripScheduleDay(
-            id: title,
+            id: title.count,
             title: title,
             dateText: "",
-            places: (0 ..< placeCount).map { TripSchedulePlace(id: "\(title)-\($0)", name: "", address: "") }
+            places: (0 ..< placeCount).map { TripSchedulePlace(id: ScheduleItemID(Int64($0)), name: "", address: nil) }
         )
     }
 

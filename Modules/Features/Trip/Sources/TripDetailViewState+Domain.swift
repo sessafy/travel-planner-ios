@@ -7,12 +7,18 @@ import Domain
 import Foundation
 
 extension TripDetailViewState {
-    /// 서버의 여행 상세·후보·반응 현황으로 표시 값을 만든다.
+    /// 서버의 여행 상세·후보·반응 현황·일정으로 표시 값을 만든다.
     ///
     /// 후보의 반응 묶음과 멤버별 응답 여부는 반응 현황에서 id 로 맞춘다. 현황에 없는 멤버는 응답하지 않은 것으로,
     /// 현황에 없는 후보는 묶음 없음으로 본다. 현황이 `nil` 이면(후보를 그리지 않는 화면) 둘 다 그렇다.
-    /// 일정은 아직 서버 값으로 채우지 않는다(계획 D8, 일정 연동에서 채운다).
-    init(detail: TripDetail, candidates: [PlaceCandidate], status: ReactionStatus?, calendar: Calendar) {
+    /// 일정이 `nil` 이면(일정을 그리지 않거나 읽지 못한 화면) 날이 하나도 없다.
+    init(
+        detail: TripDetail,
+        candidates: [PlaceCandidate],
+        status: ReactionStatus?,
+        schedule: TripSchedule?,
+        calendar: Calendar
+    ) {
         let duration = TripDateText.duration(from: detail.startDate, to: detail.endDate, calendar: calendar)
         let period = TripDateText.period(from: detail.startDate, to: detail.endDate, calendar: calendar)
         let headcount = String(
@@ -28,7 +34,7 @@ extension TripDetailViewState {
             status: TripStatus(detail.phase),
             periodSummary: String(localized: "\(period) · \(headcount)", bundle: .module),
             candidates: Self.candidates(candidates, status: status),
-            scheduleDays: [],
+            scheduleDays: (schedule?.days ?? []).map(TripScheduleDay.init),
             members: Self.members(detail.participants, status: status),
             capacity: detail.maxMemberCount,
             isPlanner: detail.myRole == .planner

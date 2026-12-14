@@ -79,7 +79,7 @@ final class TravelPlannerInvitationUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
     }
 
-    /// 확정된 여행은 참여하면 같은 모달이 읽기 전용 일정으로 바뀌고, 뒤로 버튼이 모달을 닫는다.
+    /// 확정된 여행은 참여하면 같은 모달이 읽기 전용 일정(서버 일정)으로 바뀌고, 뒤로 버튼이 모달을 닫는다.
     func testConfirmedInvitationLink_join_showsReadOnlySchedule_thenBackGoesHome() throws {
         launch()
         try app.open(invitationURL(code: InvitationCode.confirmed))
@@ -90,6 +90,11 @@ final class TravelPlannerInvitationUITests: XCTestCase {
         join.tap()
 
         XCTAssertTrue(app.staticTexts[InvitationLabel.readOnlyNotice].waitForExistence(timeout: Timeout.element))
+        // 일정 행은 번호와 이름을 한 요소로 묶어 읽히므로 이름이 들어 있는지로 찾는다.
+        let place = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", InvitationLabel.firstSchedulePlace))
+            .firstMatch
+        XCTAssertTrue(place.waitForExistence(timeout: Timeout.element))
         app.buttons[InvitationLabel.back].tap()
 
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
@@ -172,6 +177,8 @@ private enum InvitationLabel {
     static let done = "반응을 모두 남겼어요"
     static let close = "닫기"
     static let fullTitle = "참여 인원이 다 찼어요"
+    /// `UITestTripRepository` 일정 1일차의 첫 장소.
+    static let firstSchedulePlace = "UI 테스트 바다"
     static let home = "홈으로"
     static let readOnlyNotice = "계획자가 확정한 일정이에요. 보기만 할 수 있어요"
     static let back = "뒤로"

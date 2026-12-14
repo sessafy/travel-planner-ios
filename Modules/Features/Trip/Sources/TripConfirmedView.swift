@@ -4,31 +4,52 @@
 //
 
 import DesignSystem
+import Domain
 import Navigation
 import SwiftUI
 
 /// 확정 완료 화면(시안 86:1970). 확정 확인 시트에서 전체 화면 모달로 뜬다.
 ///
+/// 요약과 초대 링크는 `TripConfirmedViewModel` 이 서버의 여행·일정에서 만든다(결정 S9).
 /// 카카오톡 공유는 SDK 가 없어 동작하지 않는다. 링크 복사는 초대 화면과 같은 `TripClipboard` 로 초대 링크를 쓴다.
 public struct TripConfirmedView: View {
-    public init(state: TripDetailViewState, invite: TripInviteViewState, router: any Routing) {
-        self.init(state: state, invite: invite, router: router, pasteboard: SystemPasteboard())
+    /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
+    public init(viewModel: TripConfirmedViewModel, router: any Routing) {
+        self.init(viewModel: viewModel, router: router, pasteboard: SystemPasteboard())
     }
 
-    init(state: TripDetailViewState, invite: TripInviteViewState, router: any Routing, pasteboard: any TripPasteboard) {
-        self.state = state
-        self.invite = invite
+    init(viewModel: TripConfirmedViewModel, router: any Routing, pasteboard: any TripPasteboard) {
+        _viewModel = State(initialValue: viewModel)
         self.router = router
         _clipboard = State(initialValue: TripClipboard(pasteboard: pasteboard))
     }
 
-    private let state: TripDetailViewState
-    private let invite: TripInviteViewState
+    @State private var viewModel: TripConfirmedViewModel
     private let router: any Routing
 
     @State private var clipboard: TripClipboard
 
     public var body: some View {
+        content
+            .toolbar(.hidden, for: .navigationBar)
+            .task { await viewModel.load() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.state {
+        case .loading:
+            TripModalLoadingView(onClose: router.dismiss)
+        case .loaded:
+            if let trip = viewModel.trip, let invite = viewModel.invite {
+                loadedBody(trip: trip, invite: invite)
+            }
+        case let .failed(error):
+            failureBody(error)
+        }
+    }
+
+    private func loadedBody(trip: TripDetailViewState, invite: TripInviteViewState) -> some View {
         AppCompletionLayout(
             title: String(localized: "여행 계획을 확정했어요", bundle: .module),
             subtitle: String(localized: "동행자는 같은 초대 링크로\n확정된 일정을 볼 수 있어요", bundle: .module),
@@ -37,7 +58,7 @@ public struct TripConfirmedView: View {
                 AppIllustrationPlaceholder()
                     .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
             },
-            content: { summaryCard },
+            content: { summaryCard(trip) },
             actions: {
                 // 카카오톡 공유는 SDK 연동 때 붙인다.
                 Button {} label: {
@@ -54,11 +75,29 @@ public struct TripConfirmedView: View {
                     .buttonStyle(.appTextButton)
             }
         )
-        .toolbar(.hidden, for: .navigationBar)
         .copyFeedback(clipboard)
     }
 
-    private var summaryCard: some View {
+    /// 읽기 실패. 없는 여행이 아니면 다시 시도할 수 있다. 확정은 이미 끝났으므로 닫아도 된다.
+    private func failureBody(_ error: TripError) -> some View {
+        VStack(spacing: Layout.failureSpacing) {
+            Text(error.message)
+                .appText(\.bodyMedium, color: \.textPrimary)
+                .multilineTextAlignment(.center)
+            if viewModel.canRetry {
+                Button(String(localized: "다시 시도", bundle: .module)) {
+                    Task { await viewModel.load() }
+                }
+                .buttonStyle(.appPrimary(size: .large))
+            }
+            Button(String(localized: "닫기", bundle: .module), action: router.dismiss)
+                .buttonStyle(.appSecondary(size: .large))
+        }
+        .padding(.horizontal, Layout.failureHorizontalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func summaryCard(_ state: TripDetailViewState) -> some View {
         AppSummaryCard {
             Text(state.title)
                 .appText(\.bodyMediumStrong, color: \.textPrimary)
@@ -73,5 +112,7 @@ public struct TripConfirmedView: View {
     private enum Layout {
         static let illustrationWidth: CGFloat = 130
         static let illustrationHeight: CGFloat = 119
+        static let failureSpacing: CGFloat = 16
+        static let failureHorizontalPadding: CGFloat = 20
     }
 }

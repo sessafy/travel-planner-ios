@@ -144,6 +144,7 @@ struct TripInvitationViewModelTests {
         #expect(await repository.previewedCodes == [code])
         #expect(viewModel.state == .joinedConfirmed(TripCompanionScheduleViewState(
             detail: detail,
+            schedule: .fixture(),
             calendar: TripCalendar.seoul
         )))
     }
@@ -171,21 +172,6 @@ struct TripInvitationViewModelTests {
 
         #expect(result == .reactions(TripID(TripFixtureValue.trip)))
         #expect(viewModel.state == entry)
-    }
-
-    @Test
-    func join_확정된여행_읽기전용일정으로바뀜() async {
-        let detail = TripDetail.fixture(phase: .confirmed, myRole: .companion)
-        let viewModel = makeViewModel(StubInvitationRepository(joinResult: .success(detail)))
-        await viewModel.load()
-
-        let result = await viewModel.join()
-
-        #expect(result == .confirmed)
-        #expect(viewModel.state == .joinedConfirmed(TripCompanionScheduleViewState(
-            detail: detail,
-            calendar: TripCalendar.seoul
-        )))
     }
 
     @Test(arguments: [
@@ -262,7 +248,15 @@ struct TripInvitationViewModelTests {
         #expect(await repository.joinedCodes.isEmpty)
     }
 
-    private func makeViewModel(_ repository: StubInvitationRepository) -> TripInvitationViewModel {
-        TripInvitationViewModel(code: code, invitationRepository: repository, calendar: TripCalendar.seoul)
+    private func makeViewModel(
+        _ repository: StubInvitationRepository,
+        schedules: StubScheduleRepository = StubScheduleRepository()
+    ) -> TripInvitationViewModel {
+        TripInvitationViewModel(
+            code: code,
+            invitationRepository: repository,
+            scheduleRepository: schedules,
+            calendar: TripCalendar.seoul
+        )
     }
 }

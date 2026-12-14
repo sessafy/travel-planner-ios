@@ -26,6 +26,14 @@ extension TripError {
             String(localized: "이미 삭제된 후보예요.", bundle: .module)
         case .invalidInput:
             String(localized: "입력한 내용을 다시 확인해주세요.", bundle: .module)
+        case .scheduleEmpty:
+            String(localized: "일정에 장소를 하나 이상 넣어야 확정할 수 있어요.", bundle: .module)
+        case .notEnoughMembers:
+            String(localized: "동행자가 한 명 이상 있어야 확정할 수 있어요.", bundle: .module)
+        case .notConfirmed:
+            String(localized: "이미 확정이 취소된 여행이에요.", bundle: .module)
+        case .invalidScheduleDay:
+            String(localized: "여행 기간에 없는 날이에요. 기간이 바뀌었는지 확인해주세요.", bundle: .module)
         case .unavailable:
             String(localized: "잠시 후 다시 시도해주세요.", bundle: .module)
         }

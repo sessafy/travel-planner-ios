@@ -4,7 +4,8 @@
 //
 //  Trip 화면만 띄우는 데모 앱. 첫 화면에서 여행 만들기와 여행 상세, 초대 링크 진입으로 간다.
 //  앱의 RootView 가 하는 일(스택 생성, Route → 화면 매핑, 라우터 모달 표시)을 Trip 범위에서만 흉내 낸다.
-//  서버와 잇는 화면(상세·후보)은 스텁 저장소(`StubTripRepository`, `StubCandidateRepository`)를 쓴다. 상세는 식별자와 상관없이 픽스처를 보여 준다.
+//  서버와 잇는 화면(상세·후보·일정)은 스텁 저장소(`StubTripRepository`, `StubCandidateRepository`,
+//  `StubScheduleRepository`)를 쓴다. 상세는 식별자와 상관없이 픽스처를 보여 준다.
 //
 
 import DesignSystem
@@ -29,6 +30,7 @@ struct TripDemoApp: App {
     @State private var router = Router()
     private let tripRepository = StubTripRepository()
     private let candidateRepository = StubCandidateRepository()
+    private let scheduleRepository = StubScheduleRepository()
 
     var body: some Scene {
         WindowGroup {
@@ -82,7 +84,12 @@ struct TripDemoApp: App {
             TripDetailView(viewModel: detailViewModel(id: id, onClosed: { router.pop() }), router: router)
         case let .edit(id):
             TripEditView(
-                viewModel: TripEditViewModel(id: id, tripRepository: tripRepository, onSaved: { router.pop() })
+                viewModel: TripEditViewModel(
+                    id: id,
+                    tripRepository: tripRepository,
+                    scheduleRepository: scheduleRepository,
+                    onSaved: { router.pop() }
+                )
             )
         case let .invite(id, isNewlyCreated):
             TripInviteView(viewModel: inviteViewModel(id: id), isNewlyCreated: isNewlyCreated, router: router)
@@ -101,16 +108,53 @@ struct TripDemoApp: App {
                 }),
                 router: router
             )
-        case .cancelConfirmation:
-            TripCancelConfirmationSheet(router: router)
-        case let .pickCandidates(tripID, dayID):
-            TripCandidatePickerSheet(state: .sample(for: tripID), dayID: dayID, router: router)
+        case .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed:
+            scheduleScreen(for: route, router: router)
+        }
+    }
+
+    /// 일정·확정 화면. 앱의 `AppContainer.makeScheduleView(for:router:)` 와 같은 매핑이다.
+    @ViewBuilder
+    private func scheduleScreen(for route: TripRoute, router: any Routing) -> some View {
+        switch route {
+        case let .cancelConfirmation(id):
+            TripCancelConfirmationSheet(
+                viewModel: TripCancelConfirmationViewModel(
+                    tripID: id,
+                    scheduleRepository: scheduleRepository,
+                    onCancelled: { router.dismiss() }
+                ),
+                router: router
+            )
+        case let .pickCandidates(tripID, day):
+            TripCandidatePickerSheet(
+                viewModel: TripCandidatePickerViewModel(
+                    tripID: tripID,
+                    day: day,
+                    candidateRepository: candidateRepository,
+                    scheduleRepository: scheduleRepository,
+                    onAdded: { router.dismiss() }
+                ),
+                router: router
+            )
         case let .confirmSchedule(id):
-            TripConfirmSheet(state: .sample(for: id), router: router)
+            TripConfirmSheet(viewModel: confirmViewModel(id: id, router: router), router: router)
         case let .confirmUnavailable(id):
             TripConfirmUnavailableSheet(tripID: id, router: router)
         case let .confirmed(id):
-            TripConfirmedView(state: .sample(for: id), invite: .sample(for: id), router: router)
+            TripConfirmedView(
+                viewModel: TripConfirmedViewModel(
+                    tripID: id,
+                    tripRepository: tripRepository,
+                    scheduleRepository: scheduleRepository,
+                    inviteLinkScheme: DemoValue.inviteLinkScheme
+                ),
+                router: router
+            )
+        case .create, .detail, .edit, .invite, .invitation, .candidateReactions, .suggestPlace, .addCandidate,
+             .deleteCandidate:
+            // `screen(for:router:)` 가 직접 그린다. 여기로 오지 않는다.
+            EmptyView()
         }
     }
 
@@ -119,6 +163,7 @@ struct TripDemoApp: App {
             id: id,
             tripRepository: tripRepository,
             candidateRepository: candidateRepository,
+            scheduleRepository: scheduleRepository,
             onClosed: onClosed
         )
     }
@@ -149,13 +194,26 @@ struct TripDemoApp: App {
         )
     }
 
+    private func confirmViewModel(id: TripID, router: any Routing) -> TripConfirmViewModel {
+        TripConfirmViewModel(
+            tripID: id,
+            scheduleRepository: scheduleRepository,
+            candidateRepository: candidateRepository,
+            onConfirmed: { router.present(TripRoute.confirmed(id: id), style: .fullScreenCover) }
+        )
+    }
+
     private func inviteViewModel(id: TripID) -> TripInviteViewModel {
         TripInviteViewModel(id: id, tripRepository: tripRepository, inviteLinkScheme: DemoValue.inviteLinkScheme)
     }
 
     /// 초대 코드마다 결과가 다른 스텁 저장소를 쓴다(`DemoInvitation`).
     private func invitationViewModel(code: String) -> TripInvitationViewModel {
-        TripInvitationViewModel(code: code, invitationRepository: DemoInvitation(code: code).repository)
+        TripInvitationViewModel(
+            code: code,
+            invitationRepository: DemoInvitation(code: code).repository,
+            scheduleRepository: scheduleRepository
+        )
     }
 
     /// `Router.presented` 를 해당 표시 방식의 `item` 바인딩으로 바꾼다. 닫히면 라우터에 알린다.
