@@ -9,6 +9,7 @@ import Observation
 /// 그날 일정에 넣을 후보 선택 시트의 상태와 동작(결정 S5).
 ///
 /// 열 때 후보(반응 좋은 순, 서버 정렬)와 일정(그날 날짜)을 함께 읽는다. 제목은 DAY 번호로 정한다.
+/// 후보 읽기가 실패하면 실패 화면이고, 일정 읽기만 실패하면 날짜 없이 목록을 그린다.
 /// 그날 이미 있는 후보는 고를 수 없다.
 /// 넣은 뒤 시트를 닫는 일은 생성할 때 받은 `onAdded` 로 띄운 쪽(App)에 맡긴다. 상세는 변경 알림으로 다시 읽는다.
 @MainActor
@@ -52,7 +53,7 @@ public final class TripCandidatePickerViewModel {
     @ObservationIgnored private let scheduleRepository: any ScheduleRepository
     @ObservationIgnored private let onAdded: () -> Void
 
-    /// 화면이 나타날 때와 "다시 시도" 에서 부른다. 둘 다 성공해야 목록을 그린다.
+    /// 화면이 나타날 때와 "다시 시도" 에서 부른다. 후보를 읽어야 목록을 그린다. 일정 실패는 날짜만 뺀다.
     public func load() async {
         state = .loading
         let tripID = tripID
@@ -69,8 +70,9 @@ public final class TripCandidatePickerViewModel {
         guard !Task.isCancelled else { return }
         do {
             let loaded = try results.0.get()
-            let days = try results.1.get().days
             candidates = loaded.candidates.map { TripCandidate($0, group: nil) }
+            // 일정은 제목 옆 날짜에만 쓴다. 읽기에 실패해도 장소는 넣을 수 있어야 하므로 날짜만 빼고 그린다(결정 Q21).
+            let days = (try? results.1.get())?.days ?? []
             dateText = days.first { $0.day == day }.map { TripScheduleDay($0).dateText }
             state = .loaded
         } catch {

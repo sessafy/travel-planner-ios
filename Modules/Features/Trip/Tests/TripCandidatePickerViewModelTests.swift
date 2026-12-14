@@ -67,8 +67,24 @@ struct TripCandidatePickerViewModelTests {
     }
 
     @Test
-    func load_일정읽기실패_failed() async {
-        let viewModel = makeViewModel(schedules: StubScheduleRepository(fetchScheduleResult: .failure(.notFound)))
+    func load_일정읽기실패_날짜없이목록을그린다() async {
+        let viewModel = makeViewModel(
+            day: 2,
+            schedules: StubScheduleRepository(fetchScheduleResult: .failure(.unavailable))
+        )
+
+        await viewModel.load()
+
+        #expect(viewModel.state == .loaded)
+        #expect(viewModel.candidates.map(\.id) == [first, second])
+        #expect(viewModel.dateText == nil)
+    }
+
+    @Test
+    func load_후보읽기실패_failed() async {
+        let viewModel = makeViewModel(
+            candidates: StubCandidateRepository(fetchCandidatesResult: .failure(.notFound))
+        )
 
         await viewModel.load()
 

@@ -38,6 +38,7 @@
 | Q18 | `StubScheduleRepository` 는 일정 읽기 하나도 붙잡을 수 있다(`holdNextFetch`·`releaseHeldFetches`) | Q17 의 중간 상태(빈 일정·참여 중 아님)를 테스트로 고정한다 |
 | Q19 | 화면만 쓰는 새 값은 `internal` 이다(`TripEditViewModel.removedDays`, `TripConfirmViewModel.isScheduleEmpty`·`unrespondedCount`, 선택 시트 `dateText`, 완료 `canRetry`). `TripEditViewModel.schedule` 은 `private` 다. `TripScheduleLoadState` 는 `public state` 의 타입이라 `public` 으로 둔다 | R1-6. 모듈 밖에서 쓰는 곳이 없다. `state` 는 기존 VM 관례(`public private(set)`)를 따른다 |
 | Q20 | 후보가 0개면 선택 시트에 "후보 탭에서 먼저 장소를 추가해 주세요." 를 보인다 | R1-4. 시안에 없는 빈 상태라 임시 문구다. 디자인 확인이 필요하다 |
+| Q21 | 후보 선택 시트는 후보 읽기만 성공하면 목록을 그린다. 일정 읽기가 실패하면 날짜(`dateText`)만 빼고 "첫째 날 일정" 으로 보인다 | Q16 보완. 일정은 날짜 표시에만 쓰여 그 실패로 장소 넣기를 막을 이유가 없다(R1-1 의 원래 지적) |
 
 ## 알려진 위험
 
@@ -70,3 +71,4 @@
 |---|---|---|
 | R2-1 | 반영(사용자 요청) | 선택 시트 VM 문서 주석을 Q16 에 맞췄다(일정에서는 날짜만, 제목은 DAY 번호) |
 | R2-2 | 반영(사용자 요청) | `load_후보없음_loaded이고목록비어있음` 추가. 빈 상태 문구(Q20)는 여전히 디자인 확인 전이다 |
+| (PR 후) | 반영(사용자 요청) | R1-1 의 원래 지적(일정 읽기만 실패해도 시트 전체가 실패)이 (a) 뒤에도 남아 있어 고쳤다(Q21). `load_일정읽기실패_failed` 를 `load_일정읽기실패_날짜없이목록을그린다` 로 바꾸고 `load_후보읽기실패_failed` 를 더했다 |
