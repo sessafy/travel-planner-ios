@@ -7,7 +7,7 @@ import DesignSystem
 import Domain
 import SwiftUI
 
-/// 회원 탈퇴(시안 86:2283). 안내를 보여 주고 "위 내용을 확인했어요"를 켜야 "탈퇴하기"가 켜진다.
+/// 회원 탈퇴(시안 38_8.3). 안내를 보여 주고 "위 내용을 확인했어요"를 켜야 "탈퇴하기"가 켜진다.
 ///
 /// "탈퇴하기"는 확인 팝업 없이 `MyWithdrawViewModel` 로 탈퇴한다(시안에 팝업이 없다). 실패는 알림으로 보인다.
 /// 성공하면 App 의 세션 상태 구독이 로그인 화면으로 보낸다.
@@ -79,19 +79,19 @@ public struct MyWithdrawView: View {
         }
     }
 
+    /// 시안은 구분선 없이 보라 점과 문장을 띄워 늘어놓는다. 긴 문장은 점 오른쪽에서 줄을 바꾼다.
     private var notices: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            AppDivider()
+        VStack(alignment: .leading, spacing: Layout.noticeSpacing) {
             ForEach(state.notices, id: \.self) { notice in
                 HStack(alignment: .firstTextBaseline, spacing: Layout.bulletSpacing) {
                     Text(String(localized: "·", bundle: .module))
-                        .appText(\.bodyMedium, color: \.textSecondary)
+                        .appText(\.bodyMediumStrong, color: \.accentText)
                         .accessibilityHidden(true)
                     Text(notice)
                         .appText(\.bodyMedium, color: \.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(maxWidth: .infinity, minHeight: Layout.noticeRowHeight, alignment: .leading)
-                AppDivider()
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -122,14 +122,14 @@ public struct MyWithdrawView: View {
 
     private enum Layout {
         static let horizontalPadding: CGFloat = 24
-        static let topPadding: CGFloat = 12
+        static let topPadding: CGFloat = 24
         static let bottomPadding: CGFloat = 16
         static let illustrationWidth: CGFloat = 96
         static let illustrationHeight: CGFloat = 54
-        static let noticesTopSpacing: CGFloat = 20
-        static let noticeRowHeight: CGFloat = 42
+        static let noticesTopSpacing: CGFloat = 36
+        static let noticeSpacing: CGFloat = 22
         static let bulletSpacing: CGFloat = 8
-        static let confirmTopSpacing: CGFloat = 20
+        static let confirmTopSpacing: CGFloat = 42
         static let footerHorizontalPadding: CGFloat = 20
         static let footerVerticalPadding: CGFloat = 8
     }

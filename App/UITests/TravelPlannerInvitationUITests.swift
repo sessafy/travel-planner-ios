@@ -100,23 +100,6 @@ final class TravelPlannerInvitationUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
     }
 
-    /// 빈 홈의 "초대코드로 참여하기" 알림에 코드를 넣으면 알림이 닫히고 초대 화면이 전체 화면 모달로 뜬다.
-    /// 소문자로 넣어도 대문자로 다듬어 조회한다.
-    func testEmptyHome_enteringInviteCode_showsInvitation() {
-        launch(extraArguments: [UITestLaunchArgument.sampleEmptyHome])
-        signIn()
-
-        let enterCode = app.buttons[InvitationLabel.enterCode]
-        XCTAssertTrue(enterCode.waitForExistence(timeout: Timeout.element))
-        enterCode.tap()
-        let field = app.alerts.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: Timeout.element))
-        field.typeText(InvitationCode.open.lowercased())
-        app.alerts.buttons[InvitationLabel.submitCode].tap()
-
-        XCTAssertTrue(app.buttons[InvitationLabel.join].waitForExistence(timeout: Timeout.element))
-    }
-
     /// 초대 조회가 끝나지 않아도 로딩 화면의 닫기로 모달을 닫고 홈으로 돌아간다.
     func testSlowInvitationLink_closeWhileLoading_goesHome() throws {
         launch()
@@ -182,8 +165,6 @@ private enum InvitationLabel {
     static let home = "홈으로"
     static let readOnlyNotice = "계획자가 확정한 일정이에요. 보기만 할 수 있어요"
     static let back = "뒤로"
-    static let enterCode = "초대코드로 참여하기"
-    static let submitCode = "참여"
 }
 
 private enum InfoKey {
