@@ -4,6 +4,7 @@
 //
 
 import DesignSystem
+import Domain
 import Navigation
 import SwiftUI
 
@@ -12,19 +13,21 @@ import SwiftUI
 /// 여행을 막 만들었으면(`isNewlyCreated`) 만들기 흐름의 다음 단계로 push 되고, 닫으면 탭 루트로 돌아간다.
 /// 상세에서 열면 전체 화면 모달이고, 닫으면 모달만 닫힌다(계획 D8).
 /// 카카오톡 초대는 SDK 가 없어 동작하지 않는다. 코드·링크 복사는 `TripClipboard` 로 실제 클립보드에 쓴다.
+/// 초대 코드·링크·인원은 `viewModel` 이 서버의 여행 상세에서 만든다(결정 I9).
 public struct TripInviteView: View {
-    public init(state: TripInviteViewState, isNewlyCreated: Bool, router: any Routing) {
-        self.init(state: state, isNewlyCreated: isNewlyCreated, router: router, pasteboard: SystemPasteboard())
+    /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
+    public init(viewModel: TripInviteViewModel, isNewlyCreated: Bool, router: any Routing) {
+        self.init(viewModel: viewModel, isNewlyCreated: isNewlyCreated, router: router, pasteboard: SystemPasteboard())
     }
 
-    init(state: TripInviteViewState, isNewlyCreated: Bool, router: any Routing, pasteboard: any TripPasteboard) {
-        self.state = state
+    init(viewModel: TripInviteViewModel, isNewlyCreated: Bool, router: any Routing, pasteboard: any TripPasteboard) {
+        _viewModel = State(initialValue: viewModel)
         self.isNewlyCreated = isNewlyCreated
         self.router = router
         _clipboard = State(initialValue: TripClipboard(pasteboard: pasteboard))
     }
 
-    private let state: TripInviteViewState
+    @State private var viewModel: TripInviteViewModel
     private let isNewlyCreated: Bool
     private let router: any Routing
 
@@ -32,6 +35,25 @@ public struct TripInviteView: View {
     @Environment(\.theme) private var theme
 
     public var body: some View {
+        content
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationBarBackButtonHidden()
+            .task { await viewModel.load() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.state {
+        case .loading:
+            TripModalLoadingView(onClose: close)
+        case let .loaded(state):
+            loadedBody(state)
+        case let .failed(error):
+            failureBody(error)
+        }
+    }
+
+    private func loadedBody(_ state: TripInviteViewState) -> some View {
         AppCompletionLayout(
             title: isNewlyCreated
                 ? String(localized: "여행을 만들었어요", bundle: .module)
@@ -42,7 +64,7 @@ public struct TripInviteView: View {
                 AppIllustrationPlaceholder()
                     .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
             },
-            content: { inviteCard },
+            content: { inviteCard(state) },
             actions: {
                 // 카카오톡 공유는 SDK 연동 때 붙인다.
                 Button {} label: {
@@ -61,12 +83,29 @@ public struct TripInviteView: View {
                 }
             }
         )
-        .toolbar(.hidden, for: .navigationBar)
-        .navigationBarBackButtonHidden()
         .copyFeedback(clipboard)
     }
 
-    private var inviteCard: some View {
+    /// 읽기 실패. 없는 여행이 아니면 다시 시도할 수 있다. 내비게이션 바를 숨겨 닫기를 함께 둔다.
+    private func failureBody(_ error: TripError) -> some View {
+        VStack(spacing: Layout.failureSpacing) {
+            Text(error.message)
+                .appText(\.bodyMedium, color: \.textPrimary)
+                .multilineTextAlignment(.center)
+            if error != .notFound {
+                Button(String(localized: "다시 시도", bundle: .module)) {
+                    Task { await viewModel.load() }
+                }
+                .buttonStyle(.appPrimary(size: .large))
+            }
+            Button(String(localized: "닫기", bundle: .module), action: close)
+                .buttonStyle(.appSecondary(size: .large))
+        }
+        .padding(.horizontal, Layout.failureHorizontalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func inviteCard(_ state: TripInviteViewState) -> some View {
         VStack(alignment: .leading, spacing: theme.metrics.spacing.md) {
             HStack(alignment: .firstTextBaseline) {
                 Text(String(localized: "동행자 초대", bundle: .module))
@@ -132,5 +171,7 @@ public struct TripInviteView: View {
         static let illustrationHeight: CGFloat = 97
         /// 시안의 넓은 자간.
         static let codeTracking: CGFloat = 6
+        static let failureSpacing: CGFloat = 16
+        static let failureHorizontalPadding: CGFloat = 20
     }
 }

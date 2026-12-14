@@ -103,6 +103,9 @@ let project = Project.app(
         ],
         // 네이버 SDK 초기화에 넘긴다. 같은 값이 URL Types 에 등록된다(`AppConstants.socialLoginURLSchemes`).
         "NAVER_LOGIN_URL_SCHEME": .string(AppConstants.naverLoginURLScheme),
+        // 공유할 초대 링크의 스킴. 앱 코드는 `AppConstants` 를 볼 수 없어 Info.plist 로 넘긴다(URL Types 와 같은 값).
+        // `AppConfiguration.appURLScheme` 이 읽는다.
+        "APP_URL_SCHEME": .string(AppConstants.urlScheme),
         // 임시 서버. 도메인·HTTPS 가 정해지면 이 키와 xcconfig 의 API_BASE_URL 값을 되돌린다.
         // 구성별로 나눌 수 없어 Release 에도 들어간다. 배포 전에 반드시 되돌린다.
         "NSAppTransportSecurity": [

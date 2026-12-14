@@ -14,7 +14,8 @@ import TripInterface
 /// 목록은 `HomeViewModel` 이 읽는다. 처음 읽는 동안은 진행 표시를, 실패하면 다시 시도 버튼을 그린다.
 /// 당겨서 새로고침하는 동안에는 목록을 그대로 둔다. 여행이 바뀌면(만들기·수정·삭제·나가기) 목록을 다시 읽는다.
 ///
-/// "새 여행 만들기"와 카드·행은 `router`로 `TripRoute`를 push 한다. 초대코드 참여와 "전체 보기"는 아직 동작이 없다.
+/// "새 여행 만들기"와 카드·행은 `router`로 `TripRoute`를 push 한다. 초대코드를 제출하면 초대 화면(`TripRoute.invitation`)을
+/// 전체 화면 모달로 띄운다(딥링크와 같은 경로). "전체 보기"는 아직 동작이 없다.
 public struct HomeView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
     public init(viewModel: HomeViewModel, router: any Routing) {
@@ -189,6 +190,13 @@ private struct HomeContent: View {
         return String(localized: "\(nickname) 님,\n이번엔 어디로 가요?", bundle: .module)
     }
 
+    /// 다듬은 코드가 있으면 초대 화면을 띄우고 칸을 비운다. 비어 있으면 아무것도 하지 않는다.
+    private func submitInviteCode() {
+        guard let code = HomeInviteCode.normalized(inviteCode) else { return }
+        inviteCode = ""
+        router.present(TripRoute.invitation(code: code), style: .fullScreenCover)
+    }
+
     private var actionCard: some View {
         VStack(spacing: Layout.actionSpacing) {
             HStack(spacing: Layout.inviteIconSpacing) {
@@ -205,6 +213,8 @@ private struct HomeContent: View {
                 .appText(\.bodyMedium, color: \.textPrimary)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
+                .submitLabel(.join)
+                .onSubmit(submitInviteCode)
             }
             .frame(height: Layout.inviteRowHeight, alignment: .top)
             .overlay(alignment: .bottom) {

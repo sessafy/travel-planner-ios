@@ -17,12 +17,13 @@ import Networking
 ///
 /// 같은 status 안의 실패는 본문 `code` 로 가른다. `code` 를 읽지 못하거나 모르는 값이면 `.unavailable` 이다.
 ///
-/// 변경(만들기·수정·삭제·나가기)이 성공하면 반환하기 전에 `tripChanges()` 구독자에게 알린다.
+/// 변경(만들기·수정·삭제·나가기, 초대 참여)이 성공하면 반환하기 전에 `tripChanges()` 구독자에게 알린다.
 /// 구조체를 복사해도 같은 `TripChangeHub`(actor)를 공유한다. App 은 인스턴스를 하나만 만든다.
 public struct RemoteTripRepository: TripRepository {
-    private let client: any APIProtocol
-    private let reporter: any DiagnosticReporting
-    private let hub = TripChangeHub()
+    // 초대(`RemoteTripRepository+Invitation.swift`)가 다른 파일의 extension 이라 모듈 안에서 보이게 둔다.
+    let client: any APIProtocol
+    let reporter: any DiagnosticReporting
+    let hub = TripChangeHub()
 
     public init(client: any APIProtocol, reporter: any DiagnosticReporting) {
         self.client = client

@@ -25,6 +25,13 @@ enum TripDateText {
         String(localized: "\(monthDay(date)) (\(weekday(date, calendar: calendar)))", bundle: .module)
     }
 
+    /// "12.27 (일) - 12.29 (화)".
+    static func rangeWithWeekday(from start: LocalDate, to end: LocalDate, calendar: Calendar) -> String {
+        let startText = monthDayWeekday(start, calendar: calendar)
+        let endText = monthDayWeekday(end, calendar: calendar)
+        return String(localized: "\(startText) - \(endText)", bundle: .module)
+    }
+
     /// "2026.12.27 (일)".
     static func fullDate(_ date: LocalDate, calendar: Calendar) -> String {
         let yearMonthDay = String(format: Format.yearMonthDay, date.year, date.month, date.day)

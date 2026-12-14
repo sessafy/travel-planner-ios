@@ -10,9 +10,13 @@ import TripInterface
 
 /// 여행이 하나도 없을 때 홈 본문(시안 86:1476).
 ///
-/// "새 여행 만들기"는 여행 만들기를 push 한다. "초대코드로 참여하기"는 목적지가 없어 동작이 비어 있다.
+/// "새 여행 만들기"는 여행 만들기를 push 한다. "초대코드로 참여하기"는 알림에서 코드를 받아
+/// 초대 화면(`TripRoute.invitation`)을 전체 화면 모달로 띄운다(딥링크와 같은 경로).
 struct HomeEmptyContent: View {
     let router: any Routing
+
+    @State private var isEnteringCode = false
+    @State private var inviteCode = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,7 +35,7 @@ struct HomeEmptyContent: View {
                     router.push(TripRoute.create)
                 }
                 .buttonStyle(.appPrimary(size: .large))
-                Button(String(localized: "초대코드로 참여하기", bundle: .module)) {}
+                Button(String(localized: "초대코드로 참여하기", bundle: .module)) { isEnteringCode = true }
                     .buttonStyle(.appSecondary(size: .large))
             }
             .padding(.top, Layout.buttonsTopSpacing)
@@ -41,6 +45,21 @@ struct HomeEmptyContent: View {
                 .padding(.top, Layout.noticeTopSpacing)
         }
         .frame(maxWidth: .infinity)
+        .alert(String(localized: "초대코드 입력", bundle: .module), isPresented: $isEnteringCode) {
+            TextField(String(localized: "초대코드", bundle: .module), text: $inviteCode)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+            Button(String(localized: "참여", bundle: .module), action: submitInviteCode)
+            Button(String(localized: "취소", bundle: .module), role: .cancel) { inviteCode = "" }
+        }
+    }
+
+    /// 다듬은 코드가 있으면 초대 화면을 띄운다. 알림은 버튼을 누르면 스스로 닫힌다.
+    private func submitInviteCode() {
+        let code = HomeInviteCode.normalized(inviteCode)
+        inviteCode = ""
+        guard let code else { return }
+        router.present(TripRoute.invitation(code: code), style: .fullScreenCover)
     }
 
     private enum Layout {

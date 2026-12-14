@@ -7,7 +7,7 @@ import XCTest
 
 /// 초대 링크(`<스킴>://invite/<코드>`)로 들어오는 동행자 흐름.
 ///
-/// 서버 연동 전이라 코드마다 정해진 샘플 결과가 뜬다(`TripInvitationOutcome.sample(for:)`).
+/// 스텁 저장소(`UITestTripRepository`)가 코드마다 정해진 미리보기·참여 결과를 준다.
 /// 세부 분기는 유닛 테스트(`DeepLinkParserTests`, `AppRouterDeepLinkModalTests`, Trip 테스트)가 맡고
 /// 여기서는 링크 → 모달 → 화면 전환이 E2E 로 이어지는지만 본다.
 ///
@@ -20,8 +20,6 @@ final class TravelPlannerInvitationUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = Language.korean + [UITestLaunchArgument.skipOnboarding]
-        app.launch()
     }
 
     override func tearDown() async throws {
@@ -30,6 +28,7 @@ final class TravelPlannerInvitationUITests: XCTestCase {
 
     /// 로그인 전에 연 링크가 로그인 뒤 모달로 뜨는 것(보류 → `markReady()`)도 함께 확인한다.
     func testInvitationLink_reactingToAllCandidates_showsDoneThenClosesToHome() throws {
+        launch()
         try app.open(invitationURL(code: InvitationCode.open))
         signIn()
 
@@ -64,14 +63,73 @@ final class TravelPlannerInvitationUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
     }
 
-    func testFullInvitationLink_showsFullError_thenGoesHome() throws {
+    /// 인원 초과는 참여할 때 알 수 있어 진입 화면에서 "참여하기" 를 누른 뒤 오류가 뜬다.
+    func testFullInvitationLink_showsFullErrorOnJoin_thenGoesHome() throws {
+        launch()
         try app.open(invitationURL(code: InvitationCode.full))
         signIn()
+
+        let join = app.buttons[InvitationLabel.join]
+        XCTAssertTrue(join.waitForExistence(timeout: Timeout.element))
+        join.tap()
 
         XCTAssertTrue(app.staticTexts[InvitationLabel.fullTitle].waitForExistence(timeout: Timeout.element))
         app.buttons[InvitationLabel.home].tap()
 
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
+    }
+
+    /// 확정된 여행은 참여하면 같은 모달이 읽기 전용 일정으로 바뀌고, 뒤로 버튼이 모달을 닫는다.
+    func testConfirmedInvitationLink_join_showsReadOnlySchedule_thenBackGoesHome() throws {
+        launch()
+        try app.open(invitationURL(code: InvitationCode.confirmed))
+        signIn()
+
+        let join = app.buttons[InvitationLabel.join]
+        XCTAssertTrue(join.waitForExistence(timeout: Timeout.element))
+        join.tap()
+
+        XCTAssertTrue(app.staticTexts[InvitationLabel.readOnlyNotice].waitForExistence(timeout: Timeout.element))
+        app.buttons[InvitationLabel.back].tap()
+
+        XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
+    }
+
+    /// 빈 홈의 "초대코드로 참여하기" 알림에 코드를 넣으면 알림이 닫히고 초대 화면이 전체 화면 모달로 뜬다.
+    /// 소문자로 넣어도 대문자로 다듬어 조회한다.
+    func testEmptyHome_enteringInviteCode_showsInvitation() {
+        launch(extraArguments: [UITestLaunchArgument.sampleEmptyHome])
+        signIn()
+
+        let enterCode = app.buttons[InvitationLabel.enterCode]
+        XCTAssertTrue(enterCode.waitForExistence(timeout: Timeout.element))
+        enterCode.tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: Timeout.element))
+        field.typeText(InvitationCode.open.lowercased())
+        app.alerts.buttons[InvitationLabel.submitCode].tap()
+
+        XCTAssertTrue(app.buttons[InvitationLabel.join].waitForExistence(timeout: Timeout.element))
+    }
+
+    /// 초대 조회가 끝나지 않아도 로딩 화면의 닫기로 모달을 닫고 홈으로 돌아간다.
+    func testSlowInvitationLink_closeWhileLoading_goesHome() throws {
+        launch()
+        try app.open(invitationURL(code: InvitationCode.slow))
+        signIn()
+
+        let close = app.buttons[InvitationLabel.close]
+        XCTAssertTrue(close.waitForExistence(timeout: Timeout.element))
+        XCTAssertFalse(app.buttons[InvitationLabel.join].exists)
+        close.tap()
+
+        XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
+    }
+
+    /// 실행 인자를 정해 앱을 띄운다. 테스트마다 인자가 달라 `setUp` 에서 띄우지 않는다.
+    private func launch(extraArguments: [String] = []) {
+        app.launchArguments = Language.korean + [UITestLaunchArgument.skipOnboarding] + extraArguments
+        app.launch()
     }
 
     /// 로그인하면 보류된 초대 모달이 홈을 덮으므로 홈이 아니라 로그인 버튼만 확인한다.
@@ -98,11 +156,14 @@ private enum InvitationTiming {
     static let maxCards: TimeInterval = 10
 }
 
-/// `TripInvitationOutcome+Sample` 의 샘플 코드. UI 테스트는 앱 모듈을 import 하지 않으므로 값만 맞춘다.
+/// `UITestTripRepository` 의 초대 코드. UI 테스트는 앱 모듈을 import 하지 않으므로 값만 맞춘다.
 private enum InvitationCode {
     static let pathPrefix = "invite/"
     static let open = "K7Q2MX"
     static let full = "FULL44"
+    static let confirmed = "D0NE27"
+    /// 조회가 오래 걸려 로딩 화면이 남는다.
+    static let slow = "SL0W00"
 }
 
 private enum InvitationLabel {
@@ -112,6 +173,10 @@ private enum InvitationLabel {
     static let close = "닫기"
     static let fullTitle = "참여 인원이 다 찼어요"
     static let home = "홈으로"
+    static let readOnlyNotice = "계획자가 확정한 일정이에요. 보기만 할 수 있어요"
+    static let back = "뒤로"
+    static let enterCode = "초대코드로 참여하기"
+    static let submitCode = "참여"
 }
 
 private enum InfoKey {

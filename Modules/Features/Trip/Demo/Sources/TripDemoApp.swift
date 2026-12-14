@@ -8,6 +8,7 @@
 //
 
 import DesignSystem
+import Domain
 import DomainTesting
 import Navigation
 import SwiftUI
@@ -86,9 +87,9 @@ struct TripDemoApp: App {
                 viewModel: TripEditViewModel(id: id, tripRepository: tripRepository, onSaved: { router.pop() })
             )
         case let .invite(id, isNewlyCreated):
-            TripInviteView(state: .sample(for: id), isNewlyCreated: isNewlyCreated, router: router)
+            TripInviteView(viewModel: inviteViewModel(id: id), isNewlyCreated: isNewlyCreated, router: router)
         case let .invitation(code):
-            TripInvitationView(code: code, router: router)
+            TripInvitationView(viewModel: invitationViewModel(code: code), router: router)
         case let .candidateReactions(tripID):
             TripCandidateReactionView(state: .sample(for: tripID), router: router)
         case let .suggestPlace(tripID):
@@ -110,6 +111,15 @@ struct TripDemoApp: App {
         case let .confirmed(id):
             TripConfirmedView(state: .sample(for: id), invite: .sample(for: id), router: router)
         }
+    }
+
+    private func inviteViewModel(id: TripID) -> TripInviteViewModel {
+        TripInviteViewModel(id: id, tripRepository: tripRepository, inviteLinkScheme: DemoValue.inviteLinkScheme)
+    }
+
+    /// 초대 코드마다 결과가 다른 스텁 저장소를 쓴다(`DemoInvitation`).
+    private func invitationViewModel(code: String) -> TripInvitationViewModel {
+        TripInvitationViewModel(code: code, invitationRepository: DemoInvitation(code: code).repository)
     }
 
     /// `Router.presented` 를 해당 표시 방식의 `item` 바인딩으로 바꾼다. 닫히면 라우터에 알린다.
@@ -136,7 +146,7 @@ private struct DemoModal: Identifiable {
     }
 }
 
-/// 데모 첫 화면에서 여는 초대 코드. 코드마다 다른 결과 화면이 뜬다.
+/// 데모 첫 화면에서 여는 초대 코드. 코드마다 스텁 저장소의 결과가 달라 다른 화면이 뜬다.
 private enum DemoInvitation: CaseIterable {
     case open
     case confirmed
@@ -156,20 +166,53 @@ private enum DemoInvitation: CaseIterable {
         }
     }
 
+    /// 코드로 데모 초대를 고른다. 모르는 코드는 유효하지 않은 링크다.
+    init(code: String) {
+        self = Self.allCases.first { $0.code == code } ?? .invalid
+    }
+
     var code: String {
         switch self {
-        case .open: TripInvitationOutcome.openSampleCode
-        case .confirmed: TripInvitationOutcome.confirmedSampleCode
-        case .full: TripInvitationOutcome.fullSampleCode
-        case .deleted: TripInvitationOutcome.deletedSampleCode
-        case .offline: TripInvitationOutcome.offlineSampleCode
+        case .open: DemoValue.openCode
+        case .confirmed: DemoValue.confirmedCode
+        case .full: DemoValue.fullCode
+        case .deleted: DemoValue.deletedCode
+        case .offline: DemoValue.offlineCode
         case .invalid: DemoValue.invalidCode
+        }
+    }
+
+    /// 인원 초과는 참여할 때, 나머지 실패는 조회할 때 난다.
+    var repository: StubInvitationRepository {
+        switch self {
+        case .open:
+            StubInvitationRepository()
+        case .confirmed:
+            StubInvitationRepository(
+                previewResult: .success(.fixture(phase: .confirmed)),
+                joinResult: .success(.fixture(phase: .confirmed, myRole: .companion))
+            )
+        case .full:
+            StubInvitationRepository(joinResult: .failure(.tripFull))
+        case .deleted:
+            StubInvitationRepository(previewResult: .failure(.tripDeleted))
+        case .offline:
+            StubInvitationRepository(previewResult: .failure(.unavailable))
+        case .invalid:
+            StubInvitationRepository(previewResult: .failure(.notFound))
         }
     }
 }
 
 private enum DemoValue {
+    static let openCode = "K7Q2MX"
+    static let confirmedCode = "D0NE27"
+    static let fullCode = "FULL44"
+    static let deletedCode = "GONE00"
+    static let offlineCode = "N0NET5"
     static let invalidCode = "NOPE00"
+    /// 앱의 커스텀 스킴(`AppConstants.urlScheme`)과 같은 값. 데모는 Info.plist 로 받지 않는다.
+    static let inviteLinkScheme = "travelplanner"
 }
 
 /// 전체 화면 모달 안의 스택. 앱의 `RootView` 가 모달마다 라우터를 따로 두는 것을 흉내 낸다.
