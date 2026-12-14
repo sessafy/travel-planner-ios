@@ -28,5 +28,7 @@ let project = Project.feature(
         .module(.domain),
         .module(.navigation),
         .testing(.domain), // 데모의 스텁 회원·인증
-    ]
+    ],
+    // 테스트는 ViewModel 만 다루고 `MyRoute` 를 import 하지 않는다.
+    interfaceUsers: [.implementation, .demo]
 )

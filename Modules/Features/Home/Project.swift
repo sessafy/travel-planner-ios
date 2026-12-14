@@ -35,5 +35,7 @@ let project = Project.feature(
         .module(.navigation),
         .testing(.domain), // 데모의 스텁 저장소
         .module(.featureInterface("Trip")),
-    ]
+    ],
+    // `HomeRoute` 에 아직 case 가 없어 어느 타깃도 HomeInterface 를 import 하지 않는다. 화면이 생기면 다시 넣는다.
+    interfaceUsers: []
 )

@@ -65,16 +65,25 @@
     "제주 서귀포시 · 02.03 - 02.06": {
       "extractionState": "manual"
     },
+    "참여": {
+      "extractionState": "manual"
+    },
     "초대 링크를 받았다면, 앱 설치 후\n받은 링크를 한 번 더 눌러주세요": {
       "extractionState": "manual"
     },
     "초대코드": {
       "extractionState": "manual"
     },
+    "초대코드 입력": {
+      "extractionState": "manual"
+    },
     "초대코드로 참여하기": {
       "extractionState": "manual"
     },
     "초대코드를 입력하고 참여하기": {
+      "extractionState": "manual"
+    },
+    "취소": {
       "extractionState": "manual"
     },
     "프로필": {

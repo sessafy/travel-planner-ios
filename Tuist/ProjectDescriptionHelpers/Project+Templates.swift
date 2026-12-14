@@ -28,6 +28,7 @@ public extension Project {
     /// 자기 {name}Testing 은 자동으로 연결하지 않는다. 테스트·데모가 import 할 때만
     /// `testDependencies`/`demoDependencies` 에 `.testing(.feature(name))` 로 적는다.
     /// import 하지 않는데 연결하면 `tuist inspect dependencies` 가 중복 의존으로 잡는다.
+    /// 같은 이유로 자기 Interface 를 import 하지 않는 타깃은 `interfaceUsers` 에서 뺀다(`FeatureInterfaceUsers`).
     static func feature(
         name: String,
         interfaceDependencies: [TargetDependency] = [],
@@ -38,10 +39,12 @@ public extension Project {
         testingDependencies: [TargetDependency] = [],
         hasDemoApp: Bool = false,
         demoDependencies: [TargetDependency] = [],
-        hasSnapshotTests: Bool = false
+        hasSnapshotTests: Bool = false,
+        interfaceUsers: FeatureInterfaceUsers = .all
     ) -> Project {
         Module.validateRegistration(name: name, hasDemoApp: hasDemoApp)
         let interfaceName = "\(name)Interface"
+        let interfaceLink = { Self.interfaceLink(interfaceName, for: $0, users: interfaceUsers) }
 
         Module.validateFeatureDependencies(
             name: name,
@@ -61,7 +64,7 @@ public extension Project {
                 name: name,
                 sources: ["Sources/**"],
                 resources: hasResources ? ["Resources/**"] : nil,
-                dependencies: dependencies + [.target(name: interfaceName)]
+                dependencies: dependencies + interfaceLink(.implementation)
             ),
         ]
 
@@ -74,20 +77,17 @@ public extension Project {
             )
         }
 
-        // 테스트와 데모는 이 피처의 Route(Interface)를 다루므로 함께 연결한다.
-        let localSupport: [TargetDependency] = [.target(name: interfaceName)]
-
         targets.append(
             .testTarget(
                 for: name,
-                dependencies: testDependencies + localSupport,
+                dependencies: testDependencies + interfaceLink(.tests),
                 hasSnapshotTests: hasSnapshotTests
             )
         )
 
         if hasDemoApp {
             targets.append(
-                .demoApp(for: name, dependencies: demoDependencies + localSupport)
+                .demoApp(for: name, dependencies: demoDependencies + interfaceLink(.demo))
             )
         }
 
@@ -98,6 +98,15 @@ public extension Project {
             targets: targets,
             additionalFiles: documentationFiles
         )
+    }
+
+    /// 이 피처의 Interface 를 `user` 타깃에 연결할지. 테스트와 데모는 보통 Route(Interface)를 다루므로 기본은 연결이다.
+    private static func interfaceLink(
+        _ interfaceName: String,
+        for user: FeatureInterfaceUsers,
+        users: FeatureInterfaceUsers
+    ) -> [TargetDependency] {
+        users.contains(user) ? [.target(name: interfaceName)] : []
     }
 
     /// Core 계층 모듈 (Domain, Data, DesignSystem, Networking).

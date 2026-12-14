@@ -102,7 +102,6 @@ Claude Code 의 `PreToolUse` 훅은 Claude 가 `main` 에 직접 커밋하는 �
 | 서버 API 명세 | `Modules/Core/Networking/OpenAPI/server-openapi.json` | `Scripts/openapi-fetch.sh <spec-url>` 로 다시 받고 `Scripts/openapi-generate.sh` 를 돌려 생성물을 함께 커밋한다. 토큰 없이 부르는 operation 은 `Networking/Sources/Middleware/PublicOperation.swift` 에도 적는다 |
 | 서버 주소 | `Configurations/{Debug,Staging,Release}.xcconfig` 의 `API_BASE_URL` | 지금은 임시 서버(HTTP IP)다. 도메인·HTTPS 가 정해지면 바꾸고 `App/Project.swift` 의 `NSAppTransportSecurity` 예외를 지운다. 예외는 Release 에도 들어가므로 배포 전에 반드시 되돌린다 |
 | 번들 ID 접미사 | `Configurations/{Debug,Staging}.xcconfig` 의 `BUNDLE_ID_SUFFIX` | **[임시: 출시 후 되돌림]** 출시 전까지 Debug·Staging 모두 Release 와 같은 번들 ID 를 쓴다. 출시 후 Staging 환경을 나눌 때 Debug 는 `.dev`, Staging 은 `.stg` 로 바꾸고 `Configurations/Firebase/Staging/` 을 만든다. 소셜 로그인 콘솔(카카오·네이버)에도 새 번들 ID 를 등록한다. `grep -rn "출시 후 되돌림"` 으로 고칠 곳을 찾는다 |
-| 항목 목록 화면(Home) | `Modules/Features/Home`, Domain 의 `Item`·`FetchItemsUseCase`·`ItemRepository`, Data 의 구현 | Route·뷰모델·UseCase·Repository 의 견본이다. 첫 피처를 `Scripts/new-module.sh` 로 만들고 이 흐름을 옮긴 뒤 교체한다 |
 | "더보기" 탭 | `App/Sources/Navigation/AppTab.swift` 의 `.more` | 탭 전환을 보여 주는 자리표시자다. 실제 탭으로 바꾼다 |
 | 샘플 클라이언트 키(`ANALYTICS_APP_KEY`, `MAP_SDK_KEY`) | `AppConstants.clientKeys`, `Configurations/ClientKeys.xcconfig.example` | 쓰는 키로 바꾸고 안 쓰는 키는 두 곳에서 함께 지운다 |
 | 앱 아이콘 | `App/Resources/Assets.xcassets/AppIcon.appiconset` | 비어 있다. 아이콘과 `AccentColor` 를 넣는다 |
@@ -116,7 +115,6 @@ Home 피처를 통째로 지우는 것보다 첫 피처로 교체하는 편이 �
 - 조립·이동: `AppContainer+Home.swift`, `AppContainer+Navigation.swift`, `AppRoute.swift`, `AppTab.swift`·`TabRootView.swift`(홈 탭),
   `AppRouter.swift`(시작 탭 `.home`), `DeepLinkParser.swift`
 - 테스트: `AppRouteTests`, `AppRouterTests`, `ScopedRouterTests`, `DeepLinkParserTests`, UI 스모크 테스트(`<앱>SmokeUITests`).
-  UI 테스트의 고정 항목(`UITestItemRepository`)은 Domain 의 `Item` 을 쓰므로 항목 샘플을 지울 때 함께 바꾼다
 
 ### 복제한 뒤 직접 할 일
 
@@ -342,21 +340,15 @@ HomeViewModel.select(item)
 
 ## UseCase
 
-뷰모델은 Repository 대신 Domain 의 UseCase 프로토콜에 의존한다. 샘플은 `FetchItemsUseCase` 다.
-
-```
-HomeViewModel ──→ FetchItemsUseCase (Domain, 프로토콜)
-                    └ DefaultFetchItemsUseCase ──→ ItemRepository (Domain, 프로토콜)
-                                                    └ CachedItemRepository (Data, 캐시 데코레이터)
-                                                        ├ PlaceholderItemRepository (App, 여행 API 가 생기면 교체)
-                                                        └ ItemCache (Persistence, SwiftData)
-```
+규칙이 있는 조회는 뷰모델이 Repository 대신 Domain 의 UseCase 프로토콜에 의존한다.
+지금은 UseCase 가 없다. 템플릿의 항목 샘플(`FetchItemsUseCase`)을 지웠고, 여행·회원 화면은 아래 기준에 따라
+Repository 에 직접 의존한다.
 
 - UseCase 는 Domain 에 둔다. Foundation 외에는 import 하지 않는다.
 - **만드는 기준**: 도메인 규칙(정렬·필터·검증)이 있거나 Repository 를 둘 이상 조합할 때.
   Repository 를 그대로 전달만 하는 UseCase 는 만들지 않는다. 그때는 뷰모델이 Repository 에 직접 의존해도 된다.
 - 이름은 `<동사><대상>UseCase`(프로토콜), `Default<...>UseCase`(구현), `Stub<...>UseCase`(DomainTesting)다.
-- 규칙은 `Default...UseCase` 테스트(DomainTests, `StubItemRepository` 사용)가 검증한다.
+- 규칙은 `Default...UseCase` 테스트(DomainTests, DomainTesting 의 `Stub...Repository` 사용)가 검증한다.
   뷰모델 테스트는 `Stub...UseCase` 로 결과만 정하고 규칙을 다시 검증하지 않는다.
 - 조립은 App 이 한다(`AppContainer+<Feature>.swift`).
 
@@ -466,7 +458,7 @@ Networking 은 서버가 필요하고 미들웨어는 테스트가 덮는다. Di
 기본값 제공자, Push 는 파싱 함수뿐이라 테스트로 충분하다.
 
 **UI 스모크 테스트**(`App/UITests`, `TravelPlannerUITests`)는 앱을 실제로 띄워 탭 전환과 딥링크만 확인한다.
-`-UITestStubItems` 인자로 실행하면 앱이 항목 저장소를 네트워크 대신 고정 항목 하나(`UITestItemRepository`)로 바꾼다.
+`-UITestSkipOnboarding` 같은 인자로 실행하면 앱이 서버·소셜 SDK 대신 스텁 저장소(`UITestAuthRepository`, `UITestTripRepository` 등)를 쓴다.
 이 분기는 DEBUG 에서만 켜지고 Release 에는 코드가 없다. 앱과 테스트가 공유하는 인자·식별자는
 `App/Sources/DI/UITestLaunchArgument.swift` 한 파일에 있고 두 타깃이 함께 컴파일한다.
 "더보기" 탭은 탭 전환을 보여주는 자리표시자다. 실제 탭을 만들면 교체한다.
