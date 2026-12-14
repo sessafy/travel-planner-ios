@@ -49,6 +49,8 @@ final class AppContainer {
     let eventTracker: any EventTracking
     /// 피처에 넘길 플래그 제공자. 앱 전체에서 하나를 쓴다.
     let featureFlags: any FeatureFlagProviding
+    /// 세션 상태에서 나오는 안내(만료 토스트). 세션 상태 구독이 채우고 `RootView` 가 보여 준다.
+    let sessionNotices = SessionNotices()
 
     /// 앱 수명 동안 하나만 둔다. 설정(타임아웃 등)은 `APIClientFactory.makeSession()` 이 정한다.
     private let session: URLSession
@@ -158,11 +160,15 @@ final class AppContainer {
     /// - 첫 상태는 저장된 세션이 있는지다. `waitForSplash` 가 끝나길 기다린 뒤 스플래시를 탭 또는 로그인 화면으로 넘긴다.
     ///   `waitForSplash` 는 구독과 함께 시작하므로 스플래시는 최소 시간과 첫 상태 중 늦은 쪽까지 보인다.
     /// - 이후 `.expired`·`.signedOut` 은 탭을 보고 있을 때만 로그인 화면으로 돌려보낸다(토큰 재발급 실패, 로그아웃).
-    /// - 이후 `.signedIn` 은 무시한다. 약관 재동의가 남은 로그인도 서버가 세션을 먼저 만들어 `.signedIn` 이 오므로,
-    ///   로그인 완료는 로그인·약관 화면의 결과로만 정한다. 분기는 `AppContainerSessionPhaseTests` 가 고정한다.
+    ///   이어서 `notices` 에 알린다. 사용자가 로그아웃을 시작하지 않았는데 만료됐으면 만료 토스트를 낸다.
+    ///   로그인 화면·스플래시에서 온 것은 무시하고 `notices` 도 건드리지 않는다.
+    /// - 이후 `.signedIn` 으로는 화면을 바꾸지 않는다. 약관 재동의가 남은 로그인도 서버가 세션을 먼저 만들어 `.signedIn` 이
+    ///   오므로, 로그인 완료는 로그인·약관 화면의 결과로만 정한다. 새 세션이니 `notices` 의 남은 로그아웃 표시만 지운다.
+    ///   분기는 `AppContainerSessionPhaseTests` 가 고정한다.
     static func followSessionStatuses(
         _ statuses: AsyncStream<SessionStatus>,
         session: any SessionControlling,
+        notices: SessionNotices,
         waitForSplash: @escaping @Sendable () async -> Void
     ) async {
         let splash = Task { await waitForSplash() }
@@ -179,8 +185,9 @@ final class AppContainer {
             case .expired, .signedOut:
                 guard session.phase == .signedIn else { continue }
                 session.signOut()
+                notices.handleSessionEnded(expired: status == .expired)
             case .signedIn:
-                continue
+                notices.sessionStarted()
             }
         }
     }
@@ -204,12 +211,17 @@ final class AppContainer {
                 return nil
             }
             let trip = UITestTripRepository(isEmpty: arguments.contains(UITestLaunchArgument.sampleEmptyHome))
+            let auth = UITestAuthRepository(
+                signInResult: signInResult,
+                signOutEmitsExpiredFirst: arguments.contains(UITestLaunchArgument.signOutAfterExpiry)
+            )
+            let expiresOnMy = arguments.contains(UITestLaunchArgument.sessionExpiresOnMy)
             return UITestStubs(
-                auth: UITestAuthRepository(signInResult: signInResult),
+                auth: auth,
                 terms: UITestTermsRepository(),
                 social: UITestSocialCredentialProvider(),
                 trip: trip,
-                member: UITestMemberRepository()
+                member: UITestMemberRepository(expiringAuth: expiresOnMy ? auth : nil)
             )
         #else
             return nil

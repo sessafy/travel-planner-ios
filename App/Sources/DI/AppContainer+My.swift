@@ -15,9 +15,12 @@ extension AppContainer {
     /// 내 정보와 마케팅 동의는 `MyViewModel` 이 서버에서 불러오고 저장한다.
     /// "로그아웃"은 확인 없이 세션을 끝내고, 서버 응답까지 화면이 진행 표시를 한다.
     /// 로그인 화면으로 돌아가는 것은 세션 상태 구독(`followSessionStatuses`)이 `.signedOut` 을 받아 한다.
+    /// 로그아웃 중 만료(`.expired` 선행)를 만료 안내로 보이지 않게 서버 호출 전에 `expectUserSignOut()` 을 부른다.
     /// - Parameter session: 화면 전환을 세션 상태 구독이 맡아 쓰지 않는다. 다른 탭과 같은 모양으로 받는다.
     func makeMyView(router: any Routing, session _: any SessionControlling) -> MyView {
-        MyView(viewModel: MyViewModel(memberRepository: memberRepository), router: router) { [authRepository] in
+        let viewModel = MyViewModel(memberRepository: memberRepository)
+        return MyView(viewModel: viewModel, router: router) { [authRepository, sessionNotices] in
+            sessionNotices.expectUserSignOut()
             await Self.signOut(authRepository)
         }
     }

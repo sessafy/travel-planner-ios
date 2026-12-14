@@ -38,6 +38,7 @@ struct RootView: View {
             await AppContainer.followSessionStatuses(
                 container.authRepository.sessionStatuses(),
                 session: router,
+                notices: container.sessionNotices,
                 waitForSplash: {
                     // 취소는 앱이 끝난다는 뜻이라 기다릴 이유가 없다.
                     try? await Task.sleep(for: Timing.splashDuration)
@@ -52,6 +53,9 @@ struct RootView: View {
         .fullScreenCover(item: $router[presented: .fullScreenCover]) { presented in
             modal(presented)
         }
+        // 세션 안내도 단계 분기 바깥에 둔다. 만료로 탭 → 로그인 화면으로 넘어가는 전환 중에도 사라지지 않는다.
+        // 만료 때 `AppRouter.signOut()` 이 모달을 먼저 비우므로 시트에 가리지 않는다. 약관 재동의 표시도 이 층에 붙인다.
+        .appToast(Bindable(container.sessionNotices).toast)
     }
 
     /// 언제 넘어갈지는 세션 상태 구독(`followSessionStatuses`)이 정한다.

@@ -17,6 +17,11 @@ enum UITestLaunchArgument {
     static let signupRequired = "-UITestSignupRequired"
     /// 스텁 여행 저장소(`UITestTripRepository`)가 빈 목록을 준다. 홈이 여행 없는 빈 상태를 그린다.
     static let sampleEmptyHome = "-SampleEmptyHome"
+    /// 스텁 회원 저장소가 마이 탭의 마케팅 동의 저장에서 세션을 만료시킨다(`UITestAuthRepository.expire()`).
+    /// 실제처럼 API 호출 중 토큰 갱신이 거절된 상황이다. 로그인 결과 인자와 함께 쓴다.
+    static let sessionExpiresOnMy = "-UITestSessionExpiresOnMy"
+    /// 스텁 인증의 로그아웃이 `.expired` 를 먼저 보낸 뒤 `.signedOut` 을 보낸다(access token 이 만료된 채 로그아웃).
+    static let signOutAfterExpiry = "-UITestSignOutAfterExpiry"
     /// 마이 탭(`AppTab.my`) 루트 화면의 접근성 식별자.
     static let myRootIdentifier = "my.root"
 }

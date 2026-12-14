@@ -34,7 +34,11 @@ struct AppContainerSessionPhaseTests {
         let session = SpySessionControlling(phase: .splash)
         let probe = SplashProbe(session: session)
 
-        await AppContainer.followSessionStatuses(Self.stream(of: [.signedIn]), session: session) {
+        await AppContainer.followSessionStatuses(
+            Self.stream(of: [.signedIn]),
+            session: session,
+            notices: SessionNotices()
+        ) {
             await probe.recordSplashEnd()
         }
 
@@ -81,8 +85,83 @@ struct AppContainerSessionPhaseTests {
         #expect(session.finishSplashCalls == [false])
     }
 
-    private func follow(_ statuses: [SessionStatus], session: SpySessionControlling) async {
-        await AppContainer.followSessionStatuses(Self.stream(of: statuses), session: session) {}
+    // MARK: - 만료 안내
+
+    @Test("탭을 보는 중 만료되면 만료 토스트를 보인다")
+    func follow_expiredWhileSignedIn_showsToast() async {
+        let notices = SessionNotices()
+
+        await follow([.signedIn, .expired], session: SpySessionControlling(phase: .signedIn), notices: notices)
+
+        #expect(notices.toast != nil)
+    }
+
+    @Test("탭을 보는 중 로그아웃되면 토스트를 보이지 않는다")
+    func follow_signedOutWhileSignedIn_noToast() async {
+        let notices = SessionNotices()
+
+        await follow([.signedIn, .signedOut], session: SpySessionControlling(phase: .signedIn), notices: notices)
+
+        #expect(notices.toast == nil)
+    }
+
+    /// access token 이 만료된 채 로그아웃하면 `.expired` 가 먼저 온다. 사용자가 고른 로그아웃이라 안내하지 않는다.
+    @Test("사용자 로그아웃 중 만료가 먼저 와도 토스트를 보이지 않고 표시를 소비한다")
+    func follow_expiredDuringUserSignOut_noToast() async {
+        let session = SpySessionControlling(phase: .signedIn)
+        let notices = SessionNotices()
+        notices.expectUserSignOut()
+
+        await follow([.signedIn, .expired, .signedOut], session: session, notices: notices)
+
+        #expect(session.signOutCount == 1)
+        #expect(notices.toast == nil)
+        #expect(!notices.isUserSignOutExpected)
+    }
+
+    @Test("로그인 화면에서 온 만료는 토스트를 보이지 않는다")
+    func follow_expiredWhileSignedOut_noToast() async {
+        let notices = SessionNotices()
+
+        await follow([.signedOut, .expired], session: SpySessionControlling(phase: .signedOut), notices: notices)
+
+        #expect(notices.toast == nil)
+    }
+
+    /// 로그아웃 표시가 남으면 다음 만료 안내를 삼킨다.
+    @Test("로그아웃 표시를 소비한 뒤 다시 로그인해 만료되면 토스트를 보인다")
+    func follow_expiredAfterConsumedSignOut_showsToast() async {
+        let session = SpySessionControlling(phase: .signedIn)
+        let notices = SessionNotices()
+        notices.expectUserSignOut()
+        await follow([.signedIn, .signedOut], session: session, notices: notices)
+
+        session.phase = .signedIn
+        await follow([.signedIn, .expired], session: session, notices: notices)
+
+        #expect(notices.toast != nil)
+    }
+
+    /// 탭이 아닌 화면에서 로그아웃을 눌러 표시가 소비되지 않고 남아도, 다시 로그인한 뒤의 만료 안내를 삼키면 안 된다.
+    /// 첫 `.signedOut` 은 스플래시 처리라 표시를 소비하지 않는다.
+    @Test("소비되지 않은 로그아웃 표시가 남아도 재로그인 뒤 만료되면 토스트를 보인다")
+    func follow_expiredAfterReSignInWithUnconsumedSignOut_showsToast() async {
+        let notices = SessionNotices()
+        notices.expectUserSignOut()
+        // 스트림을 미리 채우므로 재로그인 뒤 탭 상태(.signedIn)를 시작값으로 둔다. 스파이의 finishSplash 는 phase 를 바꾸지 않는다.
+        let session = SpySessionControlling(phase: .signedIn)
+
+        await follow([.signedOut, .signedIn, .expired], session: session, notices: notices)
+
+        #expect(notices.toast != nil)
+    }
+
+    private func follow(
+        _ statuses: [SessionStatus],
+        session: SpySessionControlling,
+        notices: SessionNotices = SessionNotices()
+    ) async {
+        await AppContainer.followSessionStatuses(Self.stream(of: statuses), session: session, notices: notices) {}
     }
 
     /// `statuses` 를 차례로 보낸 뒤 끝나는 스트림.
@@ -96,10 +175,10 @@ struct AppContainerSessionPhaseTests {
     }
 }
 
-/// 받은 호출을 기록한다. `phase` 는 테스트가 정한 값을 그대로 돌려준다.
+/// 받은 호출을 기록한다. `phase` 는 테스트가 정한 값에서 시작하고, `signOut()` 이 로그인 화면으로 바꾼다.
 @MainActor
 private final class SpySessionControlling: SessionControlling {
-    let phase: LaunchPhase
+    var phase: LaunchPhase
     private(set) var finishSplashCalls: [Bool] = []
     private(set) var completeSignInCount = 0
     private(set) var signOutCount = 0
@@ -118,6 +197,7 @@ private final class SpySessionControlling: SessionControlling {
 
     func signOut() {
         signOutCount += 1
+        phase = .signedOut
     }
 }
 
