@@ -37,10 +37,8 @@ public enum TripRoute: Route {
     case edit(id: TripID)
     /// 후보 직접 추가 시트.
     case addCandidate(tripID: TripID)
-    /// 같은 이름의 후보가 이미 있을 때의 안내 시트. `candidateID` 는 이미 있는 후보다.
-    case duplicateCandidate(tripID: TripID, candidateID: String)
     /// 후보 삭제 확인 시트.
-    case deleteCandidate(tripID: TripID, candidateID: String)
+    case deleteCandidate(tripID: TripID, candidateID: PlaceCandidateID)
     /// 확정 취소 확인 시트.
     case cancelConfirmation(id: TripID)
     /// 그날 일정에 넣을 후보 선택 시트.

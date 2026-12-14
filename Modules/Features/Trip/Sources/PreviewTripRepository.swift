@@ -5,10 +5,10 @@
 
 import Domain
 
-/// 프리뷰용 `TripRepository`. 구현 타깃은 DomainTesting 에 의존할 수 없어 여기 둔다.
+/// 프리뷰용 `TripRepository`·`CandidateRepository`. 구현 타깃은 DomainTesting 에 의존할 수 없어 여기 둔다.
 ///
 /// 지역 하나를 주고, 나머지는 모두 실패한다. 프리뷰는 처음 모습만 확인한다.
-struct PreviewTripRepository: TripRepository {
+struct PreviewTripRepository: TripRepository, CandidateRepository {
     func fetchMyTrips() async throws(TripError) -> [TripSummary] {
         throw .unavailable
     }
@@ -41,6 +41,32 @@ struct PreviewTripRepository: TripRepository {
 
     func tripChanges() async -> AsyncStream<TripChange> {
         AsyncStream { $0.finish() }
+    }
+
+    // MARK: CandidateRepository
+
+    func fetchCandidates(tripID _: TripID, sort _: CandidateSort) async throws(TripError) -> PlaceCandidateList {
+        throw .unavailable
+    }
+
+    func addCandidate(tripID _: TripID, _: PlaceCandidateDraft) async throws(TripError) -> PlaceCandidate {
+        throw .unavailable
+    }
+
+    func deleteCandidate(tripID _: TripID, candidateID _: PlaceCandidateID) async throws(TripError) {
+        throw .unavailable
+    }
+
+    func setReaction(
+        tripID _: TripID,
+        candidateID _: PlaceCandidateID,
+        _: PlaceReaction?
+    ) async throws(TripError) -> PlaceCandidate {
+        throw .unavailable
+    }
+
+    func fetchReactionStatus(tripID _: TripID) async throws(TripError) -> ReactionStatus {
+        throw .unavailable
     }
 }
 

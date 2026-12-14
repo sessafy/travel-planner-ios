@@ -7,7 +7,7 @@ import Domain
 import Foundation
 import TripInterface
 
-/// 시안(노드 86:1338, 86:1388)과 같은 값. 프리뷰와 아직 서버와 잇지 않은 화면(후보·확정)에 쓴다.
+/// 시안(노드 86:1338, 86:1388)과 같은 값. 프리뷰와 아직 서버와 잇지 않은 화면(일정·확정)에 쓴다.
 /// 상세 화면 자체는 서버 값(`TripDetailViewState+Domain`)을 그린다.
 public extension TripDetailViewState {
     /// 아직 서버와 잇지 않은 화면이 식별자로 고르는 샘플.
@@ -53,7 +53,8 @@ public extension TripDetailViewState {
             )
         },
         members: sample.members,
-        capacity: sample.capacity
+        capacity: sample.capacity,
+        isPlanner: sample.isPlanner
     )
 
     static let soloSampleID = TripID(SampleValue.soloTripID)
@@ -70,7 +71,8 @@ public extension TripDetailViewState {
         candidates: sample.candidates,
         scheduleDays: sample.scheduleDays,
         members: Array(sample.members.prefix(1)),
-        capacity: sample.capacity
+        capacity: sample.capacity,
+        isPlanner: sample.isPlanner
     )
 
     static let sample = TripDetailViewState(
@@ -83,59 +85,64 @@ public extension TripDetailViewState {
         periodSummary: String(localized: "2026.12.27 (일) - 12.29 (화) · 3/4명", bundle: .module),
         candidates: [
             TripCandidate(
-                id: "anmok",
+                id: SampleCandidate.anmok,
                 name: SamplePlace.anmok,
-                dayNumber: 1,
+                scheduledDays: [1],
                 address: SampleAddress.changhae,
                 proposer: SampleMember.cloud,
                 memo: String(localized: "일출 보고 커피 한 잔", bundle: .module),
                 likeCount: SampleValue.anmokLikes,
                 dislikeCount: 0,
-                myReaction: .like
+                myReaction: .like,
+                reactionGroup: .allLike
             ),
             TripCandidate(
-                id: "gyeongpo",
+                id: SampleCandidate.gyeongpo,
                 name: SamplePlace.gyeongpo,
-                dayNumber: 1,
+                scheduledDays: [1],
                 address: SampleAddress.gangmun,
                 proposer: SampleMember.sunset,
                 memo: nil,
                 likeCount: 1,
                 dislikeCount: 1,
-                myReaction: .dislike
+                myReaction: .dislike,
+                reactionGroup: .split
             ),
             TripCandidate(
-                id: "jungang",
+                id: SampleCandidate.jungang,
                 name: SamplePlace.jungang,
-                dayNumber: 1,
+                scheduledDays: [1],
                 address: SampleAddress.geumseong,
                 proposer: SampleMember.sea,
                 memo: nil,
                 likeCount: 0,
                 dislikeCount: SampleValue.jungangDislikes,
-                myReaction: nil
+                myReaction: nil,
+                reactionGroup: .mostlyDislike
             ),
             TripCandidate(
-                id: "ojukheon",
+                id: SampleCandidate.ojukheon,
                 name: String(localized: "오죽헌", bundle: .module),
-                dayNumber: SampleValue.secondDay,
+                scheduledDays: [SampleValue.secondDay],
                 address: String(localized: "강원 강릉시 율곡로", bundle: .module),
                 proposer: SampleMember.sunset,
                 memo: nil,
                 likeCount: SampleValue.ojukheonLikes,
                 dislikeCount: 0,
-                myReaction: nil
+                myReaction: nil,
+                reactionGroup: .majority
             ),
             TripCandidate(
-                id: "jumunjin",
+                id: SampleCandidate.jumunjin,
                 name: String(localized: "주문진 수산시장", bundle: .module),
-                dayNumber: SampleValue.secondDay,
+                scheduledDays: [SampleValue.secondDay],
                 address: String(localized: "강원 강릉시 주문진읍", bundle: .module),
                 proposer: SampleMember.sea,
                 memo: String(localized: "점심은 여기서 회", bundle: .module),
                 likeCount: 1,
                 dislikeCount: 0,
-                myReaction: nil
+                myReaction: nil,
+                reactionGroup: nil
             ),
         ],
         scheduleDays: [
@@ -173,7 +180,8 @@ public extension TripDetailViewState {
             TripMember(id: "sunset", nickname: SampleMember.sunset, hasResponded: true),
             TripMember(id: "sea", nickname: SampleMember.sea, hasResponded: false),
         ],
-        capacity: SampleValue.capacity
+        capacity: SampleValue.capacity,
+        isPlanner: true
     )
 }
 
@@ -205,4 +213,21 @@ private enum SampleAddress {
     static let changhae = String(localized: "강원 강릉시 창해로", bundle: .module)
     static let gangmun = String(localized: "강원 강릉시 강문동", bundle: .module)
     static let geumseong = String(localized: "강원 강릉시 금성로", bundle: .module)
+}
+
+/// 샘플 후보 식별자. 서버 id 와 겹치지 않게 1000 대를 쓴다.
+private enum SampleCandidate {
+    static let anmok = PlaceCandidateID(Raw.anmok)
+    static let gyeongpo = PlaceCandidateID(Raw.gyeongpo)
+    static let jungang = PlaceCandidateID(Raw.jungang)
+    static let ojukheon = PlaceCandidateID(Raw.ojukheon)
+    static let jumunjin = PlaceCandidateID(Raw.jumunjin)
+
+    private enum Raw {
+        static let anmok: Int64 = 1001
+        static let gyeongpo: Int64 = 1002
+        static let jungang: Int64 = 1003
+        static let ojukheon: Int64 = 1004
+        static let jumunjin: Int64 = 1005
+    }
 }

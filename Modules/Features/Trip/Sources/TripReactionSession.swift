@@ -3,6 +3,8 @@
 //  Trip
 //
 
+import Domain
+
 /// 후보 카드에 차례로 반응하는 진행 상태(7.2·7.4, 계획 D6).
 ///
 /// 화면이 `@State` 로 들고, 끝나면 같은 화면이 완료 모드로 바뀐다.
@@ -20,7 +22,7 @@ struct TripReactionSession: Equatable, Sendable {
 
     let candidates: [TripCandidate]
     /// 후보 식별자별 내 반응.
-    private(set) var reactions: [String: TripReaction]
+    private(set) var reactions: [PlaceCandidateID: TripReaction]
     private(set) var isFinished: Bool
     private var index: Int
 

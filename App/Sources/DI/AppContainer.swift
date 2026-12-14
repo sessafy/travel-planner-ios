@@ -39,6 +39,8 @@ final class AppContainer {
     let tripRepository: any TripRepository
     /// 초대 미리보기·참여. `tripRepository` 와 같은 인스턴스라 참여 알림이 `tripChanges()` 로 간다.
     let invitationRepository: any InvitationRepository
+    /// 장소 후보·반응. `tripRepository` 와 같은 인스턴스라 후보 변경 알림이 `tripChanges()` 로 간다.
+    let candidateRepository: any CandidateRepository
     /// 소셜 SDK 로 서버에 보낼 자격 증명을 받는다. 앱 키가 비어 있는 제공자는 `.notConfigured` 다.
     let socialCredentialProvider: any SocialCredentialProviding
     /// 소셜 SDK 의 콜백 URL 처리. 초기화한 SDK 만 들어 있다. 딥링크보다 먼저 묻는다.
@@ -103,7 +105,8 @@ final class AppContainer {
             ?? RemoteAuthRepository(client: client, session: authSession, reporter: diagnosticReporter)
         memberRepository = stub?.member ?? RemoteMemberRepository(client: client, reporter: diagnosticReporter)
         termsRepository = stub?.terms ?? RemoteTermsRepository(client: client, reporter: diagnosticReporter)
-        (tripRepository, invitationRepository) = Self.makeTripRepositories(client, diagnosticReporter, stub: stub)
+        (tripRepository, invitationRepository, candidateRepository) =
+            Self.makeTripRepositories(client, diagnosticReporter, stub: stub)
         settingsRepository = LocalSettingsRepository(store: UserDefaultsKeyValueStore(), reporter: diagnosticReporter)
         (socialCredentialProvider, socialLoginURLHandlers) = Self.makeSocialLogin(configuration, stub: stub?.social)
         Self.startClearingItemCache(of: cachedItemRepository, whenSignedOutIn: authRepository)
@@ -249,6 +252,7 @@ final class AppContainer {
                 social: UITestSocialCredentialProvider(),
                 trip: trip,
                 invitation: trip,
+                candidate: trip,
                 member: UITestMemberRepository()
             )
         #else
@@ -266,6 +270,8 @@ final class AppContainer {
         let trip: any TripRepository
         /// `trip` 과 같은 인스턴스다.
         let invitation: any InvitationRepository
+        /// `trip` 과 같은 인스턴스다.
+        let candidate: any CandidateRepository
         let member: any MemberRepository
     }
 

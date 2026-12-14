@@ -44,7 +44,10 @@ public struct TripDetailView: View {
                     router: router,
                     menuItems: viewModel.menuItems,
                     isMenuDisabled: viewModel.isClosing,
+                    reactingCandidateIDs: viewModel.reactingCandidateIDs,
+                    reactionRollbackCount: viewModel.reactionRollbackCount,
                     onSelectMenuItem: select,
+                    onReact: react,
                     refresh: { await viewModel.refresh() }
                 )
             }
@@ -113,6 +116,11 @@ public struct TripDetailView: View {
         }
     }
 
+    /// 반응 저장은 버튼이 부르는 변경이라 화면 수명과 분리된 Task 에서 돈다(`startReaction`).
+    private func react(_ candidate: TripCandidate, _ reaction: TripReaction?) {
+        viewModel.startReaction(candidateID: candidate.id, reaction: reaction)
+    }
+
     /// 변경을 예약하고 시트를 닫는다. 시작은 시트가 다 닫힌 뒤 `startPendingOperation()` 이 한다.
     private func confirm(_ item: TripDetailMenuItem) {
         pendingOperation = item
@@ -160,14 +168,20 @@ private struct TripDetailContent: View {
         router: any Routing,
         menuItems: [TripDetailMenuItem],
         isMenuDisabled: Bool,
+        reactingCandidateIDs: Set<TripCandidate.ID>,
+        reactionRollbackCount: Int,
         onSelectMenuItem: @escaping (TripDetailMenuItem) -> Void,
+        onReact: @escaping (TripCandidate, TripReaction?) -> Void,
         refresh: @escaping () async -> Void
     ) {
         self.state = state
         self.router = router
         self.menuItems = menuItems
         self.isMenuDisabled = isMenuDisabled
+        self.reactingCandidateIDs = reactingCandidateIDs
+        self.reactionRollbackCount = reactionRollbackCount
         self.onSelectMenuItem = onSelectMenuItem
+        self.onReact = onReact
         self.refresh = refresh
         _reactions = State(initialValue: Self.reactions(of: state.candidates))
         _selectedDayID = State(initialValue: state.scheduleDays.first?.id ?? "")
@@ -177,7 +191,10 @@ private struct TripDetailContent: View {
     private let router: any Routing
     private let menuItems: [TripDetailMenuItem]
     private let isMenuDisabled: Bool
+    private let reactingCandidateIDs: Set<TripCandidate.ID>
+    private let reactionRollbackCount: Int
     private let onSelectMenuItem: (TripDetailMenuItem) -> Void
+    private let onReact: (TripCandidate, TripReaction?) -> Void
     private let refresh: () async -> Void
 
     @State private var tab = TripDetailTab.candidates
@@ -209,8 +226,12 @@ private struct TripDetailContent: View {
                 selectedDayID = dayIDs.first ?? ""
             }
         }
-        .onChange(of: state.candidates) { _, candidates in
-            reactions = Self.reactions(of: candidates)
+        .onChange(of: state.candidates) {
+            resyncReactions()
+        }
+        // 반응 저장이 실패하면 먼저 바꿔 보인 칩을 읽은 값으로 되돌린다. 다시 읽은 값이 같으면 위 onChange 가 돌지 않는다.
+        .onChange(of: reactionRollbackCount) {
+            resyncReactions()
         }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -222,6 +243,18 @@ private struct TripDetailContent: View {
         .safeAreaInset(edge: .bottom) {
             cta
         }
+    }
+
+    /// 칩 선택을 읽은 값으로 맞춘다. 저장 중인 후보는 화면 값을 둔다.
+    ///
+    /// 다른 후보의 저장 성공으로 다시 읽은 값에는 아직 저장 중인 후보의 새 반응이 없다. 덮으면 그 칩이 꺼졌다가
+    /// 저장이 끝나 다시 읽을 때 켜진다. 실패한 후보는 `saveReaction` 이 저장 중 목록에서 먼저 빼므로 여기서 되돌아간다.
+    private func resyncReactions() {
+        var next = Self.reactions(of: state.candidates)
+        for id in reactingCandidateIDs {
+            next[id] = reactions[id]
+        }
+        reactions = next
     }
 
     /// 후보별 내 반응. 서버 값이 기준이라 다시 읽으면 덮어쓴다.
@@ -265,13 +298,16 @@ private struct TripDetailContent: View {
             TripCandidateList(
                 candidates: state.candidates,
                 reactions: $reactions,
+                reactingIDs: reactingCandidateIDs,
+                onReact: onReact,
                 onDelete: { candidate in
                     router.present(
                         TripRoute.deleteCandidate(tripID: state.id, candidateID: candidate.id),
                         style: .sheet
                     )
                 },
-                isEditable: !isConfirmed
+                isEditable: !isConfirmed,
+                canDelete: state.isPlanner
             )
         case .reactions:
             TripReactionSummaryView(state: state, onInvite: presentInvite)
@@ -376,7 +412,10 @@ private struct TripDetailContent: View {
             router: Router(),
             menuItems: [.edit, .delete],
             isMenuDisabled: false,
+            reactingCandidateIDs: [],
+            reactionRollbackCount: 0,
             onSelectMenuItem: { _ in },
+            onReact: { _, _ in },
             refresh: {}
         )
     }

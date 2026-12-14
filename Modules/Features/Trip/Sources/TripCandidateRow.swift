@@ -8,7 +8,7 @@ import SwiftUI
 
 /// 후보 장소 한 줄. 장소명·날짜, 주소·제안자, 메모, 반응 칩.
 ///
-/// 반응은 화면 안에서만 바뀐다. 저장과 개수 변화 규칙은 서버 연동 때 붙인다.
+/// 칩은 선택만 먼저 바꿔 보인다. 저장은 바인딩을 넘긴 쪽(`TripCandidateList`)이 맡고, 수는 다시 읽은 서버 값이다.
 /// 탭을 오가도 선택이 남도록 반응은 `TripDetailView` 가 들고 바인딩으로 넘긴다.
 struct TripCandidateRow: View {
     let candidate: TripCandidate
@@ -24,10 +24,12 @@ struct TripCandidateRow: View {
                 Text(candidate.name)
                     .appText(\.label, color: \.textPrimary)
                 Spacer(minLength: theme.metrics.spacing.sm)
-                Text(String(localized: "DAY \(candidate.dayNumber)", bundle: .module))
-                    .appText(\.micro, color: \.accentText)
+                if let dayText = TripCandidateDayText.text(for: candidate.scheduledDays) {
+                    Text(dayText)
+                        .appText(\.micro, color: \.accentText)
+                }
             }
-            Text(String(localized: "\(candidate.address) · \(candidate.proposer) 제안", bundle: .module))
+            Text(candidate.addressAndProposer)
                 .appText(\.caption, color: \.textSecondary)
                 .padding(.top, Layout.addressSpacing)
 

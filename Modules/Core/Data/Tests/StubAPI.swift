@@ -33,6 +33,12 @@ struct StubAPI: APIProtocol {
     private let getRegions: Result<Operations.GetRegions.Output, any Error>?
     private let previewInvitation: Result<Operations.PreviewInvitation.Output, any Error>?
     private let joinTrip: Result<Operations.JoinTrip.Output, any Error>?
+    private let getCandidates: Result<Operations.GetCandidates.Output, any Error>?
+    private let createCandidate: Result<Operations.CreateCandidate.Output, any Error>?
+    private let deleteCandidate: Result<Operations.DeleteCandidate.Output, any Error>?
+    private let react: Result<Operations.React.Output, any Error>?
+    private let cancelReaction: Result<Operations.CancelReaction.Output, any Error>?
+    private let getReactionStatus: Result<Operations.GetReactionStatus.Output, any Error>?
 
     init(
         login: Result<Operations.Login.Output, any Error>? = nil,
@@ -52,7 +58,13 @@ struct StubAPI: APIProtocol {
         leaveTrip: Result<Operations.LeaveTrip.Output, any Error>? = nil,
         getRegions: Result<Operations.GetRegions.Output, any Error>? = nil,
         previewInvitation: Result<Operations.PreviewInvitation.Output, any Error>? = nil,
-        joinTrip: Result<Operations.JoinTrip.Output, any Error>? = nil
+        joinTrip: Result<Operations.JoinTrip.Output, any Error>? = nil,
+        getCandidates: Result<Operations.GetCandidates.Output, any Error>? = nil,
+        createCandidate: Result<Operations.CreateCandidate.Output, any Error>? = nil,
+        deleteCandidate: Result<Operations.DeleteCandidate.Output, any Error>? = nil,
+        react: Result<Operations.React.Output, any Error>? = nil,
+        cancelReaction: Result<Operations.CancelReaction.Output, any Error>? = nil,
+        getReactionStatus: Result<Operations.GetReactionStatus.Output, any Error>? = nil
     ) {
         self.login = login
         self.signup = signup
@@ -72,6 +84,12 @@ struct StubAPI: APIProtocol {
         self.getRegions = getRegions
         self.previewInvitation = previewInvitation
         self.joinTrip = joinTrip
+        self.getCandidates = getCandidates
+        self.createCandidate = createCandidate
+        self.deleteCandidate = deleteCandidate
+        self.react = react
+        self.cancelReaction = cancelReaction
+        self.getReactionStatus = getReactionStatus
     }
 
     func login(_ input: Operations.Login.Input) async throws -> Operations.Login.Output {
@@ -159,34 +177,44 @@ struct StubAPI: APIProtocol {
         return try result(joinTrip, "joinTrip")
     }
 
+    func getCandidates(_ input: Operations.GetCandidates.Input) async throws -> Operations.GetCandidates.Output {
+        await recorder.record(getCandidates: input)
+        return try result(getCandidates, "getCandidates")
+    }
+
+    func createCandidate(_ input: Operations.CreateCandidate.Input) async throws -> Operations.CreateCandidate.Output {
+        await recorder.record(createCandidate: input)
+        return try result(createCandidate, "createCandidate")
+    }
+
+    func deleteCandidate(_ input: Operations.DeleteCandidate.Input) async throws -> Operations.DeleteCandidate.Output {
+        await recorder.record(deleteCandidate: input)
+        return try result(deleteCandidate, "deleteCandidate")
+    }
+
+    func react(_ input: Operations.React.Input) async throws -> Operations.React.Output {
+        await recorder.record(react: input)
+        return try result(react, "react")
+    }
+
+    func cancelReaction(_ input: Operations.CancelReaction.Input) async throws -> Operations.CancelReaction.Output {
+        await recorder.record(cancelReaction: input)
+        return try result(cancelReaction, "cancelReaction")
+    }
+
+    func getReactionStatus(_ input: Operations.GetReactionStatus.Input) async throws -> Operations.GetReactionStatus.Output {
+        await recorder.record(getReactionStatus: input)
+        return try result(getReactionStatus, "getReactionStatus")
+    }
+
     // MARK: - 결과를 정할 수 없는 operation
 
     func refresh(_: Operations.Refresh.Input) async throws -> Operations.Refresh.Output {
         try result(nil, "refresh")
     }
 
-    func getCandidates(_: Operations.GetCandidates.Input) async throws -> Operations.GetCandidates.Output {
-        try result(nil, "getCandidates")
-    }
-
-    func createCandidate(_: Operations.CreateCandidate.Input) async throws -> Operations.CreateCandidate.Output {
-        try result(nil, "createCandidate")
-    }
-
     func updateCandidate(_: Operations.UpdateCandidate.Input) async throws -> Operations.UpdateCandidate.Output {
         try result(nil, "updateCandidate")
-    }
-
-    func deleteCandidate(_: Operations.DeleteCandidate.Input) async throws -> Operations.DeleteCandidate.Output {
-        try result(nil, "deleteCandidate")
-    }
-
-    func react(_: Operations.React.Input) async throws -> Operations.React.Output {
-        try result(nil, "react")
-    }
-
-    func cancelReaction(_: Operations.CancelReaction.Input) async throws -> Operations.CancelReaction.Output {
-        try result(nil, "cancelReaction")
     }
 
     func confirmTrip(_: Operations.ConfirmTrip.Input) async throws -> Operations.ConfirmTrip.Output {
@@ -195,10 +223,6 @@ struct StubAPI: APIProtocol {
 
     func cancelConfirmation(_: Operations.CancelConfirmation.Input) async throws -> Operations.CancelConfirmation.Output {
         try result(nil, "cancelConfirmation")
-    }
-
-    func getReactionStatus(_: Operations.GetReactionStatus.Input) async throws -> Operations.GetReactionStatus.Output {
-        try result(nil, "getReactionStatus")
     }
 
     func getSchedule(_: Operations.GetSchedule.Input) async throws -> Operations.GetSchedule.Output {
@@ -224,7 +248,9 @@ struct StubAPI: APIProtocol {
         }
         return try result.get()
     }
+}
 
+extension StubAPI {
     /// 요청 본문을 확인하는 테스트를 위해 받은 입력을 모은다.
     actor Recorder {
         private(set) var loginInputs: [Operations.Login.Input] = []
@@ -240,6 +266,12 @@ struct StubAPI: APIProtocol {
         private(set) var leaveTripInputs: [Operations.LeaveTrip.Input] = []
         private(set) var previewInvitationInputs: [Operations.PreviewInvitation.Input] = []
         private(set) var joinTripInputs: [Operations.JoinTrip.Input] = []
+        private(set) var getCandidatesInputs: [Operations.GetCandidates.Input] = []
+        private(set) var createCandidateInputs: [Operations.CreateCandidate.Input] = []
+        private(set) var deleteCandidateInputs: [Operations.DeleteCandidate.Input] = []
+        private(set) var reactInputs: [Operations.React.Input] = []
+        private(set) var cancelReactionInputs: [Operations.CancelReaction.Input] = []
+        private(set) var getReactionStatusInputs: [Operations.GetReactionStatus.Input] = []
 
         func record(login input: Operations.Login.Input) {
             loginInputs.append(input)
@@ -291,6 +323,30 @@ struct StubAPI: APIProtocol {
 
         func record(joinTrip input: Operations.JoinTrip.Input) {
             joinTripInputs.append(input)
+        }
+
+        func record(getCandidates input: Operations.GetCandidates.Input) {
+            getCandidatesInputs.append(input)
+        }
+
+        func record(createCandidate input: Operations.CreateCandidate.Input) {
+            createCandidateInputs.append(input)
+        }
+
+        func record(deleteCandidate input: Operations.DeleteCandidate.Input) {
+            deleteCandidateInputs.append(input)
+        }
+
+        func record(react input: Operations.React.Input) {
+            reactInputs.append(input)
+        }
+
+        func record(cancelReaction input: Operations.CancelReaction.Input) {
+            cancelReactionInputs.append(input)
+        }
+
+        func record(getReactionStatus input: Operations.GetReactionStatus.Input) {
+            getReactionStatusInputs.append(input)
         }
     }
 }

@@ -12,4 +12,6 @@ public enum TripChange: Equatable, Sendable {
     case left(TripID)
     /// 내가 초대로 참여했다. (이미 멤버였어도 온다)
     case joined(TripID)
+    /// 장소 후보가 더해지거나 지워졌거나 반응이 바뀌었다.
+    case candidatesChanged(TripID)
 }

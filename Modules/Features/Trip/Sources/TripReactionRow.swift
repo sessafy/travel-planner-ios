@@ -24,11 +24,15 @@ struct TripReactionRow: View {
                 Text(candidate.name)
                     .appText(\.label, color: \.textPrimary)
                 Spacer(minLength: theme.metrics.spacing.sm)
-                Text(String(localized: "DAY \(candidate.dayNumber)", bundle: .module))
-                    .appText(\.micro, color: \.accentText)
+                if let dayText = TripCandidateDayText.text(for: candidate.scheduledDays) {
+                    Text(dayText)
+                        .appText(\.micro, color: \.accentText)
+                }
             }
-            Text(candidate.address)
-                .appText(\.caption, color: \.textSecondary)
+            if let address = candidate.address {
+                Text(address)
+                    .appText(\.caption, color: \.textSecondary)
+            }
             bar
                 .padding(.top, theme.metrics.spacing.xs)
             Text(String(

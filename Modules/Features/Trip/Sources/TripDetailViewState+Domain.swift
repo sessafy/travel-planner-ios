@@ -7,10 +7,12 @@ import Domain
 import Foundation
 
 extension TripDetailViewState {
-    /// 서버의 여행 상세로 표시 값을 만든다.
+    /// 서버의 여행 상세·후보·반응 현황으로 표시 값을 만든다.
     ///
-    /// 후보·일정·멤버별 응답 여부는 아직 서버 값으로 채우지 않는다(계획 D8). 후보·일정은 비우고 응답은 `false` 다.
-    init(detail: TripDetail, calendar: Calendar) {
+    /// 후보의 반응 묶음과 멤버별 응답 여부는 반응 현황에서 id 로 맞춘다. 현황에 없는 멤버는 응답하지 않은 것으로,
+    /// 현황에 없는 후보는 묶음 없음으로 본다. 현황이 `nil` 이면(후보를 그리지 않는 화면) 둘 다 그렇다.
+    /// 일정은 아직 서버 값으로 채우지 않는다(계획 D8, 일정 연동에서 채운다).
+    init(detail: TripDetail, candidates: [PlaceCandidate], status: ReactionStatus?, calendar: Calendar) {
         let duration = TripDateText.duration(from: detail.startDate, to: detail.endDate, calendar: calendar)
         let period = TripDateText.period(from: detail.startDate, to: detail.endDate, calendar: calendar)
         let headcount = String(
@@ -25,13 +27,30 @@ extension TripDetailViewState {
             dateRange: TripDateText.range(from: detail.startDate, to: detail.endDate),
             status: TripStatus(detail.phase),
             periodSummary: String(localized: "\(period) · \(headcount)", bundle: .module),
-            candidates: [],
+            candidates: Self.candidates(candidates, status: status),
             scheduleDays: [],
-            members: detail.participants.map {
-                TripMember(id: String($0.memberID), nickname: $0.nickname, hasResponded: false)
-            },
-            capacity: detail.maxMemberCount
+            members: Self.members(detail.participants, status: status),
+            capacity: detail.maxMemberCount,
+            isPlanner: detail.myRole == .planner
         )
+    }
+}
+
+private extension TripDetailViewState {
+    static func candidates(_ candidates: [PlaceCandidate], status: ReactionStatus?) -> [TripCandidate] {
+        let groups = (status?.candidates ?? []).reduce(into: [PlaceCandidateID: ReactionGroup]()) { result, summary in
+            result[summary.candidateID] = summary.group
+        }
+        return candidates.map { candidate in
+            TripCandidate(candidate, group: groups[candidate.id].flatMap(TripReactionCategory.init(group:)))
+        }
+    }
+
+    static func members(_ participants: [TripParticipant], status: ReactionStatus?) -> [TripMember] {
+        let responded = Set((status?.members ?? []).filter(\.hasResponded).map(\.memberID))
+        return participants.map {
+            TripMember(id: String($0.memberID), nickname: $0.nickname, hasResponded: responded.contains($0.memberID))
+        }
     }
 }
 

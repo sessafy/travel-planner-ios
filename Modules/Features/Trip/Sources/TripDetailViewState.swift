@@ -22,7 +22,8 @@ public struct TripDetailViewState: Hashable, Sendable {
         candidates: [TripCandidate],
         scheduleDays: [TripScheduleDay],
         members: [TripMember],
-        capacity: Int
+        capacity: Int,
+        isPlanner: Bool
     ) {
         self.id = id
         self.title = title
@@ -35,6 +36,7 @@ public struct TripDetailViewState: Hashable, Sendable {
         self.scheduleDays = scheduleDays
         self.members = members
         self.capacity = capacity
+        self.isPlanner = isPlanner
     }
 
     public let id: TripID
@@ -54,4 +56,6 @@ public struct TripDetailViewState: Hashable, Sendable {
     public let members: [TripMember]
     /// 최대 인원.
     public let capacity: Int
+    /// 내가 이 여행의 계획자인지. 계획자만 할 수 있는 동작(후보 삭제 등)을 가린다.
+    public let isPlanner: Bool
 }

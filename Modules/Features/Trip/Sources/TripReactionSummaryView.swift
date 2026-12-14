@@ -131,11 +131,11 @@ struct TripReactionSummaryView: View {
     }
 
     private func count(of category: TripReactionCategory) -> Int {
-        TripReactionCategory.candidates(state.candidates, matching: category, memberCount: state.members.count).count
+        TripReactionCategory.candidates(state.candidates, matching: category).count
     }
 
     private var filteredCandidates: [TripCandidate] {
-        TripReactionCategory.candidates(state.candidates, matching: filter, memberCount: state.members.count)
+        TripReactionCategory.candidates(state.candidates, matching: filter)
     }
 
     private enum Layout {

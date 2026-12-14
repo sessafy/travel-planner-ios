@@ -3,6 +3,7 @@
 //  TripTests
 //
 
+import Domain
 import Testing
 @testable import Trip
 
@@ -22,14 +23,14 @@ struct TripReactionSessionTests {
     @Test
     func init_이미남긴반응을가져옴() {
         let session = TripReactionSession(candidates: Self.candidates)
-        #expect(session.reactions == ["anmok": .like, "gyeongpo": .dislike])
+        #expect(session.reactions == [Self.candidates[0].id: .like, Self.candidates[1].id: .dislike])
     }
 
     @Test
     func react_반응기록후다음후보() {
         var session = TripReactionSession(candidates: Self.candidates)
         session.react(.dislike)
-        #expect(session.reactions["anmok"] == .dislike)
+        #expect(session.reactions[TripDetailViewState.sample.candidates[0].id] == .dislike)
         #expect(session.current?.id == Self.candidates[1].id)
         #expect(session.position == 2)
     }
@@ -75,7 +76,7 @@ struct TripReactionSessionTests {
         session.react(.like)
         session.restart()
         session.react(.dislike)
-        #expect(session.reactions["anmok"] == .dislike)
+        #expect(session.reactions[TripDetailViewState.sample.candidates[0].id] == .dislike)
     }
 
     @Test
@@ -125,15 +126,16 @@ struct TripReactionSessionTests {
 
     private static func candidate(id: String, myReaction: TripReaction?) -> TripCandidate {
         TripCandidate(
-            id: id,
+            id: PlaceCandidateID(test: id),
             name: id,
-            dayNumber: 1,
+            scheduledDays: [1],
             address: "",
             proposer: "",
             memo: nil,
             likeCount: 0,
             dislikeCount: 0,
-            myReaction: myReaction
+            myReaction: myReaction,
+            reactionGroup: nil
         )
     }
 }

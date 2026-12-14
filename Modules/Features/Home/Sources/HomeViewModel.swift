@@ -54,10 +54,19 @@ public final class HomeViewModel {
     }
 
     /// 여행 변경을 구독하다가 값이 오면 목록을 다시 읽는다. 화면의 `.task` 가 취소하면 끝난다.
+    ///
+    /// 후보·반응 변경(`.candidatesChanged`)은 목록에 보이는 값이 없어 다시 읽지 않는다(반응마다 목록을 읽지 않게).
     public func observeChanges() async {
-        for await _ in await tripRepository.tripChanges() {
+        for await change in await tripRepository.tripChanges() where !Self.isCandidateChange(change) {
             await reload(showsFailure: false)
         }
+    }
+
+    private static func isCandidateChange(_ change: TripChange) -> Bool {
+        if case .candidatesChanged = change {
+            return true
+        }
+        return false
     }
 
     /// 목록이 있으면 둔 채 다시 읽고, 없으면 처음부터 읽는다.

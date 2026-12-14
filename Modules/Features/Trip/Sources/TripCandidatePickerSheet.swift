@@ -82,18 +82,20 @@ public struct TripCandidatePickerSheet: View {
         TripCandidatePickerRule.isScheduled(candidate, in: day)
     }
 
-    /// "주소 · 좋아요 n". 별로가 더 많으면 "주소 · 별로 n".
+    /// "주소 · 좋아요 n". 별로가 더 많으면 "주소 · 별로 n". 주소가 없으면 반응 수만.
     private func detail(for candidate: TripCandidate, isScheduled: Bool) -> String {
         if isScheduled {
             return String(localized: "이 날 일정에 있어요", bundle: .module)
         }
         let shown = TripCandidatePickerRule.shownReaction(for: candidate)
-        return switch shown.reaction {
+        let reaction = switch shown.reaction {
         case .like:
-            String(localized: "\(candidate.address) · 좋아요 \(shown.count)", bundle: .module)
+            String(localized: "좋아요 \(shown.count)", bundle: .module)
         case .dislike:
-            String(localized: "\(candidate.address) · 별로 \(shown.count)", bundle: .module)
+            String(localized: "별로 \(shown.count)", bundle: .module)
         }
+        guard let address = candidate.address else { return reaction }
+        return String(localized: "\(address) · \(reaction)", bundle: .module)
     }
 
     private enum Layout {
