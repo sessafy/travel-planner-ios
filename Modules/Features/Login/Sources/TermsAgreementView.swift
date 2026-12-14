@@ -7,7 +7,7 @@ import DesignSystem
 import Domain
 import SwiftUI
 
-/// 로그인 뒤 push 되는 약관 동의 화면(시안 86:1442).
+/// 로그인 뒤 push 되는 약관 동의 화면(디자인 최종 03_1.3).
 ///
 /// 서버 약관 목록을 그린다. "전체 동의"는 모든 항목을 함께 켜고 끈다. 필수 항목이 모두 켜져야
 /// "동의하고 시작"이 켜지고, 누르면 `TermsAgreementViewModel` 이 가입 또는 재동의를 보낸다.

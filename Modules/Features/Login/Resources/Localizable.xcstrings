@@ -14,9 +14,6 @@
     "[선택] %@": {
       "extractionState": "manual"
     },
-    "[앱 이름]": {
-      "extractionState": "manual"
-    },
     "[필수] %@": {
       "extractionState": "manual"
     },
@@ -59,16 +56,13 @@
     "보기": {
       "extractionState": "manual"
     },
-    "복구는 고객센터로 문의해주세요. 탈퇴 후 30일까지 복구할 수 있어요.": {
+    "복구는 고객센터로 문의해주세요. 탈퇴 후 30일까지 복구할 수 있고, 닉네임과 프로필이 돌아와요.": {
       "extractionState": "manual"
     },
     "서비스 이용약관": {
       "extractionState": "manual"
     },
     "서비스 이용을 위해\n약관에 동의해주세요": {
-      "extractionState": "manual"
-    },
-    "시작하면 %@과 %@에 동의하게 돼요": {
       "extractionState": "manual"
     },
     "약관을 불러오지 못했어요": {
@@ -83,13 +77,14 @@
     "연결을 확인하고 다시 시도해주세요.": {
       "extractionState": "manual"
     },
+    "위디": {
+      "comment": "앱 이름",
+      "extractionState": "manual"
+    },
     "이 로그인 방법은 아직 준비 중이에요. 다른 방법으로 시작해주세요.": {
       "extractionState": "manual"
     },
     "이미 가입된 계정이에요": {
-      "extractionState": "manual"
-    },
-    "이용약관": {
       "extractionState": "manual"
     },
     "잠시 후 다시 시도해주세요.": {
