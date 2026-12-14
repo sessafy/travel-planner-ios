@@ -31,7 +31,7 @@ struct TripCandidateDuplicateContent: View {
             Button(String(localized: "취소", bundle: .module), action: onCancel)
                 .buttonStyle(.appMuted)
             Button(String(localized: "추가하기", bundle: .module), action: onConfirm)
-                .buttonStyle(.appPrimary)
+                .buttonStyle(.appPrimary(size: .sheet))
         }
     }
 }

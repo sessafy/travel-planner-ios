@@ -46,11 +46,11 @@ public struct AppConfirmSheetLayout<Detail: View, Actions: View>: View {
         VStack(alignment: .leading, spacing: theme.metrics.spacing.xl) {
             VStack(alignment: .leading, spacing: theme.metrics.spacing.sm) {
                 Text(title)
-                    .appText(\.titleSmall, color: \.textPrimary)
+                    .appText(\.titleMedium, color: \.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 if let message {
                     Text(message)
-                        .appText(\.bodyMedium, color: \.textSecondary)
+                        .appText(\.bodyRelaxed, color: \.textSecondary)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)

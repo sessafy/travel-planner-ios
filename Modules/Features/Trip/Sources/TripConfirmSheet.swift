@@ -39,7 +39,7 @@ public struct TripConfirmSheet: View {
                 Button(String(localized: "확정하기", bundle: .module)) {
                     Task { await viewModel.confirm() }
                 }
-                .buttonStyle(.appPrimary)
+                .buttonStyle(.appPrimary(size: .sheet))
                 .disabled(!viewModel.canConfirm)
             }
         }

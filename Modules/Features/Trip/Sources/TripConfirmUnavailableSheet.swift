@@ -33,7 +33,7 @@ public struct TripConfirmUnavailableSheet: View {
                 Button(String(localized: "초대하기", bundle: .module)) {
                     router.present(TripRoute.invite(id: tripID, isNewlyCreated: false), style: .fullScreenCover)
                 }
-                .buttonStyle(.appPrimary)
+                .buttonStyle(.appPrimary(size: .sheet))
             }
         }
         .toolbar(.hidden, for: .navigationBar)

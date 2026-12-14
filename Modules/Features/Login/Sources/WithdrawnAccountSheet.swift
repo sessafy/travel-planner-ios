@@ -30,7 +30,7 @@ public struct WithdrawnAccountSheet: View {
                 Button(String(localized: "확인", bundle: .module)) { router.dismiss() }
                     .buttonStyle(.appMuted)
                 Button(String(localized: "고객센터 문의", bundle: .module)) {}
-                    .buttonStyle(.appPrimary)
+                    .buttonStyle(.appPrimary(size: .sheet))
             }
         }
         .toolbar(.hidden, for: .navigationBar)
