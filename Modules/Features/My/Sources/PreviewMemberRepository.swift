@@ -12,8 +12,7 @@ struct PreviewMemberRepository: MemberRepository {
         id: PreviewSample.id,
         nickname: MyViewState.sample.nickname,
         profile: MemberProfile(color: PreviewSample.color, character: nil),
-        provider: .kakao,
-        isMarketingAgreed: true
+        provider: .kakao
     )
 
     func fetchMe() async throws(MemberError) -> Member {
@@ -21,10 +20,6 @@ struct PreviewMemberRepository: MemberRepository {
     }
 
     func updateProfile(nickname _: String, profile _: MemberProfile) async throws(MemberError) -> Member {
-        member
-    }
-
-    func updateMarketingAgreement(_: Bool) async throws(MemberError) -> Member {
         member
     }
 }

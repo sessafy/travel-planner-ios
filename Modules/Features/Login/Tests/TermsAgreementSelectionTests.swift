@@ -12,7 +12,7 @@ struct TermsAgreementSelectionTests {
         TermsAgreementItem(id: "service", title: "서비스", isRequired: true, hasDetail: true),
         TermsAgreementItem(id: "privacy", title: "개인정보", isRequired: true, hasDetail: true),
     ]
-    private let optional = TermsAgreementItem(id: "marketing", title: "마케팅", isRequired: false, hasDetail: true)
+    private let optional = TermsAgreementItem(id: "optional", title: "선택", isRequired: false, hasDetail: true)
 
     private var items: [TermsAgreementItem] {
         required + [optional]

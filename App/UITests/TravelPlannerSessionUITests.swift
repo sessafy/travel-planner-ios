@@ -57,17 +57,22 @@ final class TravelPlannerSessionUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.myTab].waitForNonExistence(timeout: Timeout.element))
     }
 
-    /// 마이 탭의 API 호출(마케팅 동의 저장) 중 토큰 갱신이 거절되면 로그인 화면으로 돌아가며 이유를 토스트로 알린다.
+    /// 마이 탭의 API 호출(프로필 저장) 중 토큰 갱신이 거절되면 로그인 화면으로 돌아가며 이유를 토스트로 알린다.
     func testSessionExpired_onMyTab_returnsToLoginWithToast() {
         launch(extraArguments: [UITestLaunchArgument.sessionExpiresOnMy])
         signIn()
 
         app.buttons[Label.myTab].tap()
-        // 스위치는 내 정보를 불러온 뒤에 켜진다. 행 전체가 누를 수 있는 영역이다(`AppSwitchToggleStyle`).
-        let marketing = app.switches[SessionLabel.marketingSwitch]
-        XCTAssertTrue(marketing.waitForExistence(timeout: Timeout.element))
-        XCTAssertTrue(marketing.wait(for: \.isEnabled, toEqual: true, timeout: Timeout.element))
-        marketing.tap()
+        // "프로필 변경"은 내 정보를 불러온 뒤에 켜진다.
+        let profileEdit = app.buttons[SessionLabel.profileEdit]
+        XCTAssertTrue(profileEdit.waitForExistence(timeout: Timeout.element))
+        XCTAssertTrue(profileEdit.wait(for: \.isEnabled, toEqual: true, timeout: Timeout.element))
+        profileEdit.tap()
+        // "저장"도 지금 값을 불러온 뒤에 켜진다. 바꾸지 않은 값 그대로 저장할 수 있다.
+        let save = app.buttons[SessionLabel.save]
+        XCTAssertTrue(save.waitForExistence(timeout: Timeout.element))
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: true, timeout: Timeout.element))
+        save.tap()
 
         // 토스트는 몇 초 뒤 저절로 사라지므로 로그인 화면보다 먼저 확인한다. 둘은 같은 처리에서 함께 바뀐다.
         XCTAssertTrue(expiryToast.waitForExistence(timeout: Timeout.element))
@@ -140,5 +145,6 @@ final class TravelPlannerSessionUITests: XCTestCase {
 
 private enum SessionLabel {
     static let expiredToastTitle = "로그인이 만료됐어요"
-    static let marketingSwitch = "마케팅 정보 수신"
+    static let profileEdit = "프로필 변경"
+    static let save = "저장"
 }

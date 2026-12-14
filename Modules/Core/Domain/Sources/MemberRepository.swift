@@ -13,6 +13,4 @@ public protocol MemberRepository: Sendable {
     func fetchMe() async throws(MemberError) -> Member
     /// 닉네임과 프로필 아이콘을 한 번에 바꾸고 바뀐 내 정보를 돌려준다. 바꾸지 않은 값도 지금 값을 그대로 넘긴다.
     func updateProfile(nickname: String, profile: MemberProfile) async throws(MemberError) -> Member
-    /// 마케팅 정보 수신 동의를 바꾸고 바뀐 내 정보를 돌려준다.
-    func updateMarketingAgreement(_ agreed: Bool) async throws(MemberError) -> Member
 }

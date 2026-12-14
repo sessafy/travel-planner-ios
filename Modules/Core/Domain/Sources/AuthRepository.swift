@@ -13,7 +13,7 @@ public protocol AuthRepository: Sendable {
     /// 이미 가입한 회원이면 받은 토큰을 보관하고 `sessionStatuses()` 에 `.signedIn` 이 온다.
     /// 처음 온 사람이면 세션 없이 `.signupRequired` 를 돌려준다.
     func signIn(with credential: SocialCredential) async throws(AuthError) -> SignInResult
-    /// 처음 온 사람의 가입을 끝낸다. 약관 동의(마케팅 포함)를 함께 보내고, 받은 토큰을 보관한다.
+    /// 처음 온 사람의 가입을 끝낸다. 약관 동의를 함께 보내고, 받은 토큰을 보관한다.
     /// 성공하면 `sessionStatuses()` 에 `.signedIn` 이 온다.
     /// - Parameter agreements: `TermsRepository.fetchTerms()` 로 받은 모든 약관에 대한 동의 여부.
     func signUp(with token: SignupToken, agreements: [TermsAgreement]) async throws(AuthError)

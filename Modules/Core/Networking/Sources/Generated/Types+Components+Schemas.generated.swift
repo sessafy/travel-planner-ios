@@ -76,7 +76,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse/dislikeCount`.
             public var dislikeCount: Swift.Int32
-            /// [변경 가능] 묶음. 서버가 반응한 사람만 놓고 계산한다. NONE이면 어느 묶음에도 보여 주지 않는다
+            /// 묶음. 서버가 반응한 사람만 놓고 계산한다. NONE이면 어느 묶음에도 보여 주지 않는다
             ///
             /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse/group`.
             @frozen public enum GroupPayload: String, Codable, Hashable, Sendable, CaseIterable {
@@ -86,7 +86,7 @@ extension Components {
                 case dislike = "DISLIKE"
                 case none = "NONE"
             }
-            /// [변경 가능] 묶음. 서버가 반응한 사람만 놓고 계산한다. NONE이면 어느 묶음에도 보여 주지 않는다
+            /// 묶음. 서버가 반응한 사람만 놓고 계산한다. NONE이면 어느 묶음에도 보여 주지 않는다
             ///
             /// - Remark: Generated from `#/components/schemas/CandidateReactionResponse/group`.
             public var group: Components.Schemas.CandidateReactionResponse.GroupPayload
@@ -111,7 +111,7 @@ extension Components {
             /// - Parameters:
             ///   - candidateId: 후보 ID
             ///   - dislikeCount: 별로 수
-            ///   - group: [변경 가능] 묶음. 서버가 반응한 사람만 놓고 계산한다. NONE이면 어느 묶음에도 보여 주지 않는다
+            ///   - group: 묶음. 서버가 반응한 사람만 놓고 계산한다. NONE이면 어느 묶음에도 보여 주지 않는다
             ///   - likeCount: 좋아요 수
             ///   - name: 장소명
             ///   - reactions: 멤버별 반응. 반응하지 않은 멤버는 들어 있지 않다
@@ -145,24 +145,24 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/CandidateRequest`.
         public struct CandidateRequest: Codable, Hashable, Sendable {
-            /// [변경 가능] 주소. 선택, 최대 100자
+            /// 주소. 선택, 최대 60자
             ///
             /// - Remark: Generated from `#/components/schemas/CandidateRequest/address`.
             public var address: Swift.String?
-            /// [변경 가능] 메모. 선택, 최대 100자
+            /// 메모. 선택, 최대 100자
             ///
             /// - Remark: Generated from `#/components/schemas/CandidateRequest/memo`.
             public var memo: Swift.String?
-            /// [변경 가능] 장소명. 필수, 최대 30자 (기획에 길이 제한이 없어 서버가 임시로 정함)
+            /// 장소명. 필수, 최대 30자
             ///
             /// - Remark: Generated from `#/components/schemas/CandidateRequest/name`.
             public var name: Swift.String
             /// Creates a new `CandidateRequest`.
             ///
             /// - Parameters:
-            ///   - address: [변경 가능] 주소. 선택, 최대 100자
-            ///   - memo: [변경 가능] 메모. 선택, 최대 100자
-            ///   - name: [변경 가능] 장소명. 필수, 최대 30자 (기획에 길이 제한이 없어 서버가 임시로 정함)
+            ///   - address: 주소. 선택, 최대 60자
+            ///   - memo: 메모. 선택, 최대 100자
+            ///   - name: 장소명. 필수, 최대 30자
             public init(
                 address: Swift.String? = nil,
                 memo: Swift.String? = nil,
@@ -485,23 +485,6 @@ extension Components {
                 case refreshToken
             }
         }
-        /// - Remark: Generated from `#/components/schemas/MarketingAgreementRequest`.
-        public struct MarketingAgreementRequest: Codable, Hashable, Sendable {
-            /// 마케팅 정보 수신 동의 여부
-            ///
-            /// - Remark: Generated from `#/components/schemas/MarketingAgreementRequest/agreed`.
-            public var agreed: Swift.Bool
-            /// Creates a new `MarketingAgreementRequest`.
-            ///
-            /// - Parameters:
-            ///   - agreed: 마케팅 정보 수신 동의 여부
-            public init(agreed: Swift.Bool) {
-                self.agreed = agreed
-            }
-            public enum CodingKeys: String, CodingKey {
-                case agreed
-            }
-        }
         /// - Remark: Generated from `#/components/schemas/MemberProgressResponse`.
         public struct MemberProgressResponse: Codable, Hashable, Sendable {
             /// 회원 ID
@@ -589,10 +572,6 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/MemberResponse`.
         public struct MemberResponse: Codable, Hashable, Sendable {
-            /// 마케팅 정보 수신 동의 여부. 마이페이지 토글에 쓴다
-            ///
-            /// - Remark: Generated from `#/components/schemas/MemberResponse/marketingAgreed`.
-            public var marketingAgreed: Swift.Bool
             /// 회원 ID. 여행 멤버 목록, 반응 등에서 '나'를 찾을 때 비교에 쓴다
             ///
             /// - Remark: Generated from `#/components/schemas/MemberResponse/memberId`.
@@ -620,26 +599,22 @@ extension Components {
             /// Creates a new `MemberResponse`.
             ///
             /// - Parameters:
-            ///   - marketingAgreed: 마케팅 정보 수신 동의 여부. 마이페이지 토글에 쓴다
             ///   - memberId: 회원 ID. 여행 멤버 목록, 반응 등에서 '나'를 찾을 때 비교에 쓴다
             ///   - nickname: 닉네임. 가입할 때 서버가 자동으로 만들고, 프로필 변경에서 바꿀 수 있다
             ///   - profile: 프로필
             ///   - provider: 가입한 소셜 로그인 종류. 본인에게만 보여 준다
             public init(
-                marketingAgreed: Swift.Bool,
                 memberId: Swift.Int64,
                 nickname: Swift.String,
                 profile: Components.Schemas.ProfileResponse,
                 provider: Components.Schemas.MemberResponse.ProviderPayload
             ) {
-                self.marketingAgreed = marketingAgreed
                 self.memberId = memberId
                 self.nickname = nickname
                 self.profile = profile
                 self.provider = provider
             }
             public enum CodingKeys: String, CodingKey {
-                case marketingAgreed
                 case memberId
                 case nickname
                 case profile
@@ -1060,7 +1035,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/TermsResponse/contentUrl`.
             public var contentUrl: Swift.String?
-            /// 필수 약관이면 true. 필수 약관에 모두 동의해야 다음으로 간다
+            /// 필수 약관이면 true. 필수 약관에 모두 동의해야 다음으로 간다. 1차에는 3개 모두 필수다(마케팅 수신 동의는 2차에 정함)
             ///
             /// - Remark: Generated from `#/components/schemas/TermsResponse/required`.
             public var required: Swift.Bool
@@ -1079,7 +1054,6 @@ extension Components {
                 case service = "SERVICE"
                 case privacy = "PRIVACY"
                 case age14 = "AGE_14"
-                case marketing = "MARKETING"
             }
             /// 약관 종류
             ///
@@ -1093,7 +1067,7 @@ extension Components {
             ///
             /// - Parameters:
             ///   - contentUrl: 약관 내용 페이지 주소. 볼 내용이 없는 항목(만 14세 이상 확인)은 null이고, 이때는 [보기] 버튼을 숨긴다
-            ///   - required: 필수 약관이면 true. 필수 약관에 모두 동의해야 다음으로 간다
+            ///   - required: 필수 약관이면 true. 필수 약관에 모두 동의해야 다음으로 간다. 1차에는 3개 모두 필수다(마케팅 수신 동의는 2차에 정함)
             ///   - termsId: 약관 ID. 동의를 보낼 때 이 값을 쓴다
             ///   - title: 화면에 보여 줄 약관 이름
             ///   - _type: 약관 종류
@@ -1215,7 +1189,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/TripDetailResponse/endDate`.
             public var endDate: Swift.String
-            /// [변경 가능] 초대 코드. 앱이 이 코드를 넣어 초대 링크를 만든다 (링크 복사, 카카오톡 공유). 사용자에게 코드 자체를 보여 주지는 않는다. 여행당 하나이고 확정 후에도 바뀌지 않는다. 변경 가능한 부분: 링크를 계획자가 새로 발급할 수 있는지 기획 미정
+            /// 초대 코드. 앱이 이 코드를 넣어 초대 링크를 만든다 (링크 복사, 카카오톡 공유). 사용자에게 코드 자체를 보여 주지는 않는다. 여행당 하나이고 만료되지 않으며 재발급도 없다. 여행이 삭제될 때만 링크가 꺼진다. 계획자와 동행자 모두 받는다
             ///
             /// - Remark: Generated from `#/components/schemas/TripDetailResponse/inviteCode`.
             public var inviteCode: Swift.String
@@ -1269,7 +1243,7 @@ extension Components {
             ///
             /// - Parameters:
             ///   - endDate: 종료일
-            ///   - inviteCode: [변경 가능] 초대 코드. 앱이 이 코드를 넣어 초대 링크를 만든다 (링크 복사, 카카오톡 공유). 사용자에게 코드 자체를 보여 주지는 않는다. 여행당 하나이고 확정 후에도 바뀌지 않는다. 변경 가능한 부분: 링크를 계획자가 새로 발급할 수 있는지 기획 미정
+            ///   - inviteCode: 초대 코드. 앱이 이 코드를 넣어 초대 링크를 만든다 (링크 복사, 카카오톡 공유). 사용자에게 코드 자체를 보여 주지는 않는다. 여행당 하나이고 만료되지 않으며 재발급도 없다. 여행이 삭제될 때만 링크가 꺼진다. 계획자와 동행자 모두 받는다
             ///   - maxMemberCount: 최대 인원 (계획자 포함)
             ///   - members: 멤버 목록. 계획자가 맨 앞, 나머지는 참여한 순서
             ///   - myRole: 이 여행에서 나의 역할. 계획자만 보이는 버튼(수정, 삭제, 확정 등)을 가릴 때 쓴다

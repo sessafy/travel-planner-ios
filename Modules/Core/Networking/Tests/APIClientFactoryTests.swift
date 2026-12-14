@@ -106,10 +106,6 @@ private struct StubRefreshAPI: APIProtocol {
         try unexpected("getMe")
     }
 
-    func updateMarketingAgreement(_: Operations.UpdateMarketingAgreement.Input) async throws -> Operations.UpdateMarketingAgreement.Output {
-        try unexpected("updateMarketingAgreement")
-    }
-
     func updateProfile(_: Operations.UpdateProfile.Input) async throws -> Operations.UpdateProfile.Output {
         try unexpected("updateProfile")
     }

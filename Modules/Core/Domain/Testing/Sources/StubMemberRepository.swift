@@ -11,16 +11,13 @@ import Domain
 public struct StubMemberRepository: MemberRepository {
     private let fetchMeResult: Result<Member, MemberError>
     private let updateProfileResult: Result<Member, MemberError>
-    private let updateMarketingAgreementResult: Result<Member, MemberError>
 
     public init(
         fetchMeResult: Result<Member, MemberError> = .success(.sample),
-        updateProfileResult: Result<Member, MemberError> = .success(.sample),
-        updateMarketingAgreementResult: Result<Member, MemberError> = .success(.sample)
+        updateProfileResult: Result<Member, MemberError> = .success(.sample)
     ) {
         self.fetchMeResult = fetchMeResult
         self.updateProfileResult = updateProfileResult
-        self.updateMarketingAgreementResult = updateMarketingAgreementResult
     }
 
     public func fetchMe() async throws(MemberError) -> Member {
@@ -29,9 +26,5 @@ public struct StubMemberRepository: MemberRepository {
 
     public func updateProfile(nickname _: String, profile _: MemberProfile) async throws(MemberError) -> Member {
         try updateProfileResult.get()
-    }
-
-    public func updateMarketingAgreement(_: Bool) async throws(MemberError) -> Member {
-        try updateMarketingAgreementResult.get()
     }
 }

@@ -63,7 +63,7 @@ struct MyDemoApp: App {
     }
 }
 
-/// 받은 프로필·마케팅 동의를 보관해 돌려준다. 다시 불러와도 바꾼 값이 보인다. 첫 값은 `Member.sample` 이다.
+/// 받은 프로필을 보관해 돌려준다. 다시 불러와도 바꾼 값이 보인다. 첫 값은 `Member.sample` 이다.
 private actor DemoMemberRepository: MemberRepository {
     private var member = Member.sample
 
@@ -76,19 +76,7 @@ private actor DemoMemberRepository: MemberRepository {
             id: member.id,
             nickname: nickname,
             profile: profile,
-            provider: member.provider,
-            isMarketingAgreed: member.isMarketingAgreed
-        )
-        return member
-    }
-
-    func updateMarketingAgreement(_ agreed: Bool) async throws(MemberError) -> Member {
-        member = Member(
-            id: member.id,
-            nickname: member.nickname,
-            profile: member.profile,
-            provider: member.provider,
-            isMarketingAgreed: agreed
+            provider: member.provider
         )
         return member
     }

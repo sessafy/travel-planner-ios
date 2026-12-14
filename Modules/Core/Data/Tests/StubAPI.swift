@@ -20,7 +20,6 @@ struct StubAPI: APIProtocol {
     private let logout: Result<Operations.Logout.Output, any Error>?
     private let getMe: Result<Operations.GetMe.Output, any Error>?
     private let updateProfile: Result<Operations.UpdateProfile.Output, any Error>?
-    private let updateMarketingAgreement: Result<Operations.UpdateMarketingAgreement.Output, any Error>?
     private let withdraw: Result<Operations.Withdraw.Output, any Error>?
     private let getTerms: Result<Operations.GetTerms.Output, any Error>?
     private let agree: Result<Operations.Agree.Output, any Error>?
@@ -50,7 +49,6 @@ struct StubAPI: APIProtocol {
         logout: Result<Operations.Logout.Output, any Error>? = nil,
         getMe: Result<Operations.GetMe.Output, any Error>? = nil,
         updateProfile: Result<Operations.UpdateProfile.Output, any Error>? = nil,
-        updateMarketingAgreement: Result<Operations.UpdateMarketingAgreement.Output, any Error>? = nil,
         withdraw: Result<Operations.Withdraw.Output, any Error>? = nil,
         getTerms: Result<Operations.GetTerms.Output, any Error>? = nil,
         agree: Result<Operations.Agree.Output, any Error>? = nil,
@@ -79,7 +77,6 @@ struct StubAPI: APIProtocol {
         self.logout = logout
         self.getMe = getMe
         self.updateProfile = updateProfile
-        self.updateMarketingAgreement = updateMarketingAgreement
         self.withdraw = withdraw
         self.getTerms = getTerms
         self.agree = agree
@@ -126,10 +123,6 @@ struct StubAPI: APIProtocol {
     func updateProfile(_ input: Operations.UpdateProfile.Input) async throws -> Operations.UpdateProfile.Output {
         await recorder.record(updateProfile: input)
         return try result(updateProfile, "updateProfile")
-    }
-
-    func updateMarketingAgreement(_: Operations.UpdateMarketingAgreement.Input) async throws -> Operations.UpdateMarketingAgreement.Output {
-        try result(updateMarketingAgreement, "updateMarketingAgreement")
     }
 
     func withdraw(_ input: Operations.Withdraw.Input) async throws -> Operations.Withdraw.Output {
