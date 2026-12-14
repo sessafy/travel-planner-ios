@@ -62,6 +62,8 @@ extension AppContainer {
             )
         case let .invitation(code):
             TripInvitationView(viewModel: invitationViewModel(code: code), router: router)
+        case .deletedTripNotice:
+            TripDeletedNoticePopup(router: router)
         case let .candidateReactions(tripID):
             TripCandidateReactionView(viewModel: reactionViewModel(tripID: tripID), router: router)
         case let .suggestPlace(tripID):
@@ -112,8 +114,8 @@ extension AppContainer {
                 ),
                 router: router
             )
-        case .create, .detail, .edit, .invite, .invitation, .candidateReactions, .suggestPlace, .addCandidate,
-             .deleteCandidate:
+        case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions, .suggestPlace,
+             .addCandidate, .deleteCandidate:
             // `makeView(for:router:)` 가 직접 그린다. 여기로 오지 않는다.
             EmptyView()
         }

@@ -79,6 +79,19 @@ final class TravelPlannerInvitationUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
     }
 
+    /// 삭제된 여행은 초대 모달 대신 홈 위 가운데 팝업(40_9.2)이 뜨고, "확인" 으로 닫으면 홈이 남는다.
+    func testDeletedInvitationLink_showsDeletedPopupOverHome_thenConfirmCloses() throws {
+        launch()
+        try app.open(invitationURL(code: InvitationCode.deleted))
+        signIn()
+
+        XCTAssertTrue(app.staticTexts[InvitationLabel.deletedTitle].waitForExistence(timeout: Timeout.element))
+        app.buttons[InvitationLabel.confirm].tap()
+
+        XCTAssertTrue(app.staticTexts[InvitationLabel.deletedTitle].waitForNonExistence(timeout: Timeout.element))
+        XCTAssertTrue(app.buttons[Label.newTrip].isHittable)
+    }
+
     /// 확정된 여행은 참여하면 같은 모달이 읽기 전용 일정(서버 일정)으로 바뀌고, 뒤로 버튼이 모달을 닫는다.
     func testConfirmedInvitationLink_join_showsReadOnlySchedule_thenBackGoesHome() throws {
         launch()
@@ -150,6 +163,7 @@ private enum InvitationCode {
     static let open = "K7Q2MX"
     static let full = "FULL44"
     static let confirmed = "D0NE27"
+    static let deleted = "GONE00"
     /// 조회가 오래 걸려 로딩 화면이 남는다.
     static let slow = "SL0W00"
 }
@@ -160,6 +174,8 @@ private enum InvitationLabel {
     static let done = "반응을 모두 남겼어요"
     static let close = "닫기"
     static let fullTitle = "참여 인원이 다 찼어요"
+    static let deletedTitle = "삭제된 여행이에요"
+    static let confirm = "확인"
     /// `UITestTripRepository` 일정 1일차의 첫 장소.
     static let firstSchedulePlace = "UI 테스트 바다"
     static let home = "홈으로"

@@ -24,8 +24,16 @@ public extension TripInviteViewState {
     private static func sample(for id: TripID, detail: TripDetailViewState) -> TripInviteViewState {
         TripInviteViewState(
             id: id,
+            title: detail.title,
             tripSummary: String(localized: "\(detail.title) · \(detail.region) · \(detail.dateRange)", bundle: .module),
+            cardSummary: cardSummary(
+                region: detail.region,
+                dateRange: detail.dateRange,
+                memberCount: detail.members.count,
+                capacity: detail.capacity
+            ),
             memberSummary: memberSummary(memberCount: detail.members.count, capacity: detail.capacity),
+            remainingSeats: max(detail.capacity - detail.members.count, 0),
             inviteCode: SampleValue.inviteCode,
             inviteLink: SampleValue.inviteLink
         )
