@@ -103,6 +103,24 @@ struct RemoteTripRepositoryReactionTests {
         #expect(status.candidates.map(\.group) == [.allLike, .majorityLike, .split, .dislike, .none])
     }
 
+    @Test("현황의 멤버별 반응을 후보마다 옮긴다")
+    func fetchReactionStatus_reactions_mapsMemberReactions() async throws {
+        var candidate = Fixture.reactionResponse(candidateID: CandidateSampleID.candidate, group: .split)
+        candidate.reactions = [
+            .init(memberId: CandidateSampleID.planner, _type: .like),
+            .init(memberId: CandidateSampleID.companion, _type: .dislike),
+        ]
+        let response = Fixture.statusResponse(candidates: [candidate])
+        let repository = makeRepository(StubAPI(getReactionStatus: .success(.ok(.init(body: .json(response))))))
+
+        let status = try await repository.fetchReactionStatus(tripID: tripID)
+
+        #expect(status.candidates.first?.memberReactions == [
+            MemberPlaceReaction(memberID: CandidateSampleID.planner, reaction: .like),
+            MemberPlaceReaction(memberID: CandidateSampleID.companion, reaction: .dislike),
+        ])
+    }
+
     @Test("현황의 인원과 멤버별 응답 여부를 옮긴다")
     func fetchReactionStatus_members_mapsProgress() async throws {
         let response = Fixture.statusResponse(candidates: [])

@@ -74,6 +74,51 @@ extension RemoteTripRepository: CandidateRepository {
         return candidate
     }
 
+    public func updateCandidate(
+        tripID: TripID,
+        candidateID: PlaceCandidateID,
+        _ draft: PlaceCandidateDraft
+    ) async throws(TripError) -> PlaceCandidate {
+        // 명세: 세 값을 모두 보낸다. 비운 주소·메모는 null 로 보내 지운다.
+        let body = Components.Schemas.CandidateRequest(
+            address: Self.normalizedOptional(draft.address),
+            memo: Self.normalizedOptional(draft.memo),
+            name: draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+        let output: Operations.UpdateCandidate.Output
+        do {
+            output = try await client.updateCandidate(
+                path: .init(tripId: tripID.rawValue, candidateId: candidateID.rawValue),
+                body: .json(body)
+            )
+        } catch {
+            reporter.reportNetworkFailure(error)
+            throw .unavailable
+        }
+
+        let candidate: PlaceCandidate
+        switch output {
+        case let .ok(ok):
+            guard let response = try? ok.body.json else {
+                throw .unavailable
+            }
+            candidate = response.toDomain()
+        case .badRequest:
+            throw .invalidInput
+        case let .forbidden(forbidden):
+            throw Self.forbiddenError(code: try? forbidden.body.json.code)
+        case let .notFound(notFound):
+            throw Self.notFoundError(code: try? notFound.body.json.code)
+        case .conflict:
+            throw .alreadyConfirmed
+        case .unauthorized, .undocumented:
+            throw .unavailable
+        }
+
+        await hub.send(.candidatesChanged(tripID))
+        return candidate
+    }
+
     public func deleteCandidate(tripID: TripID, candidateID: PlaceCandidateID) async throws(TripError) {
         let output: Operations.DeleteCandidate.Output
         do {
