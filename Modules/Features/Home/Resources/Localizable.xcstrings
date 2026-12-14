@@ -1,20 +1,22 @@
 {
   "sourceLanguage": "ko",
   "strings": {
+    "%@ · %@": {
+      "extractionState": "manual"
+    },
     "%@ · %@ - %@": {
       "extractionState": "manual"
     },
     "%@ 님,\n이번엔 어디로 가요?": {
       "extractionState": "manual"
     },
-    "[앱 이름]": {
-      "extractionState": "manual",
-      "comment": "시안의 자리표시자. 앱 이름이 정해지면 바꾼다"
-    },
     "강릉 바다 보러 가자": {
       "extractionState": "manual"
     },
     "강원 강릉 · 12.27 - 12.29": {
+      "extractionState": "manual"
+    },
+    "강원 속초 · 11.15": {
       "extractionState": "manual"
     },
     "경북 경주 · 01.10 - 01.11": {
@@ -23,10 +25,10 @@
     "경주 1박 2일": {
       "extractionState": "manual"
     },
-    "계획 중인 여행": {
+    "끝난 여행": {
       "extractionState": "manual"
     },
-    "끝남": {
+    "내 여행": {
       "extractionState": "manual"
     },
     "다시 시도": {
@@ -36,6 +38,9 @@
       "extractionState": "manual"
     },
     "새 여행 만들기": {
+      "extractionState": "manual"
+    },
+    "속초 당일치기": {
       "extractionState": "manual"
     },
     "아직 여행이 없어요": {
@@ -53,10 +58,13 @@
     "여행을 만들고 친구를 초대해\n함께 갈 곳을 정해보세요": {
       "extractionState": "manual"
     },
-    "잠시 후 다시 시도해주세요.": {
+    "위디": {
       "extractionState": "manual"
     },
-    "전체 보기": {
+    "의견 받는 중": {
+      "extractionState": "manual"
+    },
+    "잠시 후 다시 시도해주세요.": {
       "extractionState": "manual"
     },
     "제주 답사": {
@@ -93,9 +101,6 @@
       "extractionState": "manual"
     },
     "확정": {
-      "extractionState": "manual"
-    },
-    "확정된 여행": {
       "extractionState": "manual"
     }
   },

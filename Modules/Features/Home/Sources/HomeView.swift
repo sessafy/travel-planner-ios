@@ -8,14 +8,14 @@ import Navigation
 import SwiftUI
 import TripInterface
 
-/// 홈 탭 루트. 인사, 초대코드·새 여행 카드, 계획 중인 여행, 확정된 여행.
+/// 홈 탭 루트(시안 06_2.2). 인사, 새 여행 만들기, 초대코드 칸, "내 여행" 두 열 카드.
 /// 여행이 하나도 없으면(`HomeViewState.isEmpty`) 앱 이름만 있는 앱바와 빈 상태 본문(`HomeEmptyContent`)을 그린다.
 ///
 /// 목록은 `HomeViewModel` 이 읽는다. 처음 읽는 동안은 진행 표시를, 실패하면 다시 시도 버튼을 그린다.
 /// 당겨서 새로고침하는 동안에는 목록을 그대로 둔다. 여행이 바뀌면(만들기·수정·삭제·나가기) 목록을 다시 읽는다.
 ///
-/// "새 여행 만들기"와 카드·행은 `router`로 `TripRoute`를 push 한다. 초대코드를 제출하면 초대 화면(`TripRoute.invitation`)을
-/// 전체 화면 모달로 띄운다(딥링크와 같은 경로). "전체 보기"는 아직 동작이 없다.
+/// "새 여행 만들기"와 카드는 `router`로 `TripRoute`를 push 한다. 초대코드를 제출하면 초대 화면(`TripRoute.invitation`)을
+/// 전체 화면 모달로 띄운다(딥링크와 같은 경로). 오른쪽 위 프로필 버튼은 아직 동작이 없다.
 public struct HomeView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
     public init(viewModel: HomeViewModel, router: any Routing) {
@@ -126,31 +126,29 @@ private struct HomeContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 appBar
-                    .padding(.horizontal, Layout.horizontalPadding)
                     .padding(.top, Layout.appBarTopPadding)
                 header
-                    .padding(.horizontal, Layout.horizontalPadding)
                     .padding(.top, Layout.headerTopPadding)
-                actionCard
-                    .padding(.horizontal, Layout.horizontalPadding)
-                if !state.plannedTrips.isEmpty {
-                    plannedSection
-                        .padding(.top, Layout.sectionTopPadding)
+                Button(String(localized: "새 여행 만들기", bundle: .module)) {
+                    router.push(TripRoute.create)
                 }
-                if !state.confirmedTrips.isEmpty {
-                    confirmedSection
-                        .padding(.horizontal, Layout.horizontalPadding)
-                        .padding(.top, Layout.sectionTopPadding)
-                }
+                .buttonStyle(.appPrimary(size: .large))
+                .padding(.top, Layout.createButtonTopPadding)
+                inviteCodeField
+                    .padding(.top, Layout.inviteFieldTopPadding)
+                tripsSection
+                    .padding(.top, Layout.sectionTopPadding)
             }
+            .padding(.horizontal, Layout.horizontalPadding)
             .padding(.bottom, Layout.bottomPadding)
         }
         .refreshable { await refresh() }
     }
 
     private var appName: some View {
-        Text(String(localized: "[앱 이름]", bundle: .module))
+        Text(String(localized: "위디", bundle: .module))
             .appText(\.titleSmall, color: \.accentText)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var appBar: some View {
@@ -166,7 +164,7 @@ private struct HomeContent: View {
         }
     }
 
-    /// 인사 두 줄과 오른쪽 일러스트. 일러스트 아래 끝이 액션 카드 위 끝에 닿는다(시안).
+    /// 인사 두 줄과 오른쪽 일러스트. 인사 아래 끝은 일러스트 아래 끝보다 조금 위에 온다(시안).
     private var header: some View {
         HStack(alignment: .bottom, spacing: 0) {
             Text(greeting)
@@ -197,119 +195,70 @@ private struct HomeContent: View {
         router.present(TripRoute.invitation(code: code), style: .fullScreenCover)
     }
 
-    private var actionCard: some View {
-        VStack(spacing: Layout.actionSpacing) {
-            HStack(spacing: Layout.inviteIconSpacing) {
-                Image(.link)
-                    .appIcon(\.sm)
+    /// 초대코드로 참여하는 칸. 최종 시안에는 없지만 링크 없이 코드로 참여하는 길이 여기뿐이라 남긴다.
+    private var inviteCodeField: some View {
+        HStack(spacing: Layout.inviteIconSpacing) {
+            Image(.link)
+                .appIcon(\.sm)
+                .foregroundStyle(theme.colors.textTertiary)
+                .accessibilityHidden(true)
+            TextField(
+                String(localized: "초대코드", bundle: .module),
+                text: $inviteCode,
+                prompt: Text(String(localized: "초대코드를 입력하고 참여하기", bundle: .module))
                     .foregroundStyle(theme.colors.textTertiary)
-                    .accessibilityHidden(true)
-                TextField(
-                    String(localized: "초대코드", bundle: .module),
-                    text: $inviteCode,
-                    prompt: Text(String(localized: "초대코드를 입력하고 참여하기", bundle: .module))
-                        .foregroundStyle(theme.colors.textTertiary)
-                )
-                .appText(\.bodyMedium, color: \.textPrimary)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .submitLabel(.join)
-                .onSubmit(submitInviteCode)
-            }
-            .frame(height: Layout.inviteRowHeight, alignment: .top)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(theme.colors.border)
-                    .frame(height: theme.metrics.border.regular)
-            }
-
-            Button(String(localized: "새 여행 만들기", bundle: .module)) {
-                router.push(TripRoute.create)
-            }
-            .buttonStyle(.appPrimary(size: .large))
+            )
+            .appText(\.bodyMedium, color: \.textPrimary)
+            .textInputAutocapitalization(.characters)
+            .autocorrectionDisabled()
+            .submitLabel(.join)
+            .onSubmit(submitInviteCode)
         }
-        .padding(Layout.actionCardPadding)
-        .background(theme.colors.background, in: actionCardShape)
-        .overlay(actionCardShape.strokeBorder(theme.colors.border, lineWidth: theme.metrics.border.regular))
-        .shadow(
-            color: theme.colors.textPrimary.opacity(Layout.shadowOpacity),
-            radius: Layout.shadowRadius,
-            y: Layout.shadowY
+        .frame(height: Layout.inviteRowHeight)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(theme.colors.border)
+                .frame(height: theme.metrics.border.regular)
+        }
+    }
+
+    /// "내 여행". 두 열 격자로 서버 순서대로 놓는다.
+    private var tripsSection: some View {
+        VStack(alignment: .leading, spacing: Layout.sectionTitleSpacing) {
+            Text(String(localized: "내 여행", bundle: .module))
+                .appText(\.headline, color: \.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: gridColumns, alignment: .leading, spacing: Layout.cardRowSpacing) {
+                ForEach(state.trips) { trip in
+                    TripCard(trip: trip) { router.push(TripRoute.detail(id: trip.id)) }
+                }
+            }
+        }
+    }
+
+    private var gridColumns: [GridItem] {
+        Array(
+            repeating: GridItem(.flexible(), spacing: Layout.cardColumnSpacing, alignment: .top),
+            count: Layout.columnCount
         )
-    }
-
-    private var actionCardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Layout.actionCardCornerRadius, style: .continuous)
-    }
-
-    private var plannedSection: some View {
-        VStack(alignment: .leading, spacing: Layout.sectionTitleSpacing) {
-            HStack(alignment: .firstTextBaseline) {
-                sectionTitle(String(localized: "계획 중인 여행", bundle: .module))
-                Spacer()
-                Button(String(localized: "전체 보기", bundle: .module)) {}
-                    .buttonStyle(.plain)
-                    .appText(\.caption, color: \.textSecondary)
-            }
-            .padding(.horizontal, Layout.horizontalPadding)
-
-            // 두 장이 한 화면에 들어가고 더 있으면 옆으로 넘긴다.
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Layout.cardSpacing) {
-                    ForEach(state.plannedTrips) { trip in
-                        TripCard(trip: trip) { router.push(TripRoute.detail(id: trip.id)) }
-                            .containerRelativeFrame(
-                                .horizontal,
-                                count: Layout.visibleCardCount,
-                                spacing: Layout.cardSpacing
-                            )
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, Layout.horizontalPadding, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        }
-    }
-
-    private var confirmedSection: some View {
-        VStack(alignment: .leading, spacing: Layout.sectionTitleSpacing) {
-            sectionTitle(String(localized: "확정된 여행", bundle: .module))
-            VStack(spacing: 0) {
-                ForEach(state.confirmedTrips) { trip in
-                    ConfirmedTripRow(trip: trip) { router.push(TripRoute.detail(id: trip.id)) }
-                }
-            }
-        }
-    }
-
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text)
-            .appText(\.headline, color: \.textPrimary)
-            .accessibilityAddTraits(.isHeader)
     }
 
     private enum Layout {
         static let horizontalPadding: CGFloat = 20
-        static let appBarTopPadding: CGFloat = 16
-        static let headerTopPadding: CGFloat = 19
+        static let appBarTopPadding: CGFloat = 17
+        static let headerTopPadding: CGFloat = 26
         static let greetingBottomPadding: CGFloat = 9
         static let capWidth: CGFloat = 92
-        static let capHeight: CGFloat = 94
-        static let actionCardPadding: CGFloat = 15
-        static let actionCardCornerRadius: CGFloat = 14
-        static let actionSpacing: CGFloat = 10
-        static let inviteRowHeight: CGFloat = 41
+        static let capHeight: CGFloat = 90
+        static let createButtonTopPadding: CGFloat = 20
+        static let inviteFieldTopPadding: CGFloat = 8
+        static let inviteRowHeight: CGFloat = 44
         static let inviteIconSpacing: CGFloat = 8
-        static let shadowOpacity: Double = 0.05
-        static let shadowRadius: CGFloat = 4
-        static let shadowY: CGFloat = 4
-        static let sectionTopPadding: CGFloat = 28
-        static let sectionTitleSpacing: CGFloat = 12
-        static let cardSpacing: CGFloat = 12
-        static let visibleCardCount = 2
+        static let sectionTopPadding: CGFloat = 32
+        static let sectionTitleSpacing: CGFloat = 16
+        static let columnCount = 2
+        static let cardColumnSpacing: CGFloat = 12
+        static let cardRowSpacing: CGFloat = 24
         static let bottomPadding: CGFloat = 24
         /// 빈 상태 본문 위아래에 남기는 최소 간격.
         static let emptyMinimumGap: CGFloat = 24

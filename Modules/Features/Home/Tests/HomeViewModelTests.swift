@@ -12,14 +12,14 @@ import Testing
 @Suite("HomeViewModel")
 struct HomeViewModelTests {
     @Test
-    func load_성공_loaded이고phase대로나뉜다() async throws {
+    func load_성공_loaded이고한목록에담긴다() async throws {
         let viewModel = makeViewModel()
 
         await viewModel.load()
 
         let state = try #require(loadedState(viewModel))
-        #expect(state.plannedTrips.map(\.id) == [TripID(TripFixtureValue.trip)])
-        #expect(state.confirmedTrips.map(\.id) == [TripID(TripFixtureValue.confirmedTrip)])
+        #expect(state.trips.map(\.id) == [TripID(TripFixtureValue.trip), TripID(TripFixtureValue.confirmedTrip)])
+        #expect(state.trips.map(\.status) == [.collecting, .confirmed])
     }
 
     @Test

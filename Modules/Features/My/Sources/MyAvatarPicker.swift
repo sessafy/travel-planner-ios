@@ -6,7 +6,7 @@
 import DesignSystem
 import SwiftUI
 
-/// "단색" 6칸과 "캐릭터" 6칸으로 아바타를 고르는 행 묶음(시안 86:2248).
+/// "단색" 6칸과 "캐릭터" 6칸으로 아바타를 고르는 행 묶음(시안 37_8.2).
 ///
 /// 고른 칸은 강조 테두리로 표시하고 VoiceOver 에는 선택됨으로 알린다.
 struct MyAvatarPicker: View {
@@ -65,10 +65,10 @@ struct MyAvatarPicker: View {
     }
 
     private enum Layout {
-        static let diameter: CGFloat = 44
+        static let diameter: CGFloat = 48
         static let minimumSpacing: CGFloat = 4
         static let titleSpacing: CGFloat = 10
-        static let groupSpacing: CGFloat = 18
+        static let groupSpacing: CGFloat = 16
     }
 }
 

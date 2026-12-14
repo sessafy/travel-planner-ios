@@ -11,22 +11,35 @@ import Testing
 @Suite("HomeViewState+Domain")
 struct HomeViewStateDomainTests {
     @Test
-    func init_끝난여행_isEnded가태그로나온다() {
+    func init_끝난여행_단계와상관없이ended() {
         let state = HomeViewState(nickname: nil, trips: [
             .fixture(isEnded: true),
             .fixture(id: TripID(TripFixtureValue.confirmedTrip), phase: .confirmed, isEnded: true),
         ])
 
-        #expect(state.plannedTrips.map(\.isEnded) == [true])
-        #expect(state.confirmedTrips.map(\.isEnded) == [true])
+        #expect(state.trips.map(\.status) == [.ended, .ended])
     }
 
     @Test
-    func init_섞인순서_섹션안에서서버순서를지킨다() {
-        let ids: [Int64] = [3, 1, 2]
-        let state = HomeViewState(nickname: nil, trips: ids.map { .fixture(id: TripID($0)) })
+    func init_진행중_단계대로태그가나온다() {
+        let state = HomeViewState(nickname: nil, trips: [
+            .fixture(phase: .collecting),
+            .fixture(id: TripID(TripFixtureValue.confirmedTrip), phase: .confirmed),
+        ])
 
-        #expect(state.plannedTrips.map(\.id) == ids.map(TripID.init))
+        #expect(state.trips.map(\.status) == [.collecting, .confirmed])
+    }
+
+    @Test
+    func init_섞인순서_서버순서를지킨다() {
+        let ids: [Int64] = [3, 1, 2]
+        let phases: [TripPhase] = [.confirmed, .collecting, .confirmed]
+        let state = HomeViewState(
+            nickname: nil,
+            trips: zip(ids, phases).map { .fixture(id: TripID($0), phase: $1) }
+        )
+
+        #expect(state.trips.map(\.id) == ids.map(TripID.init))
     }
 
     @Test
@@ -40,7 +53,15 @@ struct HomeViewStateDomainTests {
     }
 
     @Test
+    func summary_당일치기_날짜를한번만쓴다() {
+        let day = LocalDate.fixture(2026, 11, 15)
+        let trip = TripSummary.fixture(startDate: day, endDate: day)
+
+        #expect(HomeViewState.summary(of: trip) == "강원 강릉 · 11.15")
+    }
+
+    @Test
     func init_닉네임_그대로담는다() {
-        #expect(HomeViewState(nickname: "구름", trips: []).nickname == "구름")
+        #expect(HomeViewState(nickname: "구름", trips: [TripSummary]()).nickname == "구름")
     }
 }

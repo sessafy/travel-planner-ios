@@ -9,30 +9,34 @@ import Foundation
 extension HomeViewState {
     /// 내 여행 목록으로 홈 표시 값을 만든다.
     ///
-    /// 서버가 준 순서를 지킨 채 의견 받는 중인 여행은 "계획 중인 여행" 카드로, 확정된 여행은 "확정된 여행" 행으로 나눈다.
-    /// 끝난 여행은 같은 자리에 "끝남" 태그를 단다.
+    /// 서버가 준 순서를 지킨 채 한 목록("내 여행")으로 담는다. 태그는 끝난 여행이면 "끝난 여행",
+    /// 아니면 의견 받는 중·확정 단계를 따른다.
     init(nickname: String?, trips: [TripSummary]) {
-        var planned: [HomePlannedTrip] = []
-        var confirmed: [HomeConfirmedTrip] = []
-        for trip in trips {
-            let summary = Self.summary(of: trip)
-            switch trip.phase {
-            case .collecting:
-                planned.append(
-                    HomePlannedTrip(id: trip.id, title: trip.title, summary: summary, isEnded: trip.isEnded)
-                )
-            case .confirmed:
-                confirmed.append(
-                    HomeConfirmedTrip(id: trip.id, title: trip.title, summary: summary, isEnded: trip.isEnded)
-                )
+        self.init(
+            nickname: nickname,
+            trips: trips.map { trip in
+                HomeTrip(id: trip.id, title: trip.title, summary: Self.summary(of: trip), status: Self.status(of: trip))
             }
+        )
+    }
+
+    static func status(of trip: TripSummary) -> HomeTrip.Status {
+        if trip.isEnded {
+            return .ended
         }
-        self.init(nickname: nickname, plannedTrips: planned, confirmedTrips: confirmed)
+        switch trip.phase {
+        case .collecting: return .collecting
+        case .confirmed: return .confirmed
+        }
     }
 
     /// "강원 강릉 · 12.27 - 12.29".
+    /// 당일치기(시작일과 종료일이 같다)는 날짜를 한 번만 쓴다: "강원 속초 · 11.15".
     static func summary(of trip: TripSummary) -> String {
         let start = monthDay(trip.startDate)
+        guard trip.startDate != trip.endDate else {
+            return String(localized: "\(trip.region.fullName) · \(start)", bundle: .module)
+        }
         let end = monthDay(trip.endDate)
         return String(localized: "\(trip.region.fullName) · \(start) - \(end)", bundle: .module)
     }
