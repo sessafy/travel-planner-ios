@@ -17,7 +17,6 @@ let project = Project.app(
         .module(.feature("Login")),
         .module(.feature("My")),
         .module(.feature("Trip")),
-        .module(.featureInterface("Home")),
         .module(.featureInterface("Login")),
         .module(.featureInterface("My")),
         .module(.featureInterface("Trip")),
