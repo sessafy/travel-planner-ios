@@ -7,9 +7,9 @@ import DesignSystem
 import Domain
 import SwiftUI
 
-/// 여행 수정. 이름과 기간만 바꿀 수 있고 지역은 읽기 전용이다.
+/// 여행 정보 수정(Figma「디자인 최종」26_6.2). 이름과 기간만 바꿀 수 있고 지역은 잠긴 두 칸으로 보인다.
 ///
-/// 기간을 줄이거나 옮기면 저장 전에 범위 밖 일정이 지워진다는 확인 시트를 띄운다.
+/// 기간을 줄이거나 옮기면 저장 전에 범위 밖 일정이 지워진다는 확인 팝업을 띄운다.
 /// 확정된 여행은 안내를 보이고 저장을 막는다. 저장한 뒤의 이동은 띄운 쪽이 한다(`TripEditViewModel.onSaved`).
 public struct TripEditView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
@@ -19,9 +19,6 @@ public struct TripEditView: View {
 
     @State private var viewModel: TripEditViewModel
     @State private var isShowingShrinkWarning = false
-    /// 경고 시트에서 "바꾸기"를 눌렀다. 시트가 다 닫힌 뒤(`onDismiss`) 저장해, 즉시 실패해도 알림이 닫히는 시트와
-    /// 겹치지 않는다(결정 T9 와 같은 방식).
-    @State private var savesAfterWarning = false
     @Environment(\.theme) private var theme
 
     public var body: some View {
@@ -36,12 +33,13 @@ public struct TripEditView: View {
             }
         }
         .background(theme.colors.background.ignoresSafeArea())
-        .navigationTitle(String(localized: "여행 수정", bundle: .module))
+        .navigationTitle(String(localized: "여행 정보 수정", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
         // 저장 중에 떠나면 늦게 온 성공이 그때 맨 위 화면을 닫는다. 버튼을 숨기면 스와이프 뒤로 가기도 꺼진다.
         .navigationBarBackButtonHidden(viewModel.isSaving)
         .task { await viewModel.load() }
-        .sheet(isPresented: $isShowingShrinkWarning, onDismiss: saveAfterWarningIfNeeded) {
+        // 팝업은 시스템 모달이 아니라 덮개라 닫히는 중에 알림을 띄워도 겹치지 않는다. 바로 저장한다.
+        .appPopup(isPresented: $isShowingShrinkWarning) {
             shrinkWarning
         }
         .alert(
@@ -62,21 +60,15 @@ public struct TripEditView: View {
                     AppInlineNotice(text: lockNotice)
                 }
                 TripNameField(name: $viewModel.name, isTooLong: viewModel.isNameTooLong)
-                VStack(alignment: .leading, spacing: Layout.labelSpacing) {
-                    Text(String(localized: "지역", bundle: .module))
-                        .appText(\.caption, color: \.textSecondary)
-                    Text(original.region.fullName)
-                        .appText(\.bodyLarge, color: \.textPrimary)
-                    Text(String(localized: "지역은 바꿀 수 없어요", bundle: .module))
-                        .appText(\.caption, color: \.textSecondary)
-                }
+                region(TripRegionNames(original.region))
                 TripDateFields(
                     startDate: viewModel.startDate,
                     endDate: viewModel.endDate,
                     today: viewModel.today,
                     calendar: viewModel.calendar,
                     onChangeStart: viewModel.setStartDate,
-                    onChangeEnd: viewModel.setEndDate
+                    onChangeEnd: viewModel.setEndDate,
+                    hint: .edit
                 )
             }
             .padding(.horizontal, Layout.horizontalPadding)
@@ -100,6 +92,44 @@ public struct TripEditView: View {
             .padding(.vertical, Layout.footerVerticalPadding)
             .background(theme.colors.background)
         }
+    }
+
+    /// 지역. 바꿀 수 없어 만들기와 같은 두 칸을 흐리게 잠가 보인다.
+    private func region(_ names: TripRegionNames) -> some View {
+        VStack(alignment: .leading, spacing: Layout.labelSpacing) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(String(localized: "지역", bundle: .module))
+                    .appText(\.caption, color: \.textSecondary)
+                Spacer(minLength: Layout.labelSpacing)
+                Label {
+                    Text(String(localized: "바꿀 수 없어요", bundle: .module))
+                } icon: {
+                    Image(.lock)
+                        .appIcon(\.xs, weight: .regular)
+                }
+                .labelStyle(.titleAndIcon)
+                .appText(\.caption, color: \.textTertiary)
+            }
+            HStack(spacing: Layout.fieldGap) {
+                lockedField(names.province)
+                lockedField(names.city)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "지역, \(names.province) \(names.city), 바꿀 수 없어요", bundle: .module))
+    }
+
+    /// 잠긴 지역 칸. 선택 칸(`AppUnderlineSelectField`)과 같은 높이·밑줄에 글자만 흐리다.
+    private func lockedField(_ value: String) -> some View {
+        Text(value)
+            .appText(\.bodyLarge, color: \.textTertiary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, Layout.lockedFieldVerticalPadding)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(theme.colors.border)
+                    .frame(height: theme.metrics.border.regular)
+            }
     }
 
     /// 수정할 수 없는 이유. 확정된 여행과 이미 시작한 여행이다.
@@ -128,19 +158,17 @@ public struct TripEditView: View {
     }
 
     private var shrinkWarning: some View {
-        AppFittedSheet {
-            AppConfirmSheetLayout(
-                title: String(localized: "기간을 바꿀까요?", bundle: .module),
-                message: shrinkWarningMessage
-            ) {
-                Button(String(localized: "닫기", bundle: .module)) { isShowingShrinkWarning = false }
-                    .buttonStyle(.appMuted)
-                Button(String(localized: "바꾸기", bundle: .module)) {
-                    savesAfterWarning = true
-                    isShowingShrinkWarning = false
-                }
-                .buttonStyle(.appDestructive)
+        AppConfirmSheetLayout(
+            title: String(localized: "기간을 바꿀까요?", bundle: .module),
+            message: shrinkWarningMessage
+        ) {
+            Button(String(localized: "닫기", bundle: .module)) { isShowingShrinkWarning = false }
+                .buttonStyle(.appMuted)
+            Button(String(localized: "바꾸기", bundle: .module)) {
+                isShowingShrinkWarning = false
+                save()
             }
+            .buttonStyle(.appDestructive)
         }
     }
 
@@ -158,12 +186,6 @@ public struct TripEditView: View {
         } else {
             save()
         }
-    }
-
-    private func saveAfterWarningIfNeeded() {
-        guard savesAfterWarning else { return }
-        savesAfterWarning = false
-        save()
     }
 
     /// 화면 수명과 분리한다. 저장 중에 화면이 사라져도 요청을 취소하지 않는다.
@@ -186,7 +208,10 @@ public struct TripEditView: View {
         static let topPadding: CGFloat = 12
         static let bottomPadding: CGFloat = 16
         static let sectionSpacing: CGFloat = 28
-        static let labelSpacing: CGFloat = 8
+        static let labelSpacing: CGFloat = 6
+        static let fieldGap: CGFloat = 16
+        /// `AppUnderlineSelectField` 의 칸 높이 40(글자 23 + 위아래 8.5)과 맞춘다.
+        static let lockedFieldVerticalPadding: CGFloat = 8.5
         static let failureSpacing: CGFloat = 16
         static let footerHorizontalPadding: CGFloat = 20
         static let footerVerticalPadding: CGFloat = 8
