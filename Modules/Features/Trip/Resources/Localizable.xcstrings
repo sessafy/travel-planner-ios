@@ -4,6 +4,9 @@
     "%@ %@": {
       "extractionState": "manual"
     },
+    "%@ %@ 일정": {
+      "extractionState": "manual"
+    },
     "%@ %lld": {
       "extractionState": "manual"
     },
@@ -51,6 +54,12 @@
       "extractionState": "manual"
     },
     "%@ 일정이 비어 있어요": {
+      "extractionState": "manual"
+    },
+    "%@ 일정이 지워져요.": {
+      "extractionState": "manual"
+    },
+    "%@ 제안": {
       "extractionState": "manual"
     },
     "%@%@ 삭제할까요?": {
@@ -109,6 +118,9 @@
       "extractionState": "manual"
     },
     "2026.12.27 (일) - 12.29 (화) · 3/4명": {
+      "extractionState": "manual"
+    },
+    "DAY %@": {
       "extractionState": "manual"
     },
     "DAY %lld": {
@@ -201,7 +213,13 @@
     "네트워크 상태를 확인하고 다시 시도해주세요": {
       "extractionState": "manual"
     },
+    "넷째 날": {
+      "extractionState": "manual"
+    },
     "노을구름": {
+      "extractionState": "manual"
+    },
+    "다섯째 날": {
       "extractionState": "manual"
     },
     "다시 보내기": {
@@ -223,6 +241,9 @@
       "extractionState": "manual"
     },
     "동행자 초대": {
+      "extractionState": "manual"
+    },
+    "동행자가 한 명 이상 있어야 확정할 수 있어요.": {
       "extractionState": "manual"
     },
     "동행자는 같은 초대 링크로\n확정된 일정을 볼 수 있어요": {
@@ -336,13 +357,31 @@
     "아직 반응하지 않은 동행자가 %lld명 있어요": {
       "extractionState": "manual"
     },
+    "아직 후보가 없어요": {
+      "extractionState": "manual"
+    },
+    "아홉째 날": {
+      "extractionState": "manual"
+    },
     "안목해변 카페거리": {
+      "extractionState": "manual"
+    },
+    "없음": {
+      "extractionState": "manual"
+    },
+    "여덟째 날": {
+      "extractionState": "manual"
+    },
+    "여섯째 날": {
       "extractionState": "manual"
     },
     "여행 계획을 확정할까요?": {
       "extractionState": "manual"
     },
     "여행 계획을 확정했어요": {
+      "extractionState": "manual"
+    },
+    "여행 기간에 없는 날이에요. 기간이 바뀌었는지 확인해주세요.": {
       "extractionState": "manual"
     },
     "여행 기간을 다시 확인해주세요. 오늘 이후로, 최대 99일까지 정할 수 있어요.": {
@@ -411,6 +450,9 @@
     "연결이 원활하지 않아요": {
       "extractionState": "manual"
     },
+    "열째 날": {
+      "extractionState": "manual"
+    },
     "오죽헌": {
       "extractionState": "manual"
     },
@@ -450,10 +492,19 @@
     "이름은 %lld자까지 쓸 수 있어요": {
       "extractionState": "manual"
     },
+    "이미 삭제된 후보예요.": {
+      "extractionState": "manual"
+    },
     "이미 시작한 여행은 수정할 수 없어요": {
       "extractionState": "manual"
     },
+    "이미 확정이 취소된 여행이에요.": {
+      "extractionState": "manual"
+    },
     "일": {
+      "extractionState": "manual"
+    },
+    "일곱째 날": {
       "extractionState": "manual"
     },
     "일정": {
@@ -463,6 +514,15 @@
       "extractionState": "manual"
     },
     "일정 확정하기": {
+      "extractionState": "manual"
+    },
+    "일정에 장소를 하나 이상 넣어야 확정할 수 있어요.": {
+      "extractionState": "manual"
+    },
+    "일정을 불러오지 못했어요": {
+      "extractionState": "manual"
+    },
+    "일정이 모두 비어 있어요 · 장소를 넣어야 확정할 수 있어요": {
       "extractionState": "manual"
     },
     "일출 보고 커피 한 잔": {
@@ -537,6 +597,9 @@
     "지역을 불러오지 못했어요": {
       "extractionState": "manual"
     },
+    "진행 중": {
+      "extractionState": "manual"
+    },
     "참여 인원": {
       "extractionState": "manual"
     },
@@ -547,6 +610,9 @@
       "extractionState": "manual"
     },
     "참여하면 후보에 좋아요·별로를 남기고\n가고 싶은 장소를 제안할 수 있어요": {
+      "extractionState": "manual"
+    },
+    "참여하지 못했어요": {
       "extractionState": "manual"
     },
     "첫째 날": {
@@ -571,6 +637,9 @@
       "extractionState": "manual"
     },
     "카카오톡으로 초대하기": {
+      "extractionState": "manual"
+    },
+    "탈퇴한 회원": {
       "extractionState": "manual"
     },
     "토": {
@@ -631,6 +700,9 @@
       "extractionState": "manual"
     },
     "후보 %lld": {
+      "extractionState": "manual"
+    },
+    "후보 탭에서 먼저 장소를 추가해 주세요.": {
       "extractionState": "manual"
     },
     "후보·반응·일정이 모두 지워지고 동행자도 더 이상 볼 수 없어요. 되돌릴 수 없어요.": {
