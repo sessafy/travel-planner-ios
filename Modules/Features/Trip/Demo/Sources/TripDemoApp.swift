@@ -271,6 +271,7 @@ struct TripDemoApp: App {
         TripInvitationViewModel(
             code: code,
             invitationRepository: DemoInvitation(code: code).repository,
+            tripRepository: tripRepository,
             scheduleRepository: scheduleRepository
         )
     }

@@ -28,7 +28,7 @@ extension AppContainer {
 
     /// `TripRoute` 를 화면으로 바꾼다. 탭 스택의 push 든 모달이든 여기를 거친다.
     ///
-    /// 상세·계획자 초대는 `tripRepository`, 초대 진입·참여는 `invitationRepository`, 상세의 후보·반응은
+    /// 상세·계획자 초대·동행자 나가기는 `tripRepository`, 초대 진입·참여는 `invitationRepository`, 상세의 후보·반응은
     /// `candidateRepository`, 일정·확정은 `scheduleRepository` 로 서버 값을 읽는다. 샘플 상태는 쓰지 않는다.
     ///
     /// - Parameter router: 이 화면이 놓일 문맥의 `Routing`. 시트를 띄우고 닫는 데 쓴다.
@@ -189,6 +189,7 @@ extension AppContainer {
         TripInvitationViewModel(
             code: code,
             invitationRepository: invitationRepository,
+            tripRepository: tripRepository,
             scheduleRepository: scheduleRepository
         )
     }

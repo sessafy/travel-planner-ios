@@ -7,21 +7,24 @@ import Domain
 import Foundation
 import Observation
 
-/// 초대 화면의 상태와 동작. 초대를 조회하고, 참여한다.
+/// 초대 화면의 상태와 동작. 초대를 조회하고, 참여하고, 확정 여행에 참여한 뒤에는 나간다.
 ///
 /// 화면 이동은 하지 않는다. `join()` 결과로 화면이 후보 반응 화면을 push 한다(결정 I7).
 /// 확정된 여행에 참여하면 일정을 읽어 같은 화면을 읽기 전용 일정으로 바꾼다(결정 I3, S10).
+/// 그 화면에서 나가면 `leave()` 결과로 화면이 모달을 닫는다.
 @MainActor
 @Observable
 public final class TripInvitationViewModel {
     public convenience init(
         code: String,
         invitationRepository: any InvitationRepository,
+        tripRepository: any TripRepository,
         scheduleRepository: any ScheduleRepository
     ) {
         self.init(
             code: code,
             invitationRepository: invitationRepository,
+            tripRepository: tripRepository,
             scheduleRepository: scheduleRepository,
             calendar: TripCalendar.seoul
         )
@@ -30,11 +33,13 @@ public final class TripInvitationViewModel {
     init(
         code: String,
         invitationRepository: any InvitationRepository,
+        tripRepository: any TripRepository,
         scheduleRepository: any ScheduleRepository,
         calendar: Calendar
     ) {
         self.code = code
         self.invitationRepository = invitationRepository
+        self.tripRepository = tripRepository
         self.scheduleRepository = scheduleRepository
         self.calendar = calendar
     }
@@ -47,9 +52,14 @@ public final class TripInvitationViewModel {
     /// 확정 여행에 참여한 뒤 일정을 읽지 못했다. 참여는 끝났으므로 빈 일정을 그리고 알림만 띄운다.
     /// 알림을 닫으면 `nil` 로 되돌린다.
     public var scheduleFailure: TripError?
+    /// 확정 여행에서 나가는 중이거나 이미 나갔다. 그동안에는 다시 부르지 않는다.
+    public private(set) var isLeaving = false
+    /// 알림으로 보여 줄 나가기 실패. 화면은 일정에 둔다. 알림을 닫으면 `nil` 로 되돌린다.
+    public var leaveFailure: TripError?
 
     @ObservationIgnored private let code: String
     @ObservationIgnored private let invitationRepository: any InvitationRepository
+    @ObservationIgnored private let tripRepository: any TripRepository
     @ObservationIgnored private let scheduleRepository: any ScheduleRepository
     @ObservationIgnored private let calendar: Calendar
 
@@ -138,6 +148,24 @@ public final class TripInvitationViewModel {
             scheduleFailure = error
             return nil
         }
+    }
+
+    /// 참여한 확정 여행에서 나간다(동행자). 버튼의 Task 에서 부른다. 상세의 `TripDetailViewModel.leave()` 와 같은 경로다.
+    ///
+    /// - Returns: 나갔으면 `true`. 화면이 모달을 닫는다. 진행 중이거나 일정 화면이 아니거나 실패하면 `false` 이고,
+    ///   실패는 `leaveFailure` 알림을 띄운다.
+    public func leave() async -> Bool {
+        guard !isLeaving, case let .joinedConfirmed(state) = state else { return false }
+        isLeaving = true
+        do {
+            try await tripRepository.leaveTrip(id: state.trip.id)
+        } catch {
+            isLeaving = false
+            leaveFailure = error
+            return false
+        }
+        // 성공하면 모달이 닫히는 동안에도 버튼을 막아 둔다. 이 ViewModel 은 모달과 함께 사라진다.
+        return true
     }
 
     private func apply(joinFailure error: TripInvitationError) {
