@@ -44,8 +44,8 @@ public final class MyWithdrawViewModel {
             provider = try await memberRepository.fetchMe().provider
         } catch .termsNotAgreed {
             // 약관 미동의 회원은 내 정보를 받을 수 없지만 서버는 약관 전 탈퇴를 허용한다.
-            // 가입 경로를 몰라 토큰 없이 탈퇴한다. 네이버 회원이면 네이버 연결 해제가 빠질 수 있다(결정 기록 M1).
-            provider = nil
+            // 로그인 때 기기에 보관한 가입 경로를 쓴다. 보관한 값이 없으면(보관 전 세션) 토큰 없이 탈퇴한다(결정 기록 M1).
+            provider = await authRepository.signedInProvider()
         } catch {
             failure = .retryable
             return
