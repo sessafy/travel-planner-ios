@@ -232,6 +232,36 @@ struct AppRouterTests {
         #expect(router[path: .home].isEmpty)
     }
 
+    @Test("탭을 고르면 선택 탭이 바뀐다")
+    func selectTab_my_selectsMyTab() {
+        let router = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
+
+        router.selectTab(.my)
+
+        #expect(router.selectedTab == .my)
+    }
+
+    @Test("탭을 골라도 떠난 탭의 스택은 그대로다")
+    func selectTab_withHomeStack_keepsHomePath() {
+        let router = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
+        router[path: .home] = detailPath
+
+        router.selectTab(.my)
+
+        #expect(router[path: .home] == detailPath)
+    }
+
+    @Test("탭을 골라도 떠 있는 모달은 그대로다")
+    func selectTab_withPresented_keepsModal() {
+        let router = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
+        let modal = PresentedRoute(root: .trip(.detail(id: TripID(9))), style: .sheet)
+        router.presented = modal
+
+        router.selectTab(.my)
+
+        #expect(router.presented?.id == modal.id)
+    }
+
     private static func readyRouter() -> AppRouter {
         let router = AppRouter(gate: AllowAllDeepLinkGate())
         router.markReady()

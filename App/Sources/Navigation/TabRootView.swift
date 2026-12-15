@@ -25,7 +25,9 @@ struct TabRootView: View {
     private var root: some View {
         switch tab {
         case .home:
-            container.makeHomeView(router: router.router(for: tab))
+            container.makeHomeView(router: router.router(for: tab)) { [router] in
+                router.selectTab(.my)
+            }
         case .my:
             container.makeMyView(router: router.router(for: tab), session: router)
                 .accessibilityIdentifier(UITestLaunchArgument.myRootIdentifier)

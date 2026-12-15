@@ -36,7 +36,9 @@ struct HomeDemoApp: App {
             NavigationStack(path: $router.path) {
                 HomeView(
                     viewModel: HomeViewModel(tripRepository: tripRepository, memberRepository: StubMemberRepository()),
-                    router: router
+                    router: router,
+                    // 데모에는 탭이 없다.
+                    onProfile: {}
                 )
                 .navigationDestination(for: TripRoute.self) { route in
                     Text(String(describing: route))
