@@ -34,6 +34,10 @@ extension TripError {
             String(localized: "이미 확정이 취소된 여행이에요.", bundle: .module)
         case .invalidScheduleDay:
             String(localized: "여행 기간에 없는 날이에요. 기간이 바뀌었는지 확인해주세요.", bundle: .module)
+        case .scheduleOrderMismatch:
+            String(localized: "일정이 바뀌어 다시 불러왔어요. 다시 옮겨 주세요.", bundle: .module)
+        case .scheduleItemNotFound:
+            String(localized: "이미 일정에서 빠진 장소예요.", bundle: .module)
         case .unavailable:
             String(localized: "잠시 후 다시 시도해주세요.", bundle: .module)
         }

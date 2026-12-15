@@ -67,6 +67,8 @@ public final class TripDetailViewModel {
     /// 반응 저장이 실패할 때마다 1 씩 는다. 화면은 이 값이 바뀌면 칩 선택을 읽은 값으로 되돌린다.
     /// 다시 읽은 값이 이전과 같으면 `state` 가 바뀌지 않아 화면이 되돌릴 계기가 없기 때문이다.
     public private(set) var reactionRollbackCount = 0
+    /// 일정 순서 저장이 진행 중이다. 끝날 때까지 다음 순서 바꾸기를 받지 않는다(결정 D8).
+    public private(set) var isReorderingSchedule = false
 
     @ObservationIgnored private let tripRepository: any TripRepository
     @ObservationIgnored private let candidateRepository: any CandidateRepository
@@ -286,6 +288,66 @@ public final class TripDetailViewModel {
         case .companion:
             [.leave]
         }
+    }
+}
+
+// MARK: - 일정 순서 바꾸기
+
+/// 클래스 본문 길이 제한(type_body_length) 때문에 같은 파일의 extension 으로 나눈다. private 상태를 함께 쓴다.
+public extension TripDetailViewModel {
+    /// 끌어 놓기에서 부른다. 그날 순서를 곧바로 바꿔 보이고, 저장은 화면 수명과 분리된 Task 에서 한다(결정 D6).
+    ///
+    /// 화면이 아직 없거나, 순서 저장이 진행 중이거나, 순서가 지금과 같거나, 항목이 그날 것과 다르면 아무것도 하지 않고
+    /// `nil` 을 돌려준다. 돌려주는 Task 는 테스트가 저장 끝을 기다리는 데 쓴다.
+    @discardableResult
+    func startReorder(day: Int, itemIDs: [ScheduleItemID]) -> Task<Void, Never>? {
+        guard case let .loaded(current, isRefreshing) = state,
+              !isReorderingSchedule,
+              let previousIDs = current.scheduleDays.first(where: { $0.id == day })?.places.map(\.id),
+              previousIDs != itemIDs,
+              let reordered = current.reorderingPlaces(day: day, to: itemIDs)
+        else { return nil }
+        state = .loaded(reordered, isRefreshing: isRefreshing)
+        isReorderingSchedule = true
+        return Task { await saveOrder(day: day, itemIDs: itemIDs, previousIDs: previousIDs) }
+    }
+
+    /// 접근성 동작(위로/아래로 옮기기)에서 부른다. 그날 안에서 `offset` 만큼 옮긴 순서로 `startReorder` 를 부른다.
+    /// 범위를 벗어나면(첫 행을 위로, 마지막 행을 아래로) `nil` 이다.
+    @discardableResult
+    func moveScheduleItem(day: Int, itemID: ScheduleItemID, by offset: Int) -> Task<Void, Never>? {
+        guard case let .loaded(current, _) = state,
+              var itemIDs = current.scheduleDays.first(where: { $0.id == day })?.places.map(\.id),
+              let from = itemIDs.firstIndex(of: itemID)
+        else { return nil }
+        let destination = from + offset
+        guard itemIDs.indices.contains(destination) else { return nil }
+        itemIDs.remove(at: from)
+        itemIDs.insert(itemID, at: destination)
+        return startReorder(day: day, itemIDs: itemIDs)
+    }
+
+    /// 새 순서가 이미 보이는 상태에서 저장한다. 성공하면 변경 알림의 다시 읽기가 맞추고,
+    /// 실패하면 알림을 띄우고 그날 순서를 되돌린 뒤 다시 읽는다.
+    private func saveOrder(day: Int, itemIDs: [ScheduleItemID], previousIDs: [ScheduleItemID]) async {
+        do {
+            _ = try await scheduleRepository.reorderScheduleItems(tripID: id, day: day, itemIDs: itemIDs)
+            isReorderingSchedule = false
+        } catch {
+            failure = error
+            restoreOrder(day: day, to: previousIDs)
+            isReorderingSchedule = false
+            await reload(showsFailure: false)
+        }
+    }
+
+    /// 실패한 순서 저장 앞의 순서로 되돌린다. 그사이 다시 읽기로 항목이 바뀌었으면 되돌릴 수 없어 두고,
+    /// 바로 뒤의 다시 읽기가 서버 값으로 맞춘다.
+    private func restoreOrder(day: Int, to previousIDs: [ScheduleItemID]) {
+        guard case let .loaded(current, isRefreshing) = state,
+              let restored = current.reorderingPlaces(day: day, to: previousIDs)
+        else { return }
+        state = .loaded(restored, isRefreshing: isRefreshing)
     }
 }
 

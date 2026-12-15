@@ -109,7 +109,8 @@ struct TripDemoApp: App {
             TripPlaceSuggestView(viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.pop() }))
         case .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:
             candidateScreen(for: route, router: router)
-        case .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule:
+        case .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule,
+             .removeScheduleItem:
             scheduleScreen(for: route, router: router)
         }
     }
@@ -150,7 +151,8 @@ struct TripDemoApp: App {
                 router: router
             )
         case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions, .suggestPlace,
-             .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule:
+             .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule,
+             .removeScheduleItem:
             // `screen(for:router:)` 가 직접 그리거나 일정 쪽으로 넘긴다. 여기로 오지 않는다.
             EmptyView()
         }
@@ -178,6 +180,17 @@ struct TripDemoApp: App {
                     scheduleRepository: scheduleRepository,
                     onAdded: { router.dismiss() }
                 ),
+                router: router
+            )
+        case let .removeScheduleItem(tripID, itemID, placeName):
+            TripScheduleItemRemovePopup(
+                viewModel: TripScheduleItemRemoveViewModel(
+                    tripID: tripID,
+                    itemID: itemID,
+                    scheduleRepository: scheduleRepository,
+                    onRemoved: { router.dismiss() }
+                ),
+                placeName: placeName,
                 router: router
             )
         case let .confirmSchedule(id):

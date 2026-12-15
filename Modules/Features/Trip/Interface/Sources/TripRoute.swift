@@ -49,6 +49,8 @@ public enum TripRoute: Route {
     case cancelConfirmation(id: TripID)
     /// 그날 일정에 넣을 후보 선택 팝업. `day` 는 DAY 번호(1부터)다.
     case pickCandidates(tripID: TripID, day: Int)
+    /// 일정 항목 빼기 확인 팝업. `placeName` 은 제목에 쓴다(일정 항목 하나를 읽는 API 가 없다).
+    case removeScheduleItem(tripID: TripID, itemID: ScheduleItemID, placeName: String)
     /// 일정 확정 확인 팝업.
     case confirmSchedule(id: TripID)
     /// 동행자가 1명이라 확정할 수 없다는 팝업.

@@ -70,7 +70,8 @@ extension AppContainer {
             TripPlaceSuggestView(viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.pop() }))
         case .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:
             makeCandidateView(for: route, router: router)
-        case .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule:
+        case .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule,
+             .removeScheduleItem:
             makeScheduleView(for: route, router: router)
         }
     }
@@ -111,7 +112,8 @@ extension AppContainer {
                 router: router
             )
         case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions, .suggestPlace,
-             .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule:
+             .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule,
+             .removeScheduleItem:
             // `makeView(for:router:)` 가 직접 그리거나 일정 쪽으로 넘긴다. 여기로 오지 않는다.
             EmptyView()
         }
@@ -133,6 +135,17 @@ extension AppContainer {
         case let .pickCandidates(tripID, day):
             TripCandidatePickerPopup(
                 viewModel: candidatePickerViewModel(tripID: tripID, day: day, onAdded: { router.dismiss() }),
+                router: router
+            )
+        case let .removeScheduleItem(tripID, itemID, placeName):
+            TripScheduleItemRemovePopup(
+                viewModel: TripScheduleItemRemoveViewModel(
+                    tripID: tripID,
+                    itemID: itemID,
+                    scheduleRepository: scheduleRepository,
+                    onRemoved: { router.dismiss() }
+                ),
+                placeName: placeName,
                 router: router
             )
         case let .confirmSchedule(id):

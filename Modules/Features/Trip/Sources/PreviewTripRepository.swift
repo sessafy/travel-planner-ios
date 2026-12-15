@@ -91,6 +91,18 @@ struct PreviewTripRepository: TripRepository, CandidateRepository, ScheduleRepos
         throw .unavailable
     }
 
+    func reorderScheduleItems(
+        tripID _: TripID,
+        day _: Int,
+        itemIDs _: [ScheduleItemID]
+    ) async throws(TripError) -> ScheduleDay {
+        throw .unavailable
+    }
+
+    func removeScheduleItem(tripID _: TripID, itemID _: ScheduleItemID) async throws(TripError) {
+        throw .unavailable
+    }
+
     func confirmTrip(tripID _: TripID) async throws(TripError) -> TripDetail {
         throw .unavailable
     }

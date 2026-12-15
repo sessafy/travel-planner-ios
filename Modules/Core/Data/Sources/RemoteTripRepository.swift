@@ -259,12 +259,14 @@ public struct RemoteTripRepository: TripRepository {
         }
     }
 
-    /// 404 는 CANDIDATE_NOT_FOUND 와 TRIP_NOT_FOUND 두 가지다. code 를 못 읽거나 모르는 값이면 여행이 없는 것으로 본다.
+    /// 404 는 CANDIDATE_NOT_FOUND, SCHEDULE_ITEM_NOT_FOUND, TRIP_NOT_FOUND 세 가지다. code 를 못 읽거나 모르는 값이면 여행이 없는 것으로 본다.
     /// 후보·일정 extension 이 함께 쓴다.
     static func notFoundError(code: String?) -> TripError {
         switch code {
         case TripErrorCode.candidateNotFound:
             .candidateNotFound
+        case TripErrorCode.scheduleItemNotFound:
+            .scheduleItemNotFound
         case TripErrorCode.tripNotFound:
             .notFound
         default:
@@ -305,4 +307,6 @@ enum TripErrorCode {
     static let notEnoughMembers = "NOT_ENOUGH_MEMBERS"
     static let tripNotConfirmed = "TRIP_NOT_CONFIRMED"
     static let invalidScheduleDay = "INVALID_SCHEDULE_DAY"
+    static let scheduleOrderMismatch = "SCHEDULE_ORDER_MISMATCH"
+    static let scheduleItemNotFound = "SCHEDULE_ITEM_NOT_FOUND"
 }

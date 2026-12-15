@@ -8,7 +8,8 @@ import SwiftUI
 
 /// 일정 탭의 장소 한 줄. 번호 원과 점선 연결선, 장소명·주소, 손잡이 아이콘.
 ///
-/// 순서 바꾸기 동작은 아직 없다. 손잡이는 모양만 그린다.
+/// 순서 바꾸기는 `TripScheduleReorderList` 가 이 행을 셀에 넣고 셀 accessory 손잡이로 한다. 그때는 `showsHandle` 을 끈다.
+/// 여기 손잡이는 모양만 그린다(동작 없음).
 struct TripScheduleRow: View {
     let number: Int
     let place: TripSchedulePlace

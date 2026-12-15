@@ -207,6 +207,25 @@
             return scheduleDay
         }
 
+        /// 고정 일정의 그날 항목을 받은 순서로 늘어놓는다. 고정값 자체는 바뀌지 않아 다시 읽으면 원래 순서다.
+        func reorderScheduleItems(
+            tripID _: TripID,
+            day: Int,
+            itemIDs: [ScheduleItemID]
+        ) async throws(TripError) -> ScheduleDay {
+            guard let scheduleDay = StubSchedule.days.first(where: { $0.day == day }) else {
+                throw .invalidScheduleDay
+            }
+            let items = itemIDs.compactMap { id in scheduleDay.items.first { $0.id == id } }
+            guard items.count == scheduleDay.items.count else {
+                throw .scheduleOrderMismatch
+            }
+            return ScheduleDay(day: scheduleDay.day, date: scheduleDay.date, items: items)
+        }
+
+        /// 고정 일정은 바뀌지 않는다. 성공만 돌려준다.
+        func removeScheduleItem(tripID _: TripID, itemID _: ScheduleItemID) async throws(TripError) {}
+
         func confirmTrip(tripID: TripID) async throws(TripError) -> TripDetail {
             detail(id: tripID, phase: .confirmed)
         }

@@ -46,6 +46,7 @@ public struct TripDetailView: View {
                     reactionRollbackCount: viewModel.reactionRollbackCount,
                     onSelectMenuItem: select,
                     onReact: react,
+                    scheduleReorder: scheduleReorder,
                     refresh: { await viewModel.refresh() }
                 )
             }
@@ -128,6 +129,26 @@ public struct TripDetailView: View {
         viewModel.startReaction(candidateID: candidate.id, reaction: reaction)
     }
 
+    /// 일정 순서 바꾸기·빼기. 순서 저장은 화면 수명과 분리된 Task 에서 돈다(`startReorder`).
+    /// 빼기는 확인 팝업을 띄우기만 한다. 팝업이 뺀 뒤 변경 알림으로 다시 읽는다.
+    private var scheduleReorder: TripScheduleList.ReorderActions {
+        TripScheduleList.ReorderActions(
+            isLocked: viewModel.isReorderingSchedule,
+            onReorder: { [viewModel] day, itemIDs in
+                viewModel.startReorder(day: day, itemIDs: itemIDs)
+            },
+            onRemove: { [viewModel, router] place in
+                router.present(
+                    TripRoute.removeScheduleItem(tripID: viewModel.id, itemID: place.id, placeName: place.name),
+                    style: .popup
+                )
+            },
+            onMove: { [viewModel] day, itemID, offset in
+                viewModel.moveScheduleItem(day: day, itemID: itemID, by: offset)
+            }
+        )
+    }
+
     /// 팝업을 닫고 변경을 시작한다. 화면 수명과 분리하려고 `.task` 가 아닌 Task 로 부른다.
     private func confirm(_ item: TripDetailMenuItem) {
         confirmation = nil
@@ -172,6 +193,7 @@ private struct TripDetailContent: View {
         reactionRollbackCount: Int,
         onSelectMenuItem: @escaping (TripDetailMenuItem) -> Void,
         onReact: @escaping (TripCandidate, TripReaction?) -> Void,
+        scheduleReorder: TripScheduleList.ReorderActions,
         refresh: @escaping () async -> Void
     ) {
         self.state = state
@@ -182,6 +204,7 @@ private struct TripDetailContent: View {
         self.reactionRollbackCount = reactionRollbackCount
         self.onSelectMenuItem = onSelectMenuItem
         self.onReact = onReact
+        self.scheduleReorder = scheduleReorder
         self.refresh = refresh
         _reactions = State(initialValue: Self.reactions(of: state.candidates))
         _selectedDayID = State(initialValue: state.scheduleDays.first?.id)
@@ -195,6 +218,7 @@ private struct TripDetailContent: View {
     private let reactionRollbackCount: Int
     private let onSelectMenuItem: (TripDetailMenuItem) -> Void
     private let onReact: (TripCandidate, TripReaction?) -> Void
+    private let scheduleReorder: TripScheduleList.ReorderActions
     private let refresh: () async -> Void
 
     @State private var tab = TripDetailTab.candidates
@@ -325,7 +349,8 @@ private struct TripDetailContent: View {
                     isEditable: !isConfirmed && state.isPlanner,
                     onAddPlace: { day in
                         router.present(TripRoute.pickCandidates(tripID: state.id, day: day.id), style: .popup)
-                    }
+                    },
+                    reorder: scheduleReorder
                 )
             }
         }
@@ -434,6 +459,7 @@ private struct TripDetailContent: View {
             reactionRollbackCount: 0,
             onSelectMenuItem: { _ in },
             onReact: { _, _ in },
+            scheduleReorder: TripScheduleList.ReorderActions(),
             refresh: {}
         )
     }

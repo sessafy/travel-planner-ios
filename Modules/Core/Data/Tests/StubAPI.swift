@@ -41,6 +41,8 @@ struct StubAPI: APIProtocol {
     private let getReactionStatus: Result<Operations.GetReactionStatus.Output, any Error>?
     private let getSchedule: Result<Operations.GetSchedule.Output, any Error>?
     private let addScheduleItems: Result<Operations.AddScheduleItems.Output, any Error>?
+    private let reorderScheduleItems: Result<Operations.ReorderScheduleItems.Output, any Error>?
+    private let removeScheduleItem: Result<Operations.RemoveScheduleItem.Output, any Error>?
     private let confirmTrip: Result<Operations.ConfirmTrip.Output, any Error>?
     private let cancelConfirmation: Result<Operations.CancelConfirmation.Output, any Error>?
 
@@ -71,6 +73,8 @@ struct StubAPI: APIProtocol {
         getReactionStatus: Result<Operations.GetReactionStatus.Output, any Error>? = nil,
         getSchedule: Result<Operations.GetSchedule.Output, any Error>? = nil,
         addScheduleItems: Result<Operations.AddScheduleItems.Output, any Error>? = nil,
+        reorderScheduleItems: Result<Operations.ReorderScheduleItems.Output, any Error>? = nil,
+        removeScheduleItem: Result<Operations.RemoveScheduleItem.Output, any Error>? = nil,
         confirmTrip: Result<Operations.ConfirmTrip.Output, any Error>? = nil,
         cancelConfirmation: Result<Operations.CancelConfirmation.Output, any Error>? = nil
     ) {
@@ -100,6 +104,8 @@ struct StubAPI: APIProtocol {
         self.getReactionStatus = getReactionStatus
         self.getSchedule = getSchedule
         self.addScheduleItems = addScheduleItems
+        self.reorderScheduleItems = reorderScheduleItems
+        self.removeScheduleItem = removeScheduleItem
         self.confirmTrip = confirmTrip
         self.cancelConfirmation = cancelConfirmation
     }
@@ -225,6 +231,18 @@ struct StubAPI: APIProtocol {
         return try result(addScheduleItems, "addScheduleItems")
     }
 
+    func reorderScheduleItems(
+        _ input: Operations.ReorderScheduleItems.Input
+    ) async throws -> Operations.ReorderScheduleItems.Output {
+        await recorder.record(reorderScheduleItems: input)
+        return try result(reorderScheduleItems, "reorderScheduleItems")
+    }
+
+    func removeScheduleItem(_ input: Operations.RemoveScheduleItem.Input) async throws -> Operations.RemoveScheduleItem.Output {
+        await recorder.record(removeScheduleItem: input)
+        return try result(removeScheduleItem, "removeScheduleItem")
+    }
+
     func confirmTrip(_ input: Operations.ConfirmTrip.Input) async throws -> Operations.ConfirmTrip.Output {
         await recorder.record(confirmTrip: input)
         return try result(confirmTrip, "confirmTrip")
@@ -244,14 +262,6 @@ struct StubAPI: APIProtocol {
     func updateCandidate(_ input: Operations.UpdateCandidate.Input) async throws -> Operations.UpdateCandidate.Output {
         await recorder.record(updateCandidate: input)
         return try result(updateCandidate, "updateCandidate")
-    }
-
-    func reorderScheduleItems(_: Operations.ReorderScheduleItems.Input) async throws -> Operations.ReorderScheduleItems.Output {
-        try result(nil, "reorderScheduleItems")
-    }
-
-    func removeScheduleItem(_: Operations.RemoveScheduleItem.Input) async throws -> Operations.RemoveScheduleItem.Output {
-        try result(nil, "removeScheduleItem")
     }
 
     private func result<Output>(_ result: Result<Output, any Error>?, _ operationID: String) throws -> Output {
@@ -288,6 +298,8 @@ extension StubAPI {
         private(set) var getReactionStatusInputs: [Operations.GetReactionStatus.Input] = []
         private(set) var getScheduleInputs: [Operations.GetSchedule.Input] = []
         private(set) var addScheduleItemsInputs: [Operations.AddScheduleItems.Input] = []
+        private(set) var reorderScheduleItemsInputs: [Operations.ReorderScheduleItems.Input] = []
+        private(set) var removeScheduleItemInputs: [Operations.RemoveScheduleItem.Input] = []
         private(set) var confirmTripInputs: [Operations.ConfirmTrip.Input] = []
         private(set) var cancelConfirmationInputs: [Operations.CancelConfirmation.Input] = []
 
@@ -377,6 +389,14 @@ extension StubAPI {
 
         func record(addScheduleItems input: Operations.AddScheduleItems.Input) {
             addScheduleItemsInputs.append(input)
+        }
+
+        func record(reorderScheduleItems input: Operations.ReorderScheduleItems.Input) {
+            reorderScheduleItemsInputs.append(input)
+        }
+
+        func record(removeScheduleItem input: Operations.RemoveScheduleItem.Input) {
+            removeScheduleItemInputs.append(input)
         }
 
         func record(confirmTrip input: Operations.ConfirmTrip.Input) {
