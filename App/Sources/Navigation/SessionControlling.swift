@@ -19,4 +19,8 @@ protocol SessionControlling: AnyObject {
     func completeSignIn()
     /// 로그아웃·탈퇴 뒤 로그인 화면으로 돌아간다. 탭 스택과 모달을 비운다.
     func signOut()
+    /// 탭을 보는 중 약관 재동의가 필요해졌다(내 정보 조회가 `TERMS_NOT_AGREED`).
+    /// 토큰은 그대로 두고 탭을 내린 뒤, 로그인 화면 위에 재동의 화면을 올린다. 동의하면 `completeSignIn()` 으로 탭에 돌아오고,
+    /// 뒤로 가면 재동의 화면이 로그아웃한다. 탭 단계가 아니면 아무 일도 하지 않는다(여러 화면이 함께 알려도 한 번만 바뀐다).
+    func requireTermsReagreement()
 }
