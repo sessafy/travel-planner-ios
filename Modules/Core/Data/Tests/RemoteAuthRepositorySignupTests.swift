@@ -80,7 +80,12 @@ struct RemoteAuthRepositorySignupTests {
 
     private func makeRepository(client: StubAPI) -> RemoteAuthRepository {
         let session = AuthSession(store: store, refresh: { _ in throw AuthenticationError.refreshFailed })
-        return RemoteAuthRepository(client: client, session: session, reporter: reporter)
+        return RemoteAuthRepository(
+            client: client,
+            session: session,
+            providerStore: InMemorySignInProviderStore(),
+            reporter: reporter
+        )
     }
 }
 

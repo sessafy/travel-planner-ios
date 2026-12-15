@@ -42,8 +42,11 @@ public struct RemoteMemberRepository: MemberRepository {
                 throw .unavailable
             }
             return response.toDomain()
-        case .forbidden:
-            throw .termsNotAgreed
+        case let .forbidden(forbidden):
+            // 서버는 TERMS_NOT_AGREED 를 이 operation 에서만 보낸다. 약관 재동의로 보낼 것은 이 code 하나뿐이고,
+            // 다른 code 나 읽을 수 없는 본문은 재동의가 아니므로 다시 시도로 둔다.
+            let code = try? forbidden.body.json.code
+            throw code == MemberErrorCode.termsNotAgreed ? .termsNotAgreed : .unavailable
         case .unauthorized, .undocumented:
             // 서버가 돌려준 응답이라 서버 로그에 남는다. 클라이언트는 보고하지 않는다.
             throw .unavailable
@@ -75,8 +78,13 @@ public struct RemoteMemberRepository: MemberRepository {
         case .conflict:
             throw .duplicateNickname
         case .unauthorized, .undocumented:
-            // 명세에 403 이 없어 TERMS_NOT_AGREED 도 여기로 온다. 약관 동의 화면 이동은 getMe 의 403 이 맡는다.
+            // 명세에 403 이 없어 .undocumented 다. 서버는 TERMS_NOT_AGREED 를 내 정보 조회에서만 보내고, 재동의 이동은 fetchMe 가 맡는다.
             throw .unavailable
         }
     }
+}
+
+/// 내 정보 조회의 실패 code 중 화면이 구분하는 것.
+private enum MemberErrorCode {
+    static let termsNotAgreed = "TERMS_NOT_AGREED"
 }

@@ -13,7 +13,7 @@ extension AppContainer {
     /// 스텁이라 `UITestLaunchArgument.sampleEmptyHome` 이면 빈 목록이 온다(`makeUITestAuth(arguments:)`).
     func makeHomeView(router: any Routing) -> HomeView {
         HomeView(
-            viewModel: HomeViewModel(tripRepository: tripRepository, memberRepository: memberRepository),
+            viewModel: HomeViewModel(tripRepository: tripRepository, memberRepository: memberRepositories.signaling),
             router: router
         )
     }

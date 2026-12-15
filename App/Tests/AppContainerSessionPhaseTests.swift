@@ -175,32 +175,6 @@ struct AppContainerSessionPhaseTests {
     }
 }
 
-/// 받은 호출을 기록한다. `phase` 는 테스트가 정한 값에서 시작하고, `signOut()` 이 로그인 화면으로 바꾼다.
-@MainActor
-private final class SpySessionControlling: SessionControlling {
-    var phase: LaunchPhase
-    private(set) var finishSplashCalls: [Bool] = []
-    private(set) var completeSignInCount = 0
-    private(set) var signOutCount = 0
-
-    init(phase: LaunchPhase) {
-        self.phase = phase
-    }
-
-    func finishSplash(isSignedIn: Bool) {
-        finishSplashCalls.append(isSignedIn)
-    }
-
-    func completeSignIn() {
-        completeSignInCount += 1
-    }
-
-    func signOut() {
-        signOutCount += 1
-        phase = .signedOut
-    }
-}
-
 /// 스플래시 대기가 끝난 순간 스플래시가 이미 넘어갔는지 기록한다.
 @MainActor
 private final class SplashProbe {

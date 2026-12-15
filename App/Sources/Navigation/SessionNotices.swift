@@ -9,8 +9,8 @@ import Observation
 /// 세션 상태 때문에 사용자에게 알릴 것. 세션 상태 구독(`AppContainer.followSessionStatuses`)이 채우고
 /// `RootView` 가 단계 분기 바깥에서 보여 준다.
 ///
-/// 피처와 `Routing` 은 세션을 모른다. 세션 이벤트에서 나오는 안내는 모두 이 객체에 모은다
-/// (약관 재동의 안내도 같은 객체와 같은 표시 층을 쓴다).
+/// 피처와 `Routing` 은 세션을 모른다. 세션 이벤트에서 나오는 안내는 모두 이 객체에 모은다.
+/// 약관 재동의는 안내가 아니라 화면 전환이라 여기 두지 않는다(`SessionControlling.requireTermsReagreement()`).
 @MainActor
 @Observable
 final class SessionNotices {

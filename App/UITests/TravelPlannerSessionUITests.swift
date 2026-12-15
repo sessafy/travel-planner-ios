@@ -94,6 +94,36 @@ final class TravelPlannerSessionUITests: XCTestCase {
         XCTAssertFalse(expiryToast.exists)
     }
 
+    /// 홈 인사말의 내 정보 조회가 약관 미동의로 실패하면 탭을 내리고 재동의 화면으로 간다. 동의하면 홈으로 돌아온다.
+    func testTermsNotAgreed_agreeing_returnsToHome() {
+        launch(extraArguments: [UITestLaunchArgument.termsReagreementRequired])
+        tapAppleSignIn()
+
+        let agreeAll = app.descendants(matching: .any)[Label.agreeAll].firstMatch
+        XCTAssertTrue(agreeAll.waitForExistence(timeout: Timeout.element))
+        XCTAssertFalse(app.buttons[Label.myTab].exists)
+        agreeAll.tap()
+        app.buttons[Label.agreeAndStart].tap()
+
+        XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
+        XCTAssertTrue(agreeAll.waitForNonExistence(timeout: Timeout.element))
+    }
+
+    /// 재동의 화면에서 뒤로 가면 로그아웃하고 로그인 화면이 남는다. 사용자가 고른 것이라 만료 안내가 없다.
+    func testTermsNotAgreed_goingBack_returnsToLoginWithoutToast() {
+        launch(extraArguments: [UITestLaunchArgument.termsReagreementRequired])
+        tapAppleSignIn()
+
+        let agreeAll = app.descendants(matching: .any)[Label.agreeAll].firstMatch
+        XCTAssertTrue(agreeAll.waitForExistence(timeout: Timeout.element))
+        // 로그인 화면은 제목이 없어 시스템 뒤로 가기 버튼에 이름이 없다. 시스템이 붙이는 식별자로 찾는다.
+        app.buttons[SessionLabel.backButtonIdentifier].tap()
+
+        XCTAssertTrue(app.buttons[Label.appleSignIn].waitForExistence(timeout: Timeout.element))
+        XCTAssertTrue(agreeAll.waitForNonExistence(timeout: Timeout.element))
+        XCTAssertFalse(expiryToast.exists)
+    }
+
     /// 빈 상태에서는 헤더 버튼을 숨겨 "새 여행 만들기"가 한 번만 잡혀야 한다.
     func testEmptyHome_showsSingleNewTripButton_thatPushesCreate() {
         launch(extraArguments: [UITestLaunchArgument.sampleEmptyHome])
@@ -136,10 +166,14 @@ final class TravelPlannerSessionUITests: XCTestCase {
     }
 
     private func signIn() {
+        tapAppleSignIn()
+        XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
+    }
+
+    private func tapAppleSignIn() {
         let apple = app.buttons[Label.appleSignIn]
         XCTAssertTrue(apple.waitForExistence(timeout: Timeout.element))
         apple.tap()
-        XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
     }
 }
 
@@ -147,4 +181,5 @@ private enum SessionLabel {
     static let expiredToastTitle = "로그인이 만료됐어요"
     static let profileEdit = "프로필 변경"
     static let save = "저장"
+    static let backButtonIdentifier = "BackButton"
 }

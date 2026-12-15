@@ -247,7 +247,12 @@ struct RemoteAuthRepositoryTests {
     @Test("상태 구독을 취소하면 AuthSession 의 구독도 정리된다")
     func sessionStatuses_cancelled_releasesSessionSubscription() async {
         let session = makeSession(store: store)
-        let repository = RemoteAuthRepository(client: StubAPI(), session: session, reporter: reporter)
+        let repository = RemoteAuthRepository(
+            client: StubAPI(),
+            session: session,
+            providerStore: InMemorySignInProviderStore(),
+            reporter: reporter
+        )
         let statuses = await repository.sessionStatuses()
         let consumer = Task {
             for await _ in statuses {}
@@ -280,7 +285,12 @@ struct RemoteAuthRepositoryTests {
     }
 
     private func makeRepository(store: (any TokenStore)? = nil, client: StubAPI) -> RemoteAuthRepository {
-        RemoteAuthRepository(client: client, session: makeSession(store: store ?? self.store), reporter: reporter)
+        RemoteAuthRepository(
+            client: client,
+            session: makeSession(store: store ?? self.store),
+            providerStore: InMemorySignInProviderStore(),
+            reporter: reporter
+        )
     }
 
     private func makeSession(store: any TokenStore) -> AuthSession {

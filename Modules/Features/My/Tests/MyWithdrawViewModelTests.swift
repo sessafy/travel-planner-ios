@@ -76,9 +76,42 @@ struct MyWithdrawViewModelTests {
         #expect(viewModel.failure == .retryable)
     }
 
-    /// 약관 미동의 회원은 내 정보를 받을 수 없지만 서버는 약관 전 탈퇴를 허용한다. 가입 경로를 몰라 토큰 없이 보낸다.
+    /// 약관 미동의 회원은 내 정보를 받을 수 없지만 서버는 약관 전 탈퇴를 허용한다.
+    /// 로그인 때 보관한 가입 경로가 네이버면 네이버 토큰을 받아 보낸다.
     @Test
-    func withdraw_termsNotAgreed_sendsNilTokenWithoutFailure() async {
+    func withdraw_termsNotAgreedStoredNaver_sendsNaverToken() async {
+        let auth = SpyAuthRepository(signedInProvider: .naver)
+        let credential = SocialCredential.naver(accessToken: Fixture.naverToken)
+        let viewModel = MyWithdrawViewModel(
+            memberRepository: StubMemberRepository(fetchMeResult: .failure(.termsNotAgreed)),
+            authRepository: auth,
+            credentialProvider: StubSocialCredentialProvider(results: [.naver: .success(credential)])
+        )
+
+        await viewModel.withdraw()
+
+        #expect(await auth.withdrawnNaverAccessTokens == [Fixture.naverToken])
+        #expect(viewModel.failure == nil)
+    }
+
+    /// 보관한 가입 경로가 카카오면 보낼 토큰이 없다.
+    @Test
+    func withdraw_termsNotAgreedStoredKakao_sendsNilToken() async {
+        let auth = SpyAuthRepository(signedInProvider: .kakao)
+        let viewModel = MyWithdrawViewModel(
+            memberRepository: StubMemberRepository(fetchMeResult: .failure(.termsNotAgreed)),
+            authRepository: auth,
+            credentialProvider: StubSocialCredentialProvider(results: [:])
+        )
+
+        await viewModel.withdraw()
+
+        #expect(await auth.withdrawnNaverAccessTokens == [nil])
+    }
+
+    /// 보관한 가입 경로가 없으면(보관 전 세션) 가입 경로를 몰라 토큰 없이 보낸다.
+    @Test
+    func withdraw_termsNotAgreedNoStoredProvider_sendsNilTokenWithoutFailure() async {
         let auth = SpyAuthRepository()
         let viewModel = MyWithdrawViewModel(
             memberRepository: StubMemberRepository(fetchMeResult: .failure(.termsNotAgreed)),

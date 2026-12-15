@@ -30,7 +30,8 @@ final class AppContainer {
     /// 로그인·로그아웃과 세션 상태. 인증 미들웨어와 같은 `AuthSession` 을 쓴다.
     let authRepository: any AuthRepository
     /// 내 정보 조회, 프로필 변경. 세션은 `authRepository` 가 맡는다.
-    let memberRepository: any MemberRepository
+    /// 화면용(재동의 신호)과 탈퇴용(신호 없음) 저장소, 재동의 신호 스트림을 함께 든다(`MemberRepositories`).
+    let memberRepositories: MemberRepositories
     /// 약관 목록과 동의. 목록은 로그인 전에도 부를 수 있다.
     let termsRepository: any TermsRepository
     /// 여행 목록·상세·만들기·수정·삭제·나가기와 지역. 변경 알림을 앱 전체가 공유하도록 하나만 만든다.
@@ -96,8 +97,15 @@ final class AppContainer {
         )
         let stub = Self.makeUITestAuth(arguments: ProcessInfo.processInfo.arguments)
         authRepository = stub?.auth
-            ?? RemoteAuthRepository(client: client, session: authSession, reporter: diagnosticReporter)
-        memberRepository = stub?.member ?? RemoteMemberRepository(client: client, reporter: diagnosticReporter)
+            ?? RemoteAuthRepository(
+                client: client,
+                session: authSession,
+                providerStore: KeychainSignInProviderStore(service: bundleIdentifier),
+                reporter: diagnosticReporter
+            )
+        memberRepositories = MemberRepositories(
+            base: stub?.member ?? RemoteMemberRepository(client: client, reporter: diagnosticReporter)
+        )
         termsRepository = stub?.terms ?? RemoteTermsRepository(client: client, reporter: diagnosticReporter)
         let trips = Self.makeTripRepositories(client, diagnosticReporter, stub: stub)
         (tripRepository, invitationRepository, candidateRepository, scheduleRepository) = (trips, trips, trips, trips)
@@ -192,6 +200,18 @@ final class AppContainer {
         }
     }
 
+    /// 약관 재동의 신호를 받을 때마다 재동의 화면으로 보낸다. `requests` 가 끝날 때까지 돈다(앱에서는 끝나지 않는다).
+    ///
+    /// `MemberRepositories.reagreementRequests` 는 스트림 하나라 루트에서 한 번만 부른다. 이 Task 가 취소되면
+    /// 스트림이 끝나 이후 신호가 사라진다.
+    /// 탭 단계가 아닐 때 온 신호(이미 재동의 중이거나 로그아웃한 뒤 늦게 도착한 응답)는 `requireTermsReagreement()` 가 무시한다.
+    /// 분기는 `AppContainerTermsReagreementTests` 가 고정한다.
+    static func followTermsReagreementRequests(_ requests: AsyncStream<Void>, session: any SessionControlling) async {
+        for await _ in requests {
+            session.requireTermsReagreement()
+        }
+    }
+
     /// UI 테스트가 로그인 결과 인자로 실행했으면 서버·소셜 SDK 대신 쓸 스텁 인증을 만든다. 아니면 `nil`.
     ///
     /// DEBUG 에서만 인자를 본다. 인자가 여럿이면 탈퇴 계정 → 가입 필요 → 바로 로그인 순으로 고른다
@@ -216,12 +236,16 @@ final class AppContainer {
                 signOutEmitsExpiredFirst: arguments.contains(UITestLaunchArgument.signOutAfterExpiry)
             )
             let expiresOnMy = arguments.contains(UITestLaunchArgument.sessionExpiresOnMy)
+            let member = UITestMemberRepository(
+                expiringAuth: expiresOnMy ? auth : nil,
+                requiresTermsAgreement: arguments.contains(UITestLaunchArgument.termsReagreementRequired)
+            )
             return UITestStubs(
                 auth: auth,
-                terms: UITestTermsRepository(),
+                terms: UITestTermsRepository(agreementMember: member),
                 social: UITestSocialCredentialProvider(),
                 trip: trip,
-                member: UITestMemberRepository(expiringAuth: expiresOnMy ? auth : nil)
+                member: member
             )
         #else
             return nil

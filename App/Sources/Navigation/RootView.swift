@@ -45,6 +45,14 @@ struct RootView: View {
                 }
             )
         }
+        // 내 정보 조회가 약관 미동의로 실패하면 탭을 내리고 로그인 화면 위의 재동의 화면으로 간다.
+        .task {
+            // 스트림이 하나뿐이라 다시 시작되지 않는 이 루트에서만 구독한다(`MemberRepositories.reagreementRequests`).
+            await AppContainer.followTermsReagreementRequests(
+                container.memberRepositories.reagreementRequests,
+                session: router
+            )
+        }
         // 모달 바인딩은 단계 분기 바깥에 둔다. 로그인 화면 위에서 띄운 팝업(탈퇴 계정 차단)도 같은 자리에서 뜬다.
         // 단계가 바뀌면 `AppRouter` 가 모달을 비우므로 이전 단계의 시트가 새 단계 위에 남지 않는다.
         .sheet(item: $router[presented: .sheet]) { presented in
@@ -60,7 +68,8 @@ struct RootView: View {
         // 라우터 팝업과 push 된 화면이 띄운 팝업을 모두 이 층에 그려 탭 바·내비게이션 바까지 덮는다.
         .appPopupHost()
         // 세션 안내도 단계 분기 바깥에 둔다. 만료로 탭 → 로그인 화면으로 넘어가는 전환 중에도 사라지지 않는다.
-        // 만료 때 `AppRouter.signOut()` 이 모달을 먼저 비우므로 시트에 가리지 않는다. 약관 재동의 표시도 이 층에 붙인다.
+        // 만료 때 `AppRouter.signOut()` 이 모달을 먼저 비우므로 시트에 가리지 않는다.
+        // 약관 재동의는 이 층이 아니라 단계 전환(`requireTermsReagreement()`)으로 보인다.
         .appToast(Bindable(container.sessionNotices).toast)
     }
 

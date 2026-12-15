@@ -108,6 +108,10 @@ private struct DemoAuthRepository: AuthRepository {
         await onWithdrawn()
     }
 
+    func signedInProvider() async -> SocialProvider? {
+        await base.signedInProvider()
+    }
+
     func sessionStatuses() async -> AsyncStream<SessionStatus> {
         await base.sessionStatuses()
     }

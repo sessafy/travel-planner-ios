@@ -8,11 +8,12 @@ import Domain
 /// 탈퇴 결과를 주입하고 탈퇴 인자를 기록하는 `AuthRepository`.
 ///
 /// 보낸 값을 확인해야 하는 테스트가 쓴다. 나머지 메서드는 성공하고,
-/// `sessionStatuses()` 는 `.signedIn` 하나를 보낸 뒤 끝난다.
+/// `signedInProvider()` 는 생성할 때 받은 값을, `sessionStatuses()` 는 `.signedIn` 하나를 보낸 뒤 끝난다.
 public actor SpyAuthRepository: AuthRepository {
     public private(set) var withdrawnNaverAccessTokens: [String?] = []
 
     private let withdrawResult: Result<Void, AuthError>
+    private let storedProvider: SocialProvider?
     private var isHoldingWithdrawals = false
     private var heldWithdrawals: [CheckedContinuation<Void, Never>] = []
 
@@ -21,8 +22,10 @@ public actor SpyAuthRepository: AuthRepository {
         heldWithdrawals.count
     }
 
-    public init(withdrawResult: Result<Void, AuthError> = .success(())) {
+    /// - Parameter signedInProvider: 로그인할 때 보관했다고 칠 가입 경로.
+    public init(withdrawResult: Result<Void, AuthError> = .success(()), signedInProvider: SocialProvider? = nil) {
         self.withdrawResult = withdrawResult
+        storedProvider = signedInProvider
     }
 
     /// 이후 `withdraw(naverAccessToken:)` 가 `release()` 까지 응답하지 않게 한다.
@@ -53,6 +56,10 @@ public actor SpyAuthRepository: AuthRepository {
             await withCheckedContinuation { heldWithdrawals.append($0) }
         }
         try withdrawResult.get()
+    }
+
+    public func signedInProvider() async -> SocialProvider? {
+        storedProvider
     }
 
     public func sessionStatuses() async -> AsyncStream<SessionStatus> {

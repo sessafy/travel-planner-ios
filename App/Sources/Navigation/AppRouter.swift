@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import LoginInterface
 import Navigation
 import Observation
 import TripInterface
@@ -176,10 +177,22 @@ final class AppRouter {
     /// 탭 상태를 남기면 다음 로그인 때 이전 스택이 보이므로 모두 비운다.
     /// 로그인 전에 온 링크는 다시 보류해야 하므로 준비 상태도 되돌린다. 탭이 다시 보이면 `markReady()` 가 불린다.
     func signOut() {
+        leaveTabs(authPath: [])
+    }
+
+    /// 로그인 때 재동의와 같은 화면(로그인 화면 위 push)을 쓴다. 탭 단계를 떠나므로 시트를 가진 탭 화면도 함께 빠지고,
+    /// 재동의 중 온 링크는 로그인 전처럼 보류된다. 동의 후 탭이 새로 만들어져 실패 상태로 남은 화면이 없다.
+    func requireTermsReagreement() {
+        guard phase == .signedIn else { return }
+        leaveTabs(authPath: [.login(.termsAgreement(.reagreement))])
+    }
+
+    /// 탭 단계를 떠나 로그인 흐름으로 간다. 모달·탭 스택·선택 탭·준비 상태를 처음으로 되돌린다.
+    private func leaveTabs(authPath: [AppRoute]) {
         presented = nil
         paths = [:]
         selectedTab = .home
-        storedAuthPath = []
+        storedAuthPath = authPath
         isReady = false
         phase = .signedOut
     }

@@ -39,7 +39,7 @@ public final class MyViewModel {
             member = try await memberRepository.fetchMe()
         } catch {
             // 화면이 사라져 `.task` 가 취소된 것은 실패가 아니다. 다시 나타나면 다시 불러온다.
-            // 약관 미동의(403)는 다시 시도할 수 있는 실패로 둔다. 재동의 이동은 후속 작업이다.
+            // 약관 미동의(403)도 여기서는 실패로 둔다. 재동의 이동은 App 이 내 정보 조회 실패에서 맡고, 이 화면은 곧 내려간다.
             if case .loaded = phase {
                 return
             }

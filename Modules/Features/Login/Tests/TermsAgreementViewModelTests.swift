@@ -279,6 +279,9 @@ private actor SpyAuthRepository: AuthRepository {
     }
 
     func withdraw(naverAccessToken _: String?) async throws(AuthError) {}
+    func signedInProvider() async -> SocialProvider? {
+        nil
+    }
 
     func sessionStatuses() async -> AsyncStream<SessionStatus> {
         AsyncStream { $0.finish() }

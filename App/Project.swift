@@ -49,6 +49,7 @@ let project = Project.app(
         .module(.domain), // 테스트가 Domain 타입을 직접 만든다
         .module(.featureFlags), // 플래그 제공자 선택 테스트
         .module(.featureInterface("Login")), // AppRoute 테스트의 LoginRoute
+        .module(.feature("My")), // 탈퇴 뷰모델 배선 테스트의 MyWithdrawViewModel
         .module(.featureInterface("My")), // AppRoute 테스트의 MyRoute
         .module(.featureInterface("Trip")), // Route·라우터 테스트의 TripRoute
         .module(.navigation), // AppRoute 테스트
