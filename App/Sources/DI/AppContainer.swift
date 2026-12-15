@@ -248,12 +248,16 @@ final class AppContainer {
                 signOutEmitsExpiredFirst: arguments.contains(UITestLaunchArgument.signOutAfterExpiry)
             )
             let expiresOnMy = arguments.contains(UITestLaunchArgument.sessionExpiresOnMy)
+            let member = UITestMemberRepository(
+                expiringAuth: expiresOnMy ? auth : nil,
+                requiresTermsAgreement: arguments.contains(UITestLaunchArgument.termsReagreementRequired)
+            )
             return UITestStubs(
                 auth: auth,
-                terms: UITestTermsRepository(),
+                terms: UITestTermsRepository(agreementMember: member),
                 social: UITestSocialCredentialProvider(),
                 trip: trip,
-                member: UITestMemberRepository(expiringAuth: expiresOnMy ? auth : nil)
+                member: member
             )
         #else
             return nil

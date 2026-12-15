@@ -22,6 +22,9 @@ enum UITestLaunchArgument {
     static let sessionExpiresOnMy = "-UITestSessionExpiresOnMy"
     /// 스텁 인증의 로그아웃이 `.expired` 를 먼저 보낸 뒤 `.signedOut` 을 보낸다(access token 이 만료된 채 로그아웃).
     static let signOutAfterExpiry = "-UITestSignOutAfterExpiry"
+    /// 스텁 회원 저장소의 내 정보 조회가 약관 재동의 전까지 약관 미동의(`MemberError.termsNotAgreed`)로 실패한다.
+    /// 로그인 뒤 홈 인사말이 조회하면 재동의 화면으로 간다. 스텁 약관 저장소의 동의가 이를 푼다. 로그인 결과 인자와 함께 쓴다.
+    static let termsReagreementRequired = "-UITestTermsReagreementRequired"
     /// 마이 탭(`AppTab.my`) 루트 화면의 접근성 식별자.
     static let myRootIdentifier = "my.root"
 }

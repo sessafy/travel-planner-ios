@@ -10,7 +10,10 @@
     ///
     /// Release 에는 들어가지 않는다. 스텁 인증으로 실행할 때만 쓴다.
     /// 서버는 1차에 모든 약관을 필수로 주지만, 선택 약관 처리를 함께 확인하려고 하나는 선택으로 둔다.
+    /// 동의를 받으면 `agreementMember` 에 알려 내 정보 조회의 약관 미동의를 푼다(재동의 재현).
     struct UITestTermsRepository: TermsRepository {
+        var agreementMember: UITestMemberRepository?
+
         func fetchTerms() async throws(TermsError) -> [Terms] {
             [
                 Terms(
@@ -32,7 +35,9 @@
             ]
         }
 
-        func agree(_: [TermsAgreement]) async throws(TermsError) {}
+        func agree(_: [TermsAgreement]) async throws(TermsError) {
+            await agreementMember?.agreeToTerms()
+        }
     }
 
     private enum StubTerms {
