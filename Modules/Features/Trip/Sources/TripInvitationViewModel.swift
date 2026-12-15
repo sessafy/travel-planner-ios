@@ -52,7 +52,7 @@ public final class TripInvitationViewModel {
     /// 확정 여행에 참여한 뒤 일정을 읽지 못했다. 참여는 끝났으므로 빈 일정을 그리고 알림만 띄운다.
     /// 알림을 닫으면 `nil` 로 되돌린다.
     public var scheduleFailure: TripError?
-    /// 확정 여행에서 나가는 중이다. 진행 중에는 다시 부르지 않는다.
+    /// 확정 여행에서 나가는 중이거나 이미 나갔다. 그동안에는 다시 부르지 않는다.
     public private(set) var isLeaving = false
     /// 알림으로 보여 줄 나가기 실패. 화면은 일정에 둔다. 알림을 닫으면 `nil` 로 되돌린다.
     public var leaveFailure: TripError?
@@ -157,13 +157,14 @@ public final class TripInvitationViewModel {
     public func leave() async -> Bool {
         guard !isLeaving, case let .joinedConfirmed(state) = state else { return false }
         isLeaving = true
-        defer { isLeaving = false }
         do {
             try await tripRepository.leaveTrip(id: state.trip.id)
         } catch {
+            isLeaving = false
             leaveFailure = error
             return false
         }
+        // 성공하면 모달이 닫히는 동안에도 버튼을 막아 둔다. 이 ViewModel 은 모달과 함께 사라진다.
         return true
     }
 

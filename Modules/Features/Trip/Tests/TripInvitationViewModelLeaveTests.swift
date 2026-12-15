@@ -25,7 +25,21 @@ struct TripInvitationViewModelLeaveTests {
         #expect(didLeave)
         #expect(await trips.calls == [.leaveTrip(detail.id)])
         #expect(viewModel.leaveFailure == nil)
-        #expect(!viewModel.isLeaving)
+        // 모달이 닫히는 동안 버튼이 다시 켜지지 않는다.
+        #expect(viewModel.isLeaving)
+    }
+
+    @Test
+    func leave_진행중중복호출_한번만요청() async {
+        let trips = StubTripRepository()
+        let viewModel = await makeJoinedViewModel(trips: trips)
+
+        async let first = viewModel.leave()
+        async let second = viewModel.leave()
+        let results = await [first, second]
+
+        #expect(results.filter(\.self).count == 1)
+        #expect(await trips.calls == [.leaveTrip(detail.id)])
     }
 
     @Test(arguments: [TripError.unavailable, .notFound, .plannerCannotLeave])
