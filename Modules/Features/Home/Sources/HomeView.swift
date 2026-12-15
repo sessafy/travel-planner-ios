@@ -14,17 +14,21 @@ import TripInterface
 /// 목록은 `HomeViewModel` 이 읽는다. 처음 읽는 동안은 진행 표시를, 실패하면 다시 시도 버튼을 그린다.
 /// 당겨서 새로고침하는 동안에는 목록을 그대로 둔다. 여행이 바뀌면(만들기·수정·삭제·나가기) 목록을 다시 읽는다.
 ///
-/// "새 여행 만들기"와 카드는 `router`로 `TripRoute`를 push 한다. 오른쪽 위 프로필 버튼은 아직 동작이 없다.
+/// "새 여행 만들기"와 카드는 `router`로 `TripRoute`를 push 한다. 오른쪽 위 프로필 버튼은 `onProfile` 을 부른다.
+/// 탭은 App 이 가지므로 홈은 탭을 모른다. App 이 조립하며 마이 탭 전환으로 잇는다(`TabRootView`).
 /// 초대는 링크(딥링크)로만 들어온다. 최종 시안에 초대코드 입력이 없어 홈에서 코드를 받지 않는다.
 public struct HomeView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
-    public init(viewModel: HomeViewModel, router: any Routing) {
+    /// - Parameter onProfile: 앱바 프로필 버튼을 누르면 부른다.
+    public init(viewModel: HomeViewModel, router: any Routing, onProfile: @escaping @MainActor () -> Void) {
         _viewModel = State(initialValue: viewModel)
         self.router = router
+        self.onProfile = onProfile
     }
 
     @State private var viewModel: HomeViewModel
     private let router: any Routing
+    private let onProfile: @MainActor () -> Void
 
     @Environment(\.theme) private var theme
 
@@ -37,7 +41,7 @@ public struct HomeView: View {
             case .failed:
                 failureBody
             case let .loaded(state, _):
-                HomeContent(state: state, router: router) {
+                HomeContent(state: state, router: router, onProfile: onProfile) {
                     await viewModel.refresh()
                 }
             }
@@ -89,6 +93,7 @@ public struct HomeView: View {
 private struct HomeContent: View {
     let state: HomeViewState
     let router: any Routing
+    let onProfile: @MainActor () -> Void
     let refresh: () async -> Void
 
     @Environment(\.theme) private var theme
@@ -152,7 +157,7 @@ private struct HomeContent: View {
         HStack {
             appName
             Spacer()
-            Button {} label: {
+            Button(action: onProfile) {
                 Image(.profile)
                     .appIcon(\.md)
                     .foregroundStyle(theme.colors.textPrimary)
@@ -234,14 +239,14 @@ private struct HomeContent: View {
 
 #Preview {
     NavigationStack {
-        HomeContent(state: .sample, router: Router()) {}
+        HomeContent(state: .sample, router: Router(), onProfile: {}) {}
     }
     .theme(.standard)
 }
 
 #Preview("빈 상태") {
     NavigationStack {
-        HomeContent(state: .emptySample, router: Router()) {}
+        HomeContent(state: .emptySample, router: Router(), onProfile: {}) {}
     }
     .theme(.standard)
 }

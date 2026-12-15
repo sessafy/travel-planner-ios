@@ -92,6 +92,12 @@ final class AppRouter {
         self[path: selectedTab].isEmpty
     }
 
+    /// 탭을 바꾼다. 탭 막대를 누른 것과 같아 각 탭의 스택과 떠 있는 모달은 그대로 둔다.
+    /// 피처는 탭을 모르므로 App 이 화면을 만들 때 클로저로 이어 준다(홈 프로필 버튼 → 마이).
+    func selectTab(_ tab: AppTab) {
+        selectedTab = tab
+    }
+
     /// 탭 막대 가운데 버튼. 지금 탭의 스택에 여행 만들기를 push 한다.
     func startTripCreation() {
         router(for: selectedTab).push(TripRoute.create)
