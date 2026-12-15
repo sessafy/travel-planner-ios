@@ -20,7 +20,7 @@ public struct TermsAgreementView: View {
 
     @State private var viewModel: TermsAgreementViewModel
     /// "보기"로 본문을 연 항목. 시트가 닫히면 `nil` 이 된다.
-    @State private var presentedDetail: TermsAgreementItem?
+    @State private var presentedDetail: TermsDetail?
     @Environment(\.theme) private var theme
 
     public var body: some View {
@@ -30,10 +30,8 @@ public struct TermsAgreementView: View {
             // 제출 중에 떠나면 `leave()` 의 로그아웃과 진행 중인 가입·동의가 엇갈린다. 스와이프 뒤로 가기도 함께 막힌다.
             .navigationBarBackButtonHidden(viewModel.isSubmitting)
             .task { await viewModel.load() }
-            .sheet(item: $presentedDetail) { item in
-                if let url = item.detailURL {
-                    TermsDetailView(title: item.title, url: url)
-                }
+            .sheet(item: $presentedDetail) { detail in
+                TermsDetailView(detail: detail)
             }
             .onDisappear {
                 Task { await viewModel.leave() }
@@ -149,10 +147,10 @@ public struct TermsAgreementView: View {
             }
             .toggleStyle(.appCheckbox)
 
-            if item.detailURL != nil {
+            if let detail = TermsDetail(item: item) {
                 // 최소 터치 영역은 라벨 안에 둔다. 버튼 바깥의 frame 은 hit 영역을 넓히지 않는다.
                 Button {
-                    presentedDetail = item
+                    presentedDetail = detail
                 } label: {
                     Text(String(localized: "보기", bundle: .module))
                         .appText(\.caption, color: \.textSecondary)

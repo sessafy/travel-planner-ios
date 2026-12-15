@@ -3,16 +3,20 @@
 //  LoginTests
 //
 
+import Foundation
 @testable import Login
 import Testing
 
 @Suite("약관 체크 상태")
 struct TermsAgreementSelectionTests {
+    /// "보기"가 있는 항목. 선택 로직은 주소를 보지 않는다.
+    private static let detailURL = URL(filePath: "/terms")
+
     private let required = [
-        TermsAgreementItem(id: "service", title: "서비스", isRequired: true, detailURL: nil),
-        TermsAgreementItem(id: "privacy", title: "개인정보", isRequired: true, detailURL: nil),
+        TermsAgreementItem(id: "service", title: "서비스", isRequired: true, detailURL: Self.detailURL),
+        TermsAgreementItem(id: "privacy", title: "개인정보", isRequired: true, detailURL: Self.detailURL),
     ]
-    private let optional = TermsAgreementItem(id: "optional", title: "선택", isRequired: false, detailURL: nil)
+    private let optional = TermsAgreementItem(id: "optional", title: "선택", isRequired: false, detailURL: Self.detailURL)
 
     private var items: [TermsAgreementItem] {
         required + [optional]
