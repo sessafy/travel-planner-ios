@@ -14,7 +14,7 @@ struct TripLeaveConfirmationPopup: View {
     let onCancel: () -> Void
 
     var body: some View {
-        AppConfirmSheetLayout(
+        AppConfirmPopupLayout(
             title: String(localized: "여행에서 나갈까요?", bundle: .module),
             message: String(
                 localized: "내 반응은 지워지고 제안한 후보는 남아요. 자리가 있으면 같은 링크로 다시 참여할 수 있어요.",

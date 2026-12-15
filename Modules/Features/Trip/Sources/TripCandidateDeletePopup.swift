@@ -1,5 +1,5 @@
 //
-//  TripCandidateDeleteSheet.swift
+//  TripCandidateDeletePopup.swift
 //  Trip
 //
 
@@ -10,7 +10,7 @@ import SwiftUI
 /// 후보 삭제 확인 팝업(디자인 최종 3.6). 포함된 일정과 받은 반응 수를 보여 준다. 가운데 팝업으로 뜬다.
 ///
 /// "삭제"는 지운 뒤에 팝업을 닫는다(`onDeleted`). 실패하면 알림을 띄운다. 지우는 중에는 버튼을 막는다.
-public struct TripCandidateDeleteSheet: View {
+public struct TripCandidateDeletePopup: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
     public init(viewModel: TripCandidateDeleteViewModel, router: any Routing) {
         _viewModel = State(initialValue: viewModel)
@@ -21,7 +21,7 @@ public struct TripCandidateDeleteSheet: View {
     private let router: any Routing
 
     public var body: some View {
-        AppConfirmSheetLayout(
+        AppConfirmPopupLayout(
             title: Self.title(for: viewModel.candidate),
             message: String(localized: "삭제하면 일정에서도 빠지고, 받은 반응도 함께 지워져요.", bundle: .module)
         ) {
@@ -60,6 +60,8 @@ public struct TripCandidateDeleteSheet: View {
         } message: { failure in
             Text(failure.message)
         }
+        // 후보 삭제 요청 중에 닫히면 결과(다음 화면, 실패 안내)를 보일 곳이 사라진다.
+        .popupDismissDisabled(viewModel.isDeleting)
     }
 
     private var isShowingFailure: Binding<Bool> {

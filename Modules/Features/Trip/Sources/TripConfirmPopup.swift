@@ -1,5 +1,5 @@
 //
-//  TripConfirmSheet.swift
+//  TripConfirmPopup.swift
 //  Trip
 //
 
@@ -11,7 +11,7 @@ import SwiftUI
 ///
 /// 일정과 반응 현황은 `TripConfirmViewModel` 이 읽는다. 모든 날이 비었으면 "확정하기"를 막고 안내한다.
 /// "확정하기"는 확정한 뒤에만 팝업을 확정 완료 전체 화면으로 바꾼다(`onConfirmed`). 실패하면 알림을 띄운다.
-public struct TripConfirmSheet: View {
+public struct TripConfirmPopup: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
     public init(viewModel: TripConfirmViewModel, router: any Routing) {
         _viewModel = State(initialValue: viewModel)
@@ -22,7 +22,7 @@ public struct TripConfirmSheet: View {
     private let router: any Routing
 
     public var body: some View {
-        AppConfirmSheetLayout(
+        AppConfirmPopupLayout(
             title: String(localized: "여행 계획을 확정할까요?", bundle: .module),
             message: String(
                 localized: "확정하면 일정·후보·반응을 수정할 수 없고, 일정에 없는 후보는 숨겨져요.",
@@ -50,6 +50,8 @@ public struct TripConfirmSheet: View {
         } message: { failure in
             Text(failure.message)
         }
+        // 확정 요청 중에 닫히면 결과(다음 화면, 실패 안내)를 보일 곳이 사라진다.
+        .popupDismissDisabled(viewModel.isConfirming)
     }
 
     @ViewBuilder

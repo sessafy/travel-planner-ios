@@ -40,6 +40,7 @@ public struct TripScheduleSharePopup: View {
             content
         }
         .task { await viewModel.load() }
+        // 토스트는 내지 않고(버튼 문구로 알린다) 햅틱만 낸다.
         .copyFeedback(clipboard)
     }
 
@@ -65,18 +66,10 @@ public struct TripScheduleSharePopup: View {
         case .loaded:
             if let trip = viewModel.trip, let invite = viewModel.invite {
                 linkCard(trip: trip, link: invite.inviteLink)
+                // 친구 초대 팝업(33_7.6)과 같은 버튼 묶음이다.
                 VStack(spacing: theme.metrics.spacing.sm) {
-                    // 카카오톡 공유는 SDK 연동 때 붙인다.
-                    Button {} label: {
-                        Label {
-                            Text(String(localized: "카카오톡으로 공유하기", bundle: .module))
-                        } icon: {
-                            Image(AppBrandImage.kakaoSymbol)
-                        }
-                    }
-                    .buttonStyle(.appPrimary(size: .large))
-                    Button(String(localized: "링크 복사", bundle: .module)) { clipboard.copy(invite.inviteLink) }
-                        .buttonStyle(.appSecondary(size: .large))
+                    TripKakaoButton(title: String(localized: "카카오톡으로 공유하기", bundle: .module), size: .sheet)
+                    TripPopupCopyLinkButton { clipboard.copy(invite.inviteLink, showsToast: false) }
                 }
             }
         }

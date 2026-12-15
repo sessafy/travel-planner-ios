@@ -1,5 +1,5 @@
 //
-//  TripCandidatePickerSheet.swift
+//  TripCandidatePickerPopup.swift
 //  Trip
 //
 
@@ -12,7 +12,7 @@ import SwiftUI
 /// 후보와 일정은 `TripCandidatePickerViewModel` 이 읽는다. 그날 일정에 이미 있는 후보는 고를 수 없고
 /// 오른쪽에 "이 날 일정에 넣었어요"를 붙인다. "n곳 추가"는 일정에 넣은 뒤 팝업을 닫는다(`onAdded`).
 /// 실패하면 알림을 띄운다. 넣는 중에는 닫기와 버튼을 막는다.
-public struct TripCandidatePickerSheet: View {
+public struct TripCandidatePickerPopup: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
     public init(viewModel: TripCandidatePickerViewModel, router: any Routing) {
         _viewModel = State(initialValue: viewModel)
@@ -44,6 +44,8 @@ public struct TripCandidatePickerSheet: View {
         } message: { failure in
             Text(failure.message)
         }
+        // 일정 추가 요청 중에 닫히면 결과(다음 화면, 실패 안내)를 보일 곳이 사라진다.
+        .popupDismissDisabled(viewModel.isAdding)
     }
 
     @ViewBuilder

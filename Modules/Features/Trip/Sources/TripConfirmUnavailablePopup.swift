@@ -1,5 +1,5 @@
 //
-//  TripConfirmUnavailableSheet.swift
+//  TripConfirmUnavailablePopup.swift
 //  Trip
 //
 
@@ -10,7 +10,7 @@ import SwiftUI
 import TripInterface
 
 /// 동행자가 혼자라 확정할 수 없다는 팝업(디자인 최종 5.5). "초대하기"는 동행자 초대 화면으로 바꾼다.
-public struct TripConfirmUnavailableSheet: View {
+public struct TripConfirmUnavailablePopup: View {
     public init(tripID: TripID, router: any Routing) {
         self.tripID = tripID
         self.router = router
@@ -20,7 +20,7 @@ public struct TripConfirmUnavailableSheet: View {
     private let router: any Routing
 
     public var body: some View {
-        AppConfirmSheetLayout(
+        AppConfirmPopupLayout(
             title: String(localized: "동행자를 초대해야 확정할 수 있어요", bundle: .module),
             message: String(
                 localized: "여행은 2명 이상일 때 확정돼요. 후보와 일정은 지금처럼 계속 준비할 수 있어요.",

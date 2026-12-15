@@ -68,6 +68,7 @@ struct LoginDemoApp: App {
             .appPopup(item: modal(.popup)) { modal in
                 screen(for: modal.route)
             }
+            .appPopupHost()
             .alert("동의하고 시작", isPresented: $didAgree) {}
             .theme(.standard)
         }

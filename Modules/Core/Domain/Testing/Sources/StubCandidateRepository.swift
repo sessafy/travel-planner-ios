@@ -12,7 +12,7 @@ import Domain
 /// 알림이 필요한 테스트는 `StubTripRepository.send(_:)` 로 흘린다.
 /// 테스트는 `waitForCalls(count:)` 로 호출이 쌓이기를 기다리고(`sleep` 대신),
 /// `holdNextReaction()`·`releaseHeldReactions()` 로 반응 저장 하나를, `holdNextAdd()`·`releaseHeldAdds()` 로
-/// 후보 추가 하나를 붙잡아 진행 중 상태를 재현한다.
+/// 후보 추가 하나를, `holdNextFetch()`·`releaseHeldFetches()` 로 목록 읽기 하나를 붙잡아 진행 중 상태를 재현한다.
 public actor StubCandidateRepository: CandidateRepository {
     /// 기록한 호출.
     public enum Call: Equatable, Sendable {
@@ -38,6 +38,8 @@ public actor StubCandidateRepository: CandidateRepository {
     private var heldReactions: [CheckedContinuation<Void, Never>] = []
     private var holdsNextAdd = false
     private var heldAdds: [CheckedContinuation<Void, Never>] = []
+    private var holdsNextFetch = false
+    private var heldFetches: [CheckedContinuation<Void, Never>] = []
 
     public init(
         fetchCandidatesResult: Result<PlaceCandidateList, TripError> = .success(.fixture()),
@@ -119,10 +121,30 @@ public actor StubCandidateRepository: CandidateRepository {
         }
     }
 
+    /// 다음 `fetchCandidates` 하나를 호출만 기록하고 붙잡아 둔다. 결과는 놓을 때의 값으로 정한다.
+    public func holdNextFetch() {
+        holdsNextFetch = true
+    }
+
+    /// 붙잡아 둔 목록 읽기를 놓는다.
+    public func releaseHeldFetches() {
+        let held = heldFetches
+        heldFetches = []
+        for continuation in held {
+            continuation.resume()
+        }
+    }
+
     // MARK: CandidateRepository
 
     public func fetchCandidates(tripID: TripID, sort: CandidateSort) async throws(TripError) -> PlaceCandidateList {
         record(.fetchCandidates(tripID, sort))
+        if holdsNextFetch {
+            holdsNextFetch = false
+            await withCheckedContinuation { continuation in
+                heldFetches.append(continuation)
+            }
+        }
         return try fetchCandidatesResult.get()
     }
 

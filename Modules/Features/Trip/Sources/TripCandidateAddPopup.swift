@@ -1,5 +1,5 @@
 //
-//  TripCandidateAddSheet.swift
+//  TripCandidateAddPopup.swift
 //  Trip
 //
 
@@ -11,7 +11,7 @@ import SwiftUI
 ///
 /// "여행지 추가"를 누르면 같은 이름의 후보가 있는지 보고, 있으면 같은 팝업 안에서 안내(3.3)로 바꾼다.
 /// 안내의 "추가하기"는 입력값 그대로 더하고 "취소"는 입력으로 돌아간다. 더하면 팝업을 닫는다(`onAdded`).
-public struct TripCandidateAddSheet: View {
+public struct TripCandidateAddPopup: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
     public init(viewModel: TripCandidateFormViewModel, onClose: @escaping () -> Void) {
         _viewModel = State(initialValue: viewModel)
@@ -43,6 +43,8 @@ public struct TripCandidateAddSheet: View {
         } message: { failure in
             Text(failure.message)
         }
+        // 후보 추가 요청 중에 닫히면 결과(다음 화면, 실패 안내)를 보일 곳이 사라진다.
+        .popupDismissDisabled(viewModel.state == .submitting)
     }
 
     private var form: some View {

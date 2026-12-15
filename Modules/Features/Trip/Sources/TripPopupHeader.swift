@@ -8,7 +8,7 @@ import SwiftUI
 
 /// 가운데 팝업 맨 위. 제목과 오른쪽 닫기(X), 그 아래 설명 한 줄(시안 3.2·3.4·3.5·5.3·5.8).
 ///
-/// 닫기가 없는 확인 팝업은 `AppConfirmSheetLayout` 의 제목을 그대로 쓴다.
+/// 닫기가 없는 확인 팝업은 `AppConfirmPopupLayout` 의 제목을 그대로 쓴다.
 struct TripPopupHeader: View {
     let title: String
     var message: String?

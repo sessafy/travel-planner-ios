@@ -19,7 +19,7 @@ public struct TripDeletedNoticePopup: View {
     private let router: any Routing
 
     public var body: some View {
-        AppConfirmSheetLayout(
+        AppConfirmPopupLayout(
             title: TripInvitationError.tripDeleted.title,
             message: TripInvitationError.tripDeleted.message
         ) {

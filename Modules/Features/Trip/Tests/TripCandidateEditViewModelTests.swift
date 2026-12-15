@@ -49,6 +49,47 @@ struct TripCandidateEditViewModelTests {
     }
 
     @Test
+    func load_목록읽기실패_failed() async {
+        let viewModel = makeViewModel(StubCandidateRepository(fetchCandidatesResult: .failure(.unavailable)))
+
+        await viewModel.load()
+
+        #expect(viewModel.state == .failed(.unavailable))
+    }
+
+    @Test
+    func load_읽는중취소후실패_실패를그리지않음() async {
+        let candidates = StubCandidateRepository(fetchCandidatesResult: .failure(.unavailable))
+        await candidates.holdNextFetch()
+        let viewModel = makeViewModel(candidates)
+
+        let task = Task { await viewModel.load() }
+        await candidates.waitForCalls(count: 1)
+        task.cancel()
+        await candidates.releaseHeldFetches()
+        await task.value
+
+        #expect(viewModel.state == .loading)
+    }
+
+    @Test
+    func load_읽는중취소후성공_입력칸을채우지않음() async {
+        let list = PlaceCandidateList.fixture(candidates: [.fixture(name: "강릉 중앙시장")])
+        let candidates = StubCandidateRepository(fetchCandidatesResult: .success(list))
+        await candidates.holdNextFetch()
+        let viewModel = makeViewModel(candidates)
+
+        let task = Task { await viewModel.load() }
+        await candidates.waitForCalls(count: 1)
+        task.cancel()
+        await candidates.releaseHeldFetches()
+        await task.value
+
+        #expect(viewModel.state == .loading)
+        #expect(viewModel.name.isEmpty)
+    }
+
+    @Test
     func canSave_읽기전_false() {
         let viewModel = makeViewModel(StubCandidateRepository())
         viewModel.name = "경포해변"

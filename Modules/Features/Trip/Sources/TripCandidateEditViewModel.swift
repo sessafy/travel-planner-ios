@@ -50,6 +50,8 @@ public final class TripCandidateEditViewModel {
         state = .loading
         do {
             let list = try await candidateRepository.fetchCandidates(tripID: tripID, sort: .added)
+            // 화면이 사라져 취소됐으면 결과를 버린다.
+            guard !Task.isCancelled else { return }
             guard let candidate = list.candidates.first(where: { $0.id == candidateID }) else {
                 state = .failed(.candidateNotFound)
                 return
@@ -59,6 +61,8 @@ public final class TripCandidateEditViewModel {
             memo = candidate.memo ?? ""
             state = .loaded
         } catch {
+            // 취소도 `.unavailable` 로 오므로, 취소된 결과로 실패 화면을 그리지 않는다.
+            guard !Task.isCancelled else { return }
             state = .failed(error)
         }
     }

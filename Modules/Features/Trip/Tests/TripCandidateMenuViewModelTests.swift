@@ -34,6 +34,22 @@ struct TripCandidateMenuViewModelTests {
         #expect(viewModel.title == "이 여행지")
     }
 
+    @Test
+    func load_읽는중취소_결과를버리고이름없이묻는다() async {
+        let list = PlaceCandidateList.fixture(candidates: [.fixture(name: "안목해변 카페거리")])
+        let candidates = StubCandidateRepository(fetchCandidatesResult: .success(list))
+        await candidates.holdNextFetch()
+        let viewModel = makeViewModel(candidates)
+
+        let task = Task { await viewModel.load() }
+        await candidates.waitForCalls(count: 1)
+        task.cancel()
+        await candidates.releaseHeldFetches()
+        await task.value
+
+        #expect(viewModel.title == "이 여행지")
+    }
+
     private func makeViewModel(_ candidates: StubCandidateRepository) -> TripCandidateMenuViewModel {
         TripCandidateMenuViewModel(tripID: tripID, candidateID: candidateID, candidateRepository: candidates)
     }

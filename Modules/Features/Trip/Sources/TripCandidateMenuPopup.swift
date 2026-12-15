@@ -24,7 +24,7 @@ public struct TripCandidateMenuPopup: View {
     @Environment(\.theme) private var theme
 
     public var body: some View {
-        // `AppConfirmSheetLayout` 과 같은 간격.
+        // `AppConfirmPopupLayout` 과 같은 간격.
         VStack(alignment: .leading, spacing: theme.metrics.spacing.xl) {
             TripPopupHeader(
                 title: viewModel.title,

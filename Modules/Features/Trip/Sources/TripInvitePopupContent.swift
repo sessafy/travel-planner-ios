@@ -29,9 +29,8 @@ struct TripInvitePopupContent: View {
             case let .loaded(invite):
                 tripCard(invite)
                 VStack(spacing: theme.metrics.spacing.sm) {
-                    TripKakaoInviteButton(size: .sheet)
-                    Button(String(localized: "링크 복사", bundle: .module)) { onCopyLink(invite.inviteLink) }
-                        .buttonStyle(.appSecondary(size: .sheet))
+                    TripKakaoButton(size: .sheet)
+                    TripPopupCopyLinkButton { onCopyLink(invite.inviteLink) }
                 }
             case let .failed(error):
                 failure(error)

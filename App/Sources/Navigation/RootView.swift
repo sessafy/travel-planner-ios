@@ -57,6 +57,8 @@ struct RootView: View {
         .appPopup(item: $router[presented: .popup]) { presented in
             popup(presented)
         }
+        // 라우터 팝업과 push 된 화면이 띄운 팝업을 모두 이 층에 그려 탭 바·내비게이션 바까지 덮는다.
+        .appPopupHost()
         // 세션 안내도 단계 분기 바깥에 둔다. 만료로 탭 → 로그인 화면으로 넘어가는 전환 중에도 사라지지 않는다.
         // 만료 때 `AppRouter.signOut()` 이 모달을 먼저 비우므로 시트에 가리지 않는다. 약관 재동의 표시도 이 층에 붙인다.
         .appToast(Bindable(container.sessionNotices).toast)
@@ -110,6 +112,8 @@ struct RootView: View {
             container.makeView(for: presented.root, router: modalRouter, session: router)
                 .appDestinations(container, router: modalRouter, session: router)
         }
+        // 시트·전체 화면 모달은 루트 위에 뜨므로, 그 안에서 띄운 팝업은 모달 자신의 층에 그린다.
+        .appPopupHost()
     }
 
     /// 팝업은 자기 스택이 없다. 안의 화면은 그 팝업에 묶인 라우터로 닫기만 한다.

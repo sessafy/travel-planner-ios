@@ -158,7 +158,7 @@ public struct TripEditView: View {
     }
 
     private var shrinkWarning: some View {
-        AppConfirmSheetLayout(
+        AppConfirmPopupLayout(
             title: String(localized: "기간을 바꿀까요?", bundle: .module),
             message: shrinkWarningMessage
         ) {

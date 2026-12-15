@@ -37,4 +37,15 @@ struct TripClipboardTests {
 
         #expect(clipboard.toast?.title == "복사했어요")
     }
+
+    @Test
+    func copy_토스트끔_토스트없이복사() {
+        let pasteboard = FakePasteboard()
+        let clipboard = TripClipboard(pasteboard: pasteboard)
+
+        clipboard.copy("a", showsToast: false)
+
+        #expect(pasteboard.copied == ["a"])
+        #expect(clipboard.toast == nil)
+    }
 }

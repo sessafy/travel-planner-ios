@@ -34,6 +34,8 @@ public final class TripCandidateMenuViewModel {
     public func load() async {
         do {
             let list = try await candidateRepository.fetchCandidates(tripID: tripID, sort: .added)
+            // 화면이 사라져 취소됐으면 결과를 버린다.
+            guard !Task.isCancelled else { return }
             name = list.candidates.first { $0.id == candidateID }?.name
         } catch {
             // 제목은 안내일 뿐이라 못 읽어도 수정·삭제로 넘어갈 수 있게 둔다.

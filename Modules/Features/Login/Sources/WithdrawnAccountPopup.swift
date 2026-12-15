@@ -20,7 +20,7 @@ public struct WithdrawnAccountPopup: View {
     private let router: any Routing
 
     public var body: some View {
-        AppConfirmSheetLayout(
+        AppConfirmPopupLayout(
             title: String(localized: "탈퇴 처리된 계정이에요", bundle: .module),
             message: String(
                 localized: "복구는 고객센터로 문의해주세요. 탈퇴 후 30일까지 복구할 수 있고, 닉네임과 프로필이 돌아와요.",

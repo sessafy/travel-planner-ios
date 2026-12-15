@@ -13,7 +13,7 @@ import TripInterface
 ///
 /// 여행은 `TripDetailViewModel` 이 읽는다. 처음 읽는 동안은 진행 표시를, 실패하면 다시 시도 버튼을 그린다.
 /// "더보기" 는 내 역할에 맞는 항목(수정·삭제·나가기)을 보인다. 삭제·나가기 확인은 라우터 모달이 아니라
-/// 이 화면의 시트로 띄운다(계획 D7). 그 밖의 시트와 완료 화면은 `router` 로 띄운다.
+/// 이 화면이 직접 팝업으로 띄운다(계획 D7). 팝업은 루트 팝업 층에 그려져 내비게이션 바까지 덮는다. 그 밖의 시트와 완료 화면은 `router` 로 띄운다.
 public struct TripDetailView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
     public init(viewModel: TripDetailViewModel, router: any Routing) {
@@ -92,8 +92,7 @@ public struct TripDetailView: View {
         switch item {
         case .delete:
             TripDeleteConfirmationPopup(
-                candidateCount: loadedState?.candidates.count ?? 0,
-                memberCount: loadedState?.members.count ?? 0,
+                counts: { [viewModel] in Self.deleteCounts(viewModel.state) },
                 onConfirm: { confirm(.delete) },
                 onCancel: { confirmation = nil }
             )
@@ -108,10 +107,11 @@ public struct TripDetailView: View {
         }
     }
 
-    /// 삭제 확인 팝업의 요약(후보·멤버 수)에 쓴다. 메뉴는 읽은 뒤에만 보이므로 팝업이 뜰 때는 늘 있다.
-    private var loadedState: TripDetailViewState? {
-        guard case let .loaded(state, _) = viewModel.state else { return nil }
-        return state
+    /// 삭제 확인 팝업의 요약(후보·멤버 수). 메뉴는 읽은 뒤에만 보이므로 팝업이 뜰 때는 늘 읽은 상태다.
+    /// 팝업이 `body` 에서 이 함수로 수를 읽어, 띄운 뒤 새로 고친 수도 반영한다(결정 D2). 테스트가 부른다.
+    static func deleteCounts(_ state: TripDetailLoadState) -> TripDeleteConfirmationPopup.Counts {
+        guard case let .loaded(loaded, _) = state else { return .init(candidates: 0, members: 0) }
+        return .init(candidates: loaded.candidates.count, members: loaded.members.count)
     }
 
     private func select(_ item: TripDetailMenuItem) {

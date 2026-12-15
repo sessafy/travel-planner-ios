@@ -41,6 +41,8 @@ public struct TripCandidateEditPopup: View {
         } message: { failure in
             Text(failure.message)
         }
+        // 후보 수정 요청 중에 닫히면 결과(다음 화면, 실패 안내)를 보일 곳이 사라진다.
+        .popupDismissDisabled(viewModel.isSaving)
     }
 
     @ViewBuilder

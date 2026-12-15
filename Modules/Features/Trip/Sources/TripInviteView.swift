@@ -46,7 +46,7 @@ public struct TripInviteView: View {
             } else {
                 TripInvitePopupContent(
                     state: viewModel.state,
-                    onCopyLink: clipboard.copy,
+                    onCopyLink: { clipboard.copy($0, showsToast: false) },
                     onRetry: { Task { await viewModel.load() } },
                     onClose: router.dismiss
                 )
@@ -81,7 +81,7 @@ public struct TripInviteView: View {
             },
             content: { inviteCard(state) },
             actions: {
-                TripKakaoInviteButton()
+                TripKakaoButton()
                 Button(String(localized: "나중에 하기", bundle: .module), action: close)
                     .buttonStyle(.appTextButton)
             }
