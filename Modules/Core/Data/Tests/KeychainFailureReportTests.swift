@@ -32,13 +32,13 @@ struct KeychainFailureReportTests {
         #expect(Set(reporter.reported.map(\.fingerprint)).count == 3)
     }
 
-    @Test("KeychainError 가 아니면 타입 이름만 남긴다")
+    @Test("KeychainError 가 아니면 KeychainError 의 case 로 읽히지 않게 접두어를 나눠 타입 이름을 남긴다")
     func reportKeychainFailure_otherError_usesTypeName() {
         let reporter = SpyDiagnosticReporter()
 
         reporter.reportKeychainFailure(OtherFailure())
 
-        #expect(reporter.reported.map(\.errorType) == ["KeychainError.OtherFailure"])
+        #expect(reporter.reported.map(\.errorType) == ["KeychainStore.OtherFailure"])
         #expect(reporter.reported.map(\.errorCode) == [nil])
     }
 }

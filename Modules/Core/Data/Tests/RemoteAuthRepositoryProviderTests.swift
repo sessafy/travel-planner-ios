@@ -74,6 +74,7 @@ struct RemoteAuthRepositoryProviderTests {
         _ = try await repository.signIn(with: .kakao(accessToken: "kakao-token"))
 
         #expect(reporter.reported.map(\.errorType) == [Self.storeFailureType])
+        #expect(reporter.reported.map(\.errorCode) == [Int(InMemorySignInProviderStore.failureStatus)])
     }
 
     @Test("보관한 값을 읽지 못하면 nil 이고 보고한다")
@@ -85,6 +86,7 @@ struct RemoteAuthRepositoryProviderTests {
 
         #expect(await repository.signedInProvider() == nil)
         #expect(reporter.reported.map(\.errorType) == [Self.storeFailureType])
+        #expect(reporter.reported.map(\.errorCode) == [Int(InMemorySignInProviderStore.failureStatus)])
     }
 
     @Test("로그아웃 때 보관한 값을 지우지 못하면 보고하고 로그아웃은 계속한다")
@@ -101,6 +103,7 @@ struct RemoteAuthRepositoryProviderTests {
 
         #expect(await statuses.next() == .signedOut)
         #expect(reporter.reported.map(\.errorType) == [Self.storeFailureType])
+        #expect(reporter.reported.map(\.errorCode) == [Int(InMemorySignInProviderStore.failureStatus)])
     }
 
     @Test("로그인이 거절되면 보관한 값을 바꾸지 않는다")
@@ -178,8 +181,8 @@ struct RemoteAuthRepositoryProviderTests {
     }
 
     private static let tokens = AuthTokens(accessToken: "access", refreshToken: "refresh")
-    /// `KeychainError` 가 아닌 실패는 타입 이름으로 보고한다(`reportKeychainFailure(_:)`).
-    private static let storeFailureType = "KeychainError.Failure"
+    /// 메모리 저장소는 실제 Keychain 저장소처럼 `KeychainError.unexpectedStatus` 로 실패한다.
+    private static let storeFailureType = "KeychainError.unexpectedStatus"
 
     private static let signedInResponse = Components.Schemas.LoginResponse(
         accessToken: "access",

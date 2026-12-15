@@ -27,7 +27,7 @@ struct MemberRepositories {
     /// - Parameters:
     ///   - base: 실제 저장소.
     ///   - requests: 신호를 주고받을 스트림. 기본값은 최신 하나만 남긴다. 신호가 여러 번 와도 재동의 화면은 한 번만 뜨면 되고,
-    ///     소비자가 늦게 시작해도 하나는 남는다. 테스트는 신호 수를 세려고 버퍼 없는 스트림을 넘긴다.
+    ///     소비자가 늦게 시작해도 하나는 남는다. 테스트는 신호를 모두 세려고 버퍼 제한이 없는(`.unbounded`) 스트림을 넘긴다.
     init(
         base: any MemberRepository,
         requests: (stream: AsyncStream<Void>, continuation: AsyncStream<Void>.Continuation)
