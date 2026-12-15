@@ -29,6 +29,23 @@ struct TripInviteViewStateDomainTests {
     }
 
     @Test
+    func init_카드요약_지역기간멤버() {
+        #expect(state.cardSummary == "강원 강릉 · 12.27 - 12.29 · 멤버 2/4명")
+    }
+
+    @Test
+    func init_남은자리_정원에서참여자를뺀수() {
+        #expect(state.remainingSeats == 2)
+    }
+
+    @Test
+    func init_정원참_남은자리0() {
+        let detail = TripDetail.fixture(maxMemberCount: 2)
+
+        #expect(TripInviteViewState(detail: detail, scheme: "travelplanner").remainingSeats == 0)
+    }
+
+    @Test
     func memberSummary_정원참_남은자리없이인원만() {
         #expect(TripInviteViewState.memberSummary(memberCount: 4, capacity: 4) == "4/4명")
     }

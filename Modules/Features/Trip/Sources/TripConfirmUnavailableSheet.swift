@@ -31,7 +31,7 @@ public struct TripConfirmUnavailableSheet: View {
                 Button(String(localized: "닫기", bundle: .module)) { router.dismiss() }
                     .buttonStyle(.appMuted)
                 Button(String(localized: "초대하기", bundle: .module)) {
-                    router.present(TripRoute.invite(id: tripID, isNewlyCreated: false), style: .fullScreenCover)
+                    router.present(TripRoute.invite(id: tripID, isNewlyCreated: false), style: .popup)
                 }
                 .buttonStyle(.appPrimary(size: .sheet))
             }

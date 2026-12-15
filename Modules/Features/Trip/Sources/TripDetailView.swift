@@ -24,10 +24,8 @@ public struct TripDetailView: View {
     @State private var viewModel: TripDetailViewModel
     private let router: any Routing
 
-    /// 띄운 삭제·나가기 확인 시트.
+    /// 띄운 삭제·나가기 확인 팝업.
     @State private var confirmation: TripDetailMenuItem?
-    /// 확인 시트에서 고른 변경. 시트가 다 닫힌 뒤(`onDismiss`) 시작해, 즉시 실패해도 알림이 닫히는 시트와 겹치지 않는다.
-    @State private var pendingOperation: TripDetailMenuItem?
     @Environment(\.theme) private var theme
 
     public var body: some View {
@@ -58,8 +56,9 @@ public struct TripDetailView: View {
         .navigationBarBackButtonHidden(viewModel.isClosing)
         .task { await viewModel.load() }
         .task { await viewModel.observeChanges() }
-        .sheet(item: $confirmation, onDismiss: startPendingOperation) { item in
-            confirmationSheet(for: item)
+        // 가운데 팝업(27_6.3·35_7.8)은 시스템 모달이 아니라 덮개라, 닫자마자 변경을 시작해도 실패 알림과 겹치지 않는다.
+        .appPopup(item: $confirmation) { item in
+            confirmationPopup(for: item)
         }
         .alert(
             String(localized: "요청을 처리하지 못했어요", bundle: .module),
@@ -89,22 +88,30 @@ public struct TripDetailView: View {
     }
 
     @ViewBuilder
-    private func confirmationSheet(for item: TripDetailMenuItem) -> some View {
+    private func confirmationPopup(for item: TripDetailMenuItem) -> some View {
         switch item {
         case .delete:
-            TripDeleteConfirmationSheet(
+            TripDeleteConfirmationPopup(
+                candidateCount: loadedState?.candidates.count ?? 0,
+                memberCount: loadedState?.members.count ?? 0,
                 onConfirm: { confirm(.delete) },
                 onCancel: { confirmation = nil }
             )
         case .leave:
-            TripLeaveConfirmationSheet(
+            TripLeaveConfirmationPopup(
                 onConfirm: { confirm(.leave) },
                 onCancel: { confirmation = nil }
             )
         case .edit:
-            // 수정은 시트가 아니라 push 다(`select(_:)`). 이 시트는 띄우지 않는다.
+            // 수정은 팝업이 아니라 push 다(`select(_:)`). 이 팝업은 띄우지 않는다.
             EmptyView()
         }
+    }
+
+    /// 삭제 확인 팝업의 요약(후보·멤버 수)에 쓴다. 메뉴는 읽은 뒤에만 보이므로 팝업이 뜰 때는 늘 있다.
+    private var loadedState: TripDetailViewState? {
+        guard case let .loaded(state, _) = viewModel.state else { return nil }
+        return state
     }
 
     private func select(_ item: TripDetailMenuItem) {
@@ -121,23 +128,16 @@ public struct TripDetailView: View {
         viewModel.startReaction(candidateID: candidate.id, reaction: reaction)
     }
 
-    /// 변경을 예약하고 시트를 닫는다. 시작은 시트가 다 닫힌 뒤 `startPendingOperation()` 이 한다.
+    /// 팝업을 닫고 변경을 시작한다. 화면 수명과 분리하려고 `.task` 가 아닌 Task 로 부른다.
     private func confirm(_ item: TripDetailMenuItem) {
-        pendingOperation = item
         confirmation = nil
-    }
-
-    /// 예약한 변경을 시작한다. 화면 수명과 분리하려고 `.task` 가 아닌 Task 로 부른다.
-    private func startPendingOperation() {
-        guard let item = pendingOperation else { return }
-        pendingOperation = nil
         switch item {
         case .delete:
             Task { await viewModel.delete() }
         case .leave:
             Task { await viewModel.leave() }
         case .edit:
-            // 수정은 확인 시트를 거치지 않는다(`select(_:)`).
+            // 수정은 확인 팝업을 거치지 않는다(`select(_:)`).
             break
         }
     }
@@ -383,7 +383,8 @@ private struct TripDetailContent: View {
     }
 
     private func presentInvite() {
-        router.present(TripRoute.invite(id: state.id, isNewlyCreated: false), style: .fullScreenCover)
+        // 친구 초대 팝업(33_7.6).
+        router.present(TripRoute.invite(id: state.id, isNewlyCreated: false), style: .popup)
     }
 
     private func ctaAction() {

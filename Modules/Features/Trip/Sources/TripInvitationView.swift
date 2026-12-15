@@ -3,11 +3,14 @@
 //  Trip
 //
 
+import DesignSystem
 import Navigation
 import SwiftUI
 import TripInterface
 
-/// 초대 링크·코드로 들어온 동행자가 처음 보는 화면. 초대를 조회해 진입(7.1)이나 오류(9.x)를 보이고, 참여한다.
+/// 초대 링크로 들어온 동행자가 처음 보는 화면. 초대를 조회해 진입(29_7.2)이나 오류(9.x)를 보이고, 참여한다.
+///
+/// 삭제된 여행이면 이 모달을 닫고 홈 위에 삭제 안내 팝업(40_9.2, `TripRoute.deletedTripNotice`)을 띄운다.
 ///
 /// 앱은 이 화면을 홈 탭 위 전체 화면 모달의 루트로 띄운다. 의견 받는 중인 여행에 참여하면 같은 모달 스택에
 /// 후보 반응 화면을 push 하고, 확정된 여행에 참여하면 이 화면이 읽기 전용 일정(7.5)으로 바뀐다(결정 I3).
@@ -24,6 +27,12 @@ public struct TripInvitationView: View {
     public var body: some View {
         content
             .task { await viewModel.load() }
+            .onChange(of: viewModel.state) { _, state in
+                // 라우터의 모달 자리는 하나라 팝업을 띄우면 이 모달은 닫힌다.
+                if case .failed(.tripDeleted) = state {
+                    router.present(TripRoute.deletedTripNotice, style: .popup)
+                }
+            }
             .alert(
                 String(localized: "참여하지 못했어요", bundle: .module),
                 isPresented: isShowingFailure,
@@ -67,6 +76,11 @@ public struct TripInvitationView: View {
                 onJoin: join,
                 onClose: router.dismiss
             )
+        case .failed(.tripDeleted):
+            // 곧 삭제 안내 팝업으로 바뀐다(`onChange`). 그 사이에는 빈 배경만 둔다.
+            Color.clear
+                .appScreenBackground()
+                .toolbar(.hidden, for: .navigationBar)
         case let .failed(error):
             TripInvitationErrorView(
                 error: error,
