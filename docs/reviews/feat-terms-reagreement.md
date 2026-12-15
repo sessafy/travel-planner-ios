@@ -42,5 +42,15 @@ Blocker·Should fix 없음. Consider 2건은 사용자 요청("Consider 도 모�
 
 | 항목 | 처리 | 한 줄 이유 |
 |---|---|---|
-| R3-1 | 반영 | `KeychainError` 가 아닌 에러는 `KeychainStore.<타입>` 접두어로 보고. `InMemorySignInProviderStore` 가 실제 저장소처럼 `KeychainError.unexpectedStatus(-25308)` 로 실패해 저장소 테스트가 실제 보고 형식(errorType + errorCode)을 검증 (T3 구체화) |
+| R3-1 | 반영 | `KeychainError` 가 아닌 에러는 `KeychainStore.<타입>` 접두어로 보고. `InMemorySignInProviderStore` 가 실제 저장소처럼 `KeychainError.unexpectedStatus(errSecInteractionNotAllowed)` 로 실패해 저장소 테스트가 실제 보고 형식(errorType + errorCode)을 검증 (T3 구체화) |
 | R3-2 | 반영 | `MemberRepositories` 주석의 "버퍼 없는" → "버퍼 제한이 없는(`.unbounded`)" |
+
+### 4라운드
+
+- 리뷰 기준 스냅샷: `6ebcac641c5b5ba65f4ca8390dda04028cf59100`
+
+Blocker·Should fix 없음.
+
+| 항목 | 처리 | 한 줄 이유 |
+|---|---|---|
+| R4-1 | 반영 | 테스트 저장소의 실패 OSStatus 를 숫자 대신 `errSecInteractionNotAllowed` 상수로 |
