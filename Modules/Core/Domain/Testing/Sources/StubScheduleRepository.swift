@@ -11,13 +11,15 @@ import Domain
 /// 변경 알림(`.scheduleChanged`·`.updated`)은 `TripRepository.tripChanges()` 쪽이라 여기서는 보내지 않는다.
 /// 알림이 필요한 테스트는 `StubTripRepository.send(_:)` 로 흘린다.
 /// 테스트는 `waitForCalls(count:)` 로 호출이 쌓이기를 기다리고(`sleep` 대신),
-/// `holdNextWrite()`·`releaseHeldWrites()` 로 쓰기(일정 추가·확정·확정 취소) 하나를,
+/// `holdNextWrite()`·`releaseHeldWrites()` 로 쓰기(일정 추가·순서 바꾸기·빼기·확정·확정 취소) 하나를,
 /// `holdNextFetch()`·`releaseHeldFetches()` 로 일정 읽기 하나를 붙잡아 진행 중 상태를 재현한다.
 public actor StubScheduleRepository: ScheduleRepository {
     /// 기록한 호출.
     public enum Call: Equatable, Sendable {
         case fetchSchedule(TripID)
         case addScheduleItems(TripID, day: Int, [PlaceCandidateID])
+        case reorderScheduleItems(TripID, day: Int, [ScheduleItemID])
+        case removeScheduleItem(TripID, ScheduleItemID)
         case confirmTrip(TripID)
         case cancelConfirmation(TripID)
     }
@@ -26,6 +28,8 @@ public actor StubScheduleRepository: ScheduleRepository {
 
     private var fetchScheduleResult: Result<TripSchedule, TripError>
     private var addScheduleItemsResult: Result<ScheduleDay, TripError>
+    private var reorderScheduleItemsResult: Result<ScheduleDay, TripError>
+    private var removeScheduleItemResult: Result<Void, TripError>
     private var confirmTripResult: Result<TripDetail, TripError>
     private var cancelConfirmationResult: Result<TripDetail, TripError>
 
@@ -40,11 +44,17 @@ public actor StubScheduleRepository: ScheduleRepository {
         addScheduleItemsResult: Result<ScheduleDay, TripError> = .success(
             ScheduleDay(day: 1, date: TripFixtureValue.gangneungStart, items: [.fixture()])
         ),
+        reorderScheduleItemsResult: Result<ScheduleDay, TripError> = .success(
+            ScheduleDay(day: 1, date: TripFixtureValue.gangneungStart, items: [.fixture()])
+        ),
+        removeScheduleItemResult: Result<Void, TripError> = .success(()),
         confirmTripResult: Result<TripDetail, TripError> = .success(.fixture(phase: .confirmed)),
         cancelConfirmationResult: Result<TripDetail, TripError> = .success(.fixture())
     ) {
         self.fetchScheduleResult = fetchScheduleResult
         self.addScheduleItemsResult = addScheduleItemsResult
+        self.reorderScheduleItemsResult = reorderScheduleItemsResult
+        self.removeScheduleItemResult = removeScheduleItemResult
         self.confirmTripResult = confirmTripResult
         self.cancelConfirmationResult = cancelConfirmationResult
     }
@@ -57,6 +67,14 @@ public actor StubScheduleRepository: ScheduleRepository {
 
     public func setAddScheduleItemsResult(_ result: Result<ScheduleDay, TripError>) {
         addScheduleItemsResult = result
+    }
+
+    public func setReorderScheduleItemsResult(_ result: Result<ScheduleDay, TripError>) {
+        reorderScheduleItemsResult = result
+    }
+
+    public func setRemoveScheduleItemResult(_ result: Result<Void, TripError>) {
+        removeScheduleItemResult = result
     }
 
     public func setConfirmTripResult(_ result: Result<TripDetail, TripError>) {
@@ -77,7 +95,7 @@ public actor StubScheduleRepository: ScheduleRepository {
         }
     }
 
-    /// 다음 쓰기(일정 추가·확정·확정 취소) 하나를 호출만 기록하고 붙잡아 둔다. 결과는 놓을 때의 값으로 정한다.
+    /// 다음 쓰기(일정 추가·순서 바꾸기·빼기·확정·확정 취소) 하나를 호출만 기록하고 붙잡아 둔다. 결과는 놓을 때의 값으로 정한다.
     public func holdNextWrite() {
         holdsNextWrite = true
     }
@@ -126,6 +144,22 @@ public actor StubScheduleRepository: ScheduleRepository {
         record(.addScheduleItems(tripID, day: day, candidateIDs))
         await waitIfHeld()
         return try addScheduleItemsResult.get()
+    }
+
+    public func reorderScheduleItems(
+        tripID: TripID,
+        day: Int,
+        itemIDs: [ScheduleItemID]
+    ) async throws(TripError) -> ScheduleDay {
+        record(.reorderScheduleItems(tripID, day: day, itemIDs))
+        await waitIfHeld()
+        return try reorderScheduleItemsResult.get()
+    }
+
+    public func removeScheduleItem(tripID: TripID, itemID: ScheduleItemID) async throws(TripError) {
+        record(.removeScheduleItem(tripID, itemID))
+        await waitIfHeld()
+        try removeScheduleItemResult.get()
     }
 
     public func confirmTrip(tripID: TripID) async throws(TripError) -> TripDetail {

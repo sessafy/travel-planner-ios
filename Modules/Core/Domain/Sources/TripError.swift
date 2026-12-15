@@ -32,6 +32,10 @@ public enum TripError: Error, Equatable, Sendable {
     case notConfirmed
     /// 여행 기간에 없는 DAY 다.
     case invalidScheduleDay
+    /// 보낸 순서가 서버가 가진 그날 항목과 다르다. (그사이 항목이 빠지거나 늘었음) 일정을 다시 읽으면 된다.
+    case scheduleOrderMismatch
+    /// 없는 일정 항목이다. (이미 일정에서 빠짐)
+    case scheduleItemNotFound
     /// 지금은 처리할 수 없다. (연결 실패, 서버 오류, 인증 만료 등) 다시 시도하면 된다.
     case unavailable
 }
