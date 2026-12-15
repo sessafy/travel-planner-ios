@@ -40,10 +40,11 @@ extension AppContainer {
             })
         case .withdraw:
             // 탈퇴 안내 문구는 서버 명세에 없어 샘플을 쓴다.
+            // 약관 미동의여도 탈퇴할 수 있게 재동의 신호를 보내지 않는 저장소를 넘긴다.
             MyWithdrawView(
                 state: .sample,
                 viewModel: MyWithdrawViewModel(
-                    memberRepository: memberRepository,
+                    memberRepository: unsignaledMemberRepository,
                     authRepository: authRepository,
                     credentialProvider: socialCredentialProvider
                 )

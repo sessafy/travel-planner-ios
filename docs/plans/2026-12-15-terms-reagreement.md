@@ -82,7 +82,7 @@
 |---|---|---|---|
 | R1 | 재동의 표시 방식 | 탭을 내리고(`phase = .signedOut`, 토큰 유지) `authPath = [.login(.termsAgreement(.reagreement))]` | (사용자 결정) 로그인 때 재동의와 같은 화면·같은 뒤로 가기(03_1.3 그대로). 시트 충돌·딥링크 우회가 없다(로그인 전 링크 보류 규칙을 그대로 탄다). 동의 후 탭이 새로 만들어져 실패 상태로 남은 화면이 없다. 대가: 보던 탭 스택이 초기화된다. 이전 계획의 A5("`SessionNotices` 에 재동의 상태를 더한다")는 쓰지 않는다 |
 | R2 | 판별 위치 | `RemoteMemberRepository.fetchMe` 의 `.forbidden` 에서 `code == "TERMS_NOT_AGREED"` 일 때만 `.termsNotAgreed`. 다른 code·본문 없음 → `.unavailable` | 서버 사실: 이 operation 에서만 온다. 다른 403 을 재동의로 해석하지 않는다. 기존 `forbiddenError(code:)` 패턴과 같다 |
-| R3 | 신호 경로 | App 의 데코레이터 `TermsReagreementSignalingMemberRepository`(`MemberRepository` 채택)가 `fetchMe` 의 `.termsNotAgreed` 에서만 `AsyncStream<Void>.Continuation` 에 yield 하고 에러는 그대로 던진다. `updateProfile` 은 그대로 위임 | 피처 4곳을 바꾸지 않는다. 피처·`Routing` 에 세션 개념을 넣지 않는 원칙 유지. 여행 저장소는 이 경로에 없어 구조적으로 신호를 못 낸다 |
+| R3 | 신호 경로 | App 의 데코레이터 `ReagreementSignalingMemberRepository`(`MemberRepository` 채택)가 `fetchMe` 의 `.termsNotAgreed` 에서만 `AsyncStream<Void>.Continuation` 에 yield 하고 에러는 그대로 던진다. `updateProfile` 은 그대로 위임 | 피처 4곳을 바꾸지 않는다. 피처·`Routing` 에 세션 개념을 넣지 않는 원칙 유지. 여행 저장소는 이 경로에 없어 구조적으로 신호를 못 낸다 |
 | R4 | 신호 소비 | `AppContainer` 가 `let termsReagreementRequests: AsyncStream<Void>`(`makeStream(bufferingPolicy: .bufferingNewest(1))`)를 소유. `RootView` 에 두 번째 `.task { await AppContainer.followTermsReagreementRequests(_, session: router) }`, 본문은 `for await _ in requests { session.requireTermsReagreement() }` | `followSessionStatuses` 와 같은 모양이라 `AppContainer*Tests` 에서 가짜 `SessionControlling` 으로 테스트한다. 신호가 여러 번 와도 최신 하나면 된다 |
 | R5 | 세션 복원 직후 | 별도 `fetchMe` 를 더하지 않는다. 복원하면 홈이 첫 탭이고 홈 인사말이 `fetchMe` 를 부른다 | 스플래시에 네트워크 대기를 더하지 않는다. 같은 신호 경로를 탄다 |
 | R6 | 탈퇴의 `fetchMe` | 데코레이터를 거치지 않은 원본 저장소를 넘긴다(`AppContainer` 의 private 프로퍼티) | 탈퇴하려는 사람에게 약관 동의를 요구하지 않는다(5.1.1(v), 서버가 약관 전 탈퇴 허용) |
@@ -151,7 +151,7 @@
 
 ### 5. 신호 데코레이터와 조립
 - 파일:
-  - 새 `App/Sources/DI/TermsReagreementSignalingMemberRepository.swift`(R3, `struct`, `Sendable`. `base: any MemberRepository`, `continuation: AsyncStream<Void>.Continuation`)
+  - 새 `App/Sources/DI/ReagreementSignalingMemberRepository.swift`(R3, `struct`, `Sendable`. `base: any MemberRepository`, `continuation: AsyncStream<Void>.Continuation`)
   - `App/Sources/DI/AppContainer.swift` — 원본 저장소를 `private let unsignaledMemberRepository` 로 두고, `memberRepository` 는 데코레이터.
     `termsReagreementRequests` 스트림 소유(R4). `static func followTermsReagreementRequests(_:session:) async` + 문서 주석.
     클래스 문서 주석의 구현 타입 목록에 데코레이터 추가 여부는 구현 중 판단
@@ -159,13 +159,13 @@
   - `App/Sources/Navigation/RootView.swift` — 두 번째 `.task`. 64행 주석을 "약관 재동의는 표시 층이 아니라 단계 전환(`requireTermsReagreement`)으로 보인다"로
   - `App/Sources/Navigation/SessionNotices.swift` — 문서 주석에서 재동의 문장을 R1 에 맞게 고침
   - `Modules/Features/My/Sources/MyViewModel.swift` — 42행 주석만("재동의 이동은 App 이 내 정보 조회 실패에서 맡는다. 이 화면은 곧 내려간다")
-- 테스트(새 `App/Tests/TermsReagreementSignalingMemberRepositoryTests.swift`, `App/Tests/AppContainerTermsReagreementTests.swift`):
+- 테스트(새 `App/Tests/ReagreementSignalingMemberRepositoryTests.swift`, `App/Tests/AppContainerTermsReagreementTests.swift`):
   - 데코레이터: `fetchMe` `.termsNotAgreed` → 같은 에러 + 신호 1회 / `.unavailable` → 신호 없음 / 성공 → 신호 없음 /
     `updateProfile` 의 모든 실패(`.unavailable` 등, 원본이 `.termsNotAgreed` 를 던져도) → 신호 없음
   - `followTermsReagreementRequests`: 신호 → 가짜 세션의 `requireTermsReagreement()` 1회 / 신호 2회 → 2회 호출(가드는 라우터 책임, 4단계가 고정)
   - "다른 API 403 은 그대로"의 고정: 1단계(`members/me` 다른 code, 프로필 403) + 이 단계(데코레이터가 `fetchMe` 의 `.termsNotAgreed` 에만 반응) +
     기존 `RemoteTripRepository` 403 code 테스트(변경 없음, 여행 저장소는 데코레이터를 거치지 않음)
-- 검증: 빌드, `test -only-testing:TravelPlannerTests/TermsReagreementSignalingMemberRepositoryTests`, `.../AppContainerTermsReagreementTests`.
+- 검증: 빌드, `test -only-testing:TravelPlannerTests/ReagreementSignalingMemberRepositoryTests`, `.../AppContainerTermsReagreementTests`.
 
 ### 6. UI 테스트
 - 파일: `App/Sources/DI/UITestLaunchArgument.swift`, `UITestMemberRepository.swift`, `UITestTermsRepository.swift`, `AppContainer.swift`(`makeUITestAuth`),
