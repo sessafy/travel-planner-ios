@@ -112,7 +112,7 @@ public struct TripPlaceSuggestView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            AppIllustrationPlaceholder()
+            AppIllustrationImage(.flag)
                 .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
         }
     }

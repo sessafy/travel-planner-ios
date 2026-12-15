@@ -74,7 +74,7 @@ public struct MyWithdrawView: View {
                 .appText(\.titleMedium, color: \.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: theme.metrics.spacing.md)
-            AppIllustrationPlaceholder()
+            AppIllustrationImage(.tired)
                 .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
         }
     }

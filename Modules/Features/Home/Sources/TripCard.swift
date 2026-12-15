@@ -4,11 +4,13 @@
 //
 
 import DesignSystem
+import Domain
 import SwiftUI
 
 /// "내 여행" 카드(시안 06_2.2). 테두리 상자 안에 상태 태그와 일러스트, 아래에 제목과 요약.
 ///
-/// 시안 태그의 인원("· 3/4명")은 목록 응답에 인원이 없어 뺐다. 여행별 캐릭터 일러스트도 에셋이 없어 자리표시자를 그린다.
+/// 시안 태그의 인원("· 3/4명")은 목록 응답에 인원이 없어 뺐다.
+/// 일러스트는 시안처럼 선글라스·물음표 캐릭터를 섞는다. 어느 쪽인지는 여행 id 로 정해 목록이 바뀌어도 카드마다 그대로다.
 struct TripCard: View {
     let trip: HomeTrip
     let action: () -> Void
@@ -19,7 +21,7 @@ struct TripCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
                 ZStack(alignment: .topLeading) {
-                    AppIllustrationPlaceholder()
+                    AppIllustrationImage(Self.illustration(for: trip.id))
                         .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
                         .padding(.top, Layout.illustrationTopPadding)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -44,6 +46,11 @@ struct TripCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// 여행 id 가 짝수면 선글라스, 홀수면 물음표 캐릭터.
+    static func illustration(for id: TripID) -> AppIllustration {
+        id.rawValue.isMultiple(of: 2) ? .sunglasses : .curious
     }
 
     private var statusText: String {

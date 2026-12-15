@@ -14,7 +14,7 @@ struct TripReactionCard: View {
 
     var body: some View {
         VStack(spacing: Layout.spacing) {
-            AppIllustrationPlaceholder()
+            AppIllustrationImage(.curious)
                 .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
             VStack(spacing: Layout.nameSpacing) {
                 Text(candidate.name)

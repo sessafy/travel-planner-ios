@@ -16,7 +16,7 @@ struct HomeEmptyContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            AppIllustrationPlaceholder()
+            AppIllustrationImage(.sleeping)
                 .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
             Text(String(localized: "아직 여행이 없어요", bundle: .module))
                 .appText(\.titleSmall, color: \.textPrimary)

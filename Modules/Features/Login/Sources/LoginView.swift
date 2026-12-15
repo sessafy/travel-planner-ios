@@ -28,7 +28,7 @@ public struct LoginView: View {
                 VStack(spacing: 0) {
                     header
                     Spacer(minLength: Layout.minimumGap)
-                    AppIllustrationPlaceholder()
+                    AppIllustrationImage(.traveler)
                         .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
                     Spacer(minLength: Layout.minimumGap)
                     buttons

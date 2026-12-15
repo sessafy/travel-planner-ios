@@ -189,6 +189,27 @@ struct FlowComponentSnapshotTests {
         #expect(failure == nil, "\(failure ?? "")")
     }
 
+    /// 모든 캐릭터 일러스트가 번들에서 읽히고 비율을 지켜 칸에 맞는지. 칸 크기는 일부러 그림 비율과 다르게 둔다.
+    @Test("캐릭터 일러스트", arguments: conditions)
+    func illustrations(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(80)), count: 3), spacing: 8) {
+                ForEach(AppIllustration.allCases, id: \.self) { illustration in
+                    AppIllustrationImage(illustration)
+                        .frame(width: 80, height: 60)
+                }
+            }
+            .padding()
+            .appScreenBackground(),
+            named: "AppIllustrationImage",
+            size: CGSize(width: 300, height: 250),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
     @Test("확인 시트 틀", arguments: conditions)
     func confirmSheetLayout(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
         let failure = Snapshot.compare(

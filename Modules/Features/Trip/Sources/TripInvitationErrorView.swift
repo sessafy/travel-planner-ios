@@ -21,7 +21,7 @@ struct TripInvitationErrorView: View {
             subtitle: error.message,
             onClose: router.dismiss,
             illustration: {
-                AppIllustrationPlaceholder()
+                AppIllustrationImage(.curious)
                     .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
             },
             content: { EmptyView() },
