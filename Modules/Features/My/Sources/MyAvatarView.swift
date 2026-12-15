@@ -28,15 +28,26 @@ struct MyAvatarView: View {
         case let .color(palette):
             Circle()
                 .fill(theme.colors[keyPath: palette.colorToken])
-        case .character(.cap):
-            // 에셋은 My 리소스 번들에 있어 Tuist 접근자로 읽는다(`Image(.myCap)`은 메인 번들을 찾는다).
-            MyAsset.myCap.swiftUIImage
+        case let .character(character):
+            // 에셋은 My 리소스 번들에 있어 Tuist 접근자로 읽는다(`Image(.avatarCap)`은 메인 번들을 찾는다).
+            // 시안 캐릭터 표에서 원 안쪽만 잘라 넣어 배경이 흰색이다.
+            character.asset.swiftUIImage
                 .resizable()
                 .scaledToFill()
-                .background(theme.colors.accentSubtle)
-        case .character:
-            // 나머지 캐릭터 이미지는 아직 없다. 일러스트 자리표시자를 원으로 잘라 그린다.
-            AppIllustrationPlaceholder()
+        }
+    }
+}
+
+extension MyAvatar.Character {
+    /// 이 캐릭터의 이미지 에셋.
+    var asset: MyImages {
+        switch self {
+        case .cap: MyAsset.avatarCap
+        case .sun: MyAsset.avatarSun
+        case .yhat: MyAsset.avatarYhat
+        case .camera: MyAsset.avatarCamera
+        case .boba: MyAsset.avatarBoba
+        case .wink: MyAsset.avatarWink
         }
     }
 }

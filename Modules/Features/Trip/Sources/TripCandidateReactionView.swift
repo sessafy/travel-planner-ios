@@ -219,7 +219,7 @@ public struct TripCandidateReactionView: View {
             subtitle: String(localized: "계획자가 일정을 확정하면\n같은 링크에서 확인할 수 있어요", bundle: .module),
             onClose: router.dismiss,
             illustration: {
-                AppIllustrationPlaceholder()
+                AppIllustrationImage(.camera)
                     .frame(width: Layout.doneIllustrationWidth, height: Layout.doneIllustrationHeight)
             },
             content: {

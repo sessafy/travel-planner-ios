@@ -55,7 +55,7 @@ public struct TripConfirmedView: View {
             subtitle: String(localized: "동행자는 같은 초대 링크로\n확정된 일정을 볼 수 있어요", bundle: .module),
             onClose: router.dismiss,
             illustration: {
-                AppIllustrationPlaceholder()
+                AppIllustrationImage(.boba)
                     .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
             },
             content: { summaryCard(trip) },

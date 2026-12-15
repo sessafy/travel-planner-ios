@@ -23,7 +23,7 @@ struct TripInvitationEntryView: View {
             title: state.title,
             onClose: onClose,
             illustration: {
-                AppIllustrationPlaceholder()
+                AppIllustrationImage(.sunHat)
                     .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
             },
             content: { summary },

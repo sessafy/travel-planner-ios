@@ -73,7 +73,7 @@ public struct TripCreateView: View {
                 }
             }
             Spacer(minLength: theme.metrics.spacing.md)
-            AppIllustrationPlaceholder()
+            AppIllustrationImage(.camera)
                 .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
         }
     }

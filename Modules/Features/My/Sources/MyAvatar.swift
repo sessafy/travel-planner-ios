@@ -20,7 +20,7 @@ public enum MyAvatar: Hashable, Sendable {
         case gray
     }
 
-    /// 캐릭터 아바타. 실제 이미지는 cap 하나뿐이고 나머지는 자리표시자로 그린다.
+    /// 캐릭터 아바타. 시안 캐릭터 표의 순서(모모·캡캡·보보·푸푸·노노·티티)와 같다.
     public enum Character: CaseIterable, Hashable, Sendable {
         case cap
         case sun

@@ -76,7 +76,7 @@ public struct TripInviteView: View {
             subtitle: state.tripSummary,
             onClose: close,
             illustration: {
-                AppIllustrationPlaceholder()
+                AppIllustrationImage(.flag)
                     .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
             },
             content: { inviteCard(state) },
