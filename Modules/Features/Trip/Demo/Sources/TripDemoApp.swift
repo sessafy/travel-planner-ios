@@ -59,10 +59,16 @@ struct TripDemoApp: App {
             }
             .sheet(item: modal(.sheet)) { modal in
                 NavigationStack { screen(for: modal.route) }
+                    .appPopupHost()
             }
             .fullScreenCover(item: modal(.fullScreenCover)) { modal in
                 DemoModalStack(route: modal.route, parent: router, screen: screen(for:router:))
             }
+            // 가운데 팝업은 앱의 RootView 처럼 화면 위에 덮는다.
+            .appPopup(item: modal(.popup)) { modal in
+                screen(for: modal.route)
+            }
+            .appPopupHost()
             .theme(.standard)
         }
     }
@@ -95,21 +101,58 @@ struct TripDemoApp: App {
             TripInviteView(viewModel: inviteViewModel(id: id), isNewlyCreated: isNewlyCreated, router: router)
         case let .invitation(code):
             TripInvitationView(viewModel: invitationViewModel(code: code), router: router)
+        case .deletedTripNotice:
+            TripDeletedNoticePopup(router: router)
         case let .candidateReactions(tripID):
             TripCandidateReactionView(viewModel: reactionViewModel(tripID: tripID), router: router)
         case let .suggestPlace(tripID):
             TripPlaceSuggestView(viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.pop() }))
+        case .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:
+            candidateScreen(for: route, router: router)
+        case .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule:
+            scheduleScreen(for: route, router: router)
+        }
+    }
+
+    /// 후보 팝업. 앱의 `AppContainer.makeCandidateView(for:router:)` 와 같은 매핑이다.
+    @ViewBuilder
+    private func candidateScreen(for route: TripRoute, router: any Routing) -> some View {
+        switch route {
         case let .addCandidate(tripID):
-            TripCandidateAddSheet(viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.dismiss() }))
+            TripCandidateAddPopup(
+                viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.dismiss() }),
+                onClose: { router.dismiss() }
+            )
+        case let .candidateMenu(tripID, candidateID):
+            TripCandidateMenuPopup(
+                viewModel: TripCandidateMenuViewModel(
+                    tripID: tripID,
+                    candidateID: candidateID,
+                    candidateRepository: candidateRepository
+                ),
+                router: router
+            )
+        case let .editCandidate(tripID, candidateID):
+            TripCandidateEditPopup(
+                viewModel: TripCandidateEditViewModel(
+                    tripID: tripID,
+                    candidateID: candidateID,
+                    candidateRepository: candidateRepository,
+                    onSaved: { router.dismiss() }
+                ),
+                router: router
+            )
         case let .deleteCandidate(tripID, candidateID):
-            TripCandidateDeleteSheet(
+            TripCandidateDeletePopup(
                 viewModel: candidateDeleteViewModel(tripID: tripID, candidateID: candidateID, onDeleted: {
                     router.dismiss()
                 }),
                 router: router
             )
-        case .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed:
-            scheduleScreen(for: route, router: router)
+        case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions, .suggestPlace,
+             .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule:
+            // `screen(for:router:)` 가 직접 그리거나 일정 쪽으로 넘긴다. 여기로 오지 않는다.
+            EmptyView()
         }
     }
 
@@ -118,7 +161,7 @@ struct TripDemoApp: App {
     private func scheduleScreen(for route: TripRoute, router: any Routing) -> some View {
         switch route {
         case let .cancelConfirmation(id):
-            TripCancelConfirmationSheet(
+            TripCancelConfirmationPopup(
                 viewModel: TripCancelConfirmationViewModel(
                     tripID: id,
                     scheduleRepository: scheduleRepository,
@@ -127,7 +170,7 @@ struct TripDemoApp: App {
                 router: router
             )
         case let .pickCandidates(tripID, day):
-            TripCandidatePickerSheet(
+            TripCandidatePickerPopup(
                 viewModel: TripCandidatePickerViewModel(
                     tripID: tripID,
                     day: day,
@@ -138,21 +181,15 @@ struct TripDemoApp: App {
                 router: router
             )
         case let .confirmSchedule(id):
-            TripConfirmSheet(viewModel: confirmViewModel(id: id, router: router), router: router)
+            TripConfirmPopup(viewModel: confirmViewModel(id: id, router: router), router: router)
         case let .confirmUnavailable(id):
-            TripConfirmUnavailableSheet(tripID: id, router: router)
+            TripConfirmUnavailablePopup(tripID: id, router: router)
         case let .confirmed(id):
-            TripConfirmedView(
-                viewModel: TripConfirmedViewModel(
-                    tripID: id,
-                    tripRepository: tripRepository,
-                    scheduleRepository: scheduleRepository,
-                    inviteLinkScheme: DemoValue.inviteLinkScheme
-                ),
-                router: router
-            )
-        case .create, .detail, .edit, .invite, .invitation, .candidateReactions, .suggestPlace, .addCandidate,
-             .deleteCandidate:
+            TripConfirmedView(viewModel: confirmedViewModel(id: id), router: router)
+        case let .shareSchedule(id):
+            TripScheduleSharePopup(viewModel: confirmedViewModel(id: id), router: router)
+        case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions, .suggestPlace,
+             .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:
             // `screen(for:router:)` 가 직접 그린다. 여기로 오지 않는다.
             EmptyView()
         }
@@ -191,6 +228,15 @@ struct TripDemoApp: App {
             candidateID: candidateID,
             candidateRepository: candidateRepository,
             onDeleted: onDeleted
+        )
+    }
+
+    private func confirmedViewModel(id: TripID) -> TripConfirmedViewModel {
+        TripConfirmedViewModel(
+            tripID: id,
+            tripRepository: tripRepository,
+            scheduleRepository: scheduleRepository,
+            inviteLinkScheme: DemoValue.inviteLinkScheme
         )
     }
 
@@ -328,6 +374,7 @@ private struct DemoModalStack<Screen: View>: View {
                     screen(route, router)
                 }
         }
+        .appPopupHost()
     }
 }
 

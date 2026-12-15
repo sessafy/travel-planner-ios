@@ -14,44 +14,65 @@ import SwiftUI
 /// 그래서 모듈 밖으로 공개하지 않는다. 규칙을 문서가 아니라 컴파일러가 지킨다.
 /// 다른 팔레트가 필요한 테마는 `ColorTokens` 를 직접 구성한다.
 enum ColorPalette {
-    // Neutral (시안 회색)
+    // 값의 출처: Figma「1차 디자인 가이드」(node 73-2) 02 컬러. 비슷한 색은 가이드가 하나로 통일했다.
+
+    // Gray · 텍스트 · 선 / Background
+    /// White. 화면·카드 배경.
     static let neutral0 = Color(rgb: 0xFFFFFF)
-    static let neutral50 = Color(rgb: 0xF7F7FA)
-    static let neutral100 = Color(rgb: 0xF0F0F5)
-    static let neutral150 = Color(rgb: 0xEDEDF2)
-    static let neutral200 = Color(rgb: 0xD9D9E3)
-    static let neutral400 = Color(rgb: 0x9999A3)
+    /// Surface. 정보 박스·메모.
+    static let neutral50 = Color(rgb: 0xF8F8FA)
+    /// Divider. 구분선·카드 테두리.
+    static let neutral100 = Color(rgb: 0xF1F1F5)
+    /// Gray Button. 취소·닫기 버튼.
+    static let neutral150 = Color(rgb: 0xF2F2F5)
+    /// Border. 입력·보조 버튼 테두리.
+    static let neutral200 = Color(rgb: 0xDADAE2)
+    /// Gray 400. 안내 문구·보조 아이콘.
+    static let neutral400 = Color(rgb: 0x9A9AA5)
+    /// Gray 500. 설명·날짜·주소·비선택.
     static let neutral500 = Color(rgb: 0x757575)
-    static let neutral700 = Color(rgb: 0x4A4A54)
+    /// Gray 700. 칩·보조 본문.
+    static let neutral700 = Color(rgb: 0x4A4A55)
+    /// Gray 900. 제목·본문·아이콘.
     static let neutral900 = Color(rgb: 0x1A1A1A)
 
-    // Brand (시안 보라)
-    static let brand50 = Color(rgb: 0xF7F2FC)
-    static let brand75 = Color(rgb: 0xF7F0FF)
-    static let brand100 = Color(rgb: 0xEDE0FC)
-    static let brand200 = Color(rgb: 0xE3CCFA)
-    static let brand300 = Color(rgb: 0xD4BAF7)
-    static let brand400 = Color(rgb: 0xB58CE8)
-    static let brand700 = Color(rgb: 0x6B36A8)
+    // Primary · 라일락
+    /// Lilac 50. 선택 칩·안내 배경.
+    static let brand50 = Color(rgb: 0xF8F1FE)
+    /// Lilac 100. 확정 배지·진행 트랙.
+    static let brand100 = Color(rgb: 0xEEDFFC)
+    /// Lilac 300. 기본 버튼·번호 원.
+    static let brand300 = Color(rgb: 0xD4BBF7)
+    /// Lilac 400. 선택 테두리·탭 밑줄.
+    static let brand400 = Color(rgb: 0xB48BE8)
+    /// Lilac 600. 선택·강조 텍스트.
+    static let brand600 = Color(rgb: 0x6A35A8)
+    /// Lilac 900. 기본 버튼 글자.
     static let brand900 = Color(rgb: 0x3B1A5E)
 
-    // Social
-    static let kakaoYellow = Color(rgb: 0xFFE500)
-    static let naverGreen = Color(rgb: 0x03C759)
+    // Brand (소셜 로그인 버튼, 고정)
+    static let kakaoYellow = Color(rgb: 0xFEE500)
+    static let naverGreen = Color(rgb: 0x03C75A)
 
-    // Status
+    // Danger
+    /// Danger BG. 삭제 버튼.
+    static let dangerBackground = Color(rgb: 0xFBD9DC)
+    /// Danger Text. 삭제 버튼 글자.
+    static let dangerText = Color(rgb: 0x9B1C2B)
+
+    // Status (가이드에 없는 상태 색. 배너·토스트 전용이라 기존 값을 유지한다)
     static let greenSubtle = Color(rgb: 0xE3F7EF)
     static let green = Color(rgb: 0x0F7A55)
 
     static let amberSubtle = Color(rgb: 0xFFF3DC)
     static let amber = Color(rgb: 0xA35C00)
 
-    static let redSubtle = Color(rgb: 0xFDE8E7)
-    static let red = Color(rgb: 0xC41E17)
-
     /// 정보 상태 색. 브랜드가 보라로 바뀌기 전 파랑을 그대로 유지한다.
     static let blueSubtle = Color(rgb: 0xE3ECFE)
     static let blue = Color(rgb: 0x1557D8)
+
+    /// Dim. 시트 뒤 배경(50%).
+    static let dim = Color(rgb: 0x111118)
 
     static let black = Color(rgb: 0x000000)
 
@@ -251,7 +272,7 @@ public extension ColorTokens {
         background: fixed(ColorPalette.neutral0),
         backgroundElevated: fixed(ColorPalette.neutral0),
         surface: fixed(ColorPalette.neutral0),
-        surfacePressed: fixed(ColorPalette.neutral100),
+        surfacePressed: fixed(ColorPalette.neutral150),
         surfaceMuted: fixed(ColorPalette.neutral50),
 
         textPrimary: fixed(ColorPalette.neutral900),
@@ -260,7 +281,7 @@ public extension ColorTokens {
         textTertiary: fixed(ColorPalette.neutral400),
         textDisabled: fixed(ColorPalette.neutral400),
 
-        border: fixed(ColorPalette.neutral150),
+        border: fixed(ColorPalette.neutral100),
         borderStrong: fixed(ColorPalette.neutral200),
         separator: fixed(ColorPalette.neutral100),
 
@@ -270,11 +291,12 @@ public extension ColorTokens {
         accentDisabled: fixed(ColorPalette.brand100),
         accentSubtle: fixed(ColorPalette.brand50),
         onAccent: fixed(ColorPalette.brand900),
-        accentText: fixed(ColorPalette.brand700),
+        accentText: fixed(ColorPalette.brand600),
         accentBorder: fixed(ColorPalette.brand400),
-        accentLine: fixed(ColorPalette.brand200),
+        // 가이드에 점선 연결선 색이 따로 없어 진행 트랙과 같은 Lilac 100 으로 통일했다.
+        accentLine: fixed(ColorPalette.brand100),
         accentBadge: fixed(ColorPalette.brand100),
-        accentSelected: fixed(ColorPalette.brand75),
+        accentSelected: fixed(ColorPalette.brand50),
 
         socialKakao: fixed(ColorPalette.kakaoYellow),
         socialNaver: fixed(ColorPalette.naverGreen),
@@ -283,12 +305,12 @@ public extension ColorTokens {
         successSubtle: fixed(ColorPalette.greenSubtle),
         warning: fixed(ColorPalette.amber),
         warningSubtle: fixed(ColorPalette.amberSubtle),
-        danger: fixed(ColorPalette.red),
-        dangerSubtle: fixed(ColorPalette.redSubtle),
+        danger: fixed(ColorPalette.dangerText),
+        dangerSubtle: fixed(ColorPalette.dangerBackground),
         info: fixed(ColorPalette.blue),
         infoSubtle: fixed(ColorPalette.blueSubtle),
 
-        overlay: fixed(ColorPalette.black.opacity(0.4)),
+        overlay: fixed(ColorPalette.dim.opacity(0.5)),
         controlKnob: ColorPalette.neutral0,
 
         avatarPurple: fixed(ColorPalette.brand300),

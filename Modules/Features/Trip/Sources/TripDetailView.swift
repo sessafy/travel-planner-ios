@@ -13,7 +13,7 @@ import TripInterface
 ///
 /// 여행은 `TripDetailViewModel` 이 읽는다. 처음 읽는 동안은 진행 표시를, 실패하면 다시 시도 버튼을 그린다.
 /// "더보기" 는 내 역할에 맞는 항목(수정·삭제·나가기)을 보인다. 삭제·나가기 확인은 라우터 모달이 아니라
-/// 이 화면의 시트로 띄운다(계획 D7). 그 밖의 시트와 완료 화면은 `router` 로 띄운다.
+/// 이 화면이 직접 팝업으로 띄운다(계획 D7). 팝업은 루트 팝업 층에 그려져 내비게이션 바까지 덮는다. 그 밖의 시트와 완료 화면은 `router` 로 띄운다.
 public struct TripDetailView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
     public init(viewModel: TripDetailViewModel, router: any Routing) {
@@ -24,10 +24,8 @@ public struct TripDetailView: View {
     @State private var viewModel: TripDetailViewModel
     private let router: any Routing
 
-    /// 띄운 삭제·나가기 확인 시트.
+    /// 띄운 삭제·나가기 확인 팝업.
     @State private var confirmation: TripDetailMenuItem?
-    /// 확인 시트에서 고른 변경. 시트가 다 닫힌 뒤(`onDismiss`) 시작해, 즉시 실패해도 알림이 닫히는 시트와 겹치지 않는다.
-    @State private var pendingOperation: TripDetailMenuItem?
     @Environment(\.theme) private var theme
 
     public var body: some View {
@@ -58,8 +56,9 @@ public struct TripDetailView: View {
         .navigationBarBackButtonHidden(viewModel.isClosing)
         .task { await viewModel.load() }
         .task { await viewModel.observeChanges() }
-        .sheet(item: $confirmation, onDismiss: startPendingOperation) { item in
-            confirmationSheet(for: item)
+        // 가운데 팝업(27_6.3·35_7.8)은 시스템 모달이 아니라 덮개라, 닫자마자 변경을 시작해도 실패 알림과 겹치지 않는다.
+        .appPopup(item: $confirmation) { item in
+            confirmationPopup(for: item)
         }
         .alert(
             String(localized: "요청을 처리하지 못했어요", bundle: .module),
@@ -89,22 +88,30 @@ public struct TripDetailView: View {
     }
 
     @ViewBuilder
-    private func confirmationSheet(for item: TripDetailMenuItem) -> some View {
+    private func confirmationPopup(for item: TripDetailMenuItem) -> some View {
         switch item {
         case .delete:
-            TripDeleteConfirmationSheet(
+            TripDeleteConfirmationPopup(
+                counts: { [viewModel] in Self.deleteCounts(viewModel.state) },
                 onConfirm: { confirm(.delete) },
                 onCancel: { confirmation = nil }
             )
         case .leave:
-            TripLeaveConfirmationSheet(
+            TripLeaveConfirmationPopup(
                 onConfirm: { confirm(.leave) },
                 onCancel: { confirmation = nil }
             )
         case .edit:
-            // 수정은 시트가 아니라 push 다(`select(_:)`). 이 시트는 띄우지 않는다.
+            // 수정은 팝업이 아니라 push 다(`select(_:)`). 이 팝업은 띄우지 않는다.
             EmptyView()
         }
+    }
+
+    /// 삭제 확인 팝업의 요약(후보·멤버 수). 메뉴는 읽은 뒤에만 보이므로 팝업이 뜰 때는 늘 읽은 상태다.
+    /// 팝업이 `body` 에서 이 함수로 수를 읽어, 띄운 뒤 새로 고친 수도 반영한다(결정 D2). 테스트가 부른다.
+    static func deleteCounts(_ state: TripDetailLoadState) -> TripDeleteConfirmationPopup.Counts {
+        guard case let .loaded(loaded, _) = state else { return .init(candidates: 0, members: 0) }
+        return .init(candidates: loaded.candidates.count, members: loaded.members.count)
     }
 
     private func select(_ item: TripDetailMenuItem) {
@@ -121,23 +128,16 @@ public struct TripDetailView: View {
         viewModel.startReaction(candidateID: candidate.id, reaction: reaction)
     }
 
-    /// 변경을 예약하고 시트를 닫는다. 시작은 시트가 다 닫힌 뒤 `startPendingOperation()` 이 한다.
+    /// 팝업을 닫고 변경을 시작한다. 화면 수명과 분리하려고 `.task` 가 아닌 Task 로 부른다.
     private func confirm(_ item: TripDetailMenuItem) {
-        pendingOperation = item
         confirmation = nil
-    }
-
-    /// 예약한 변경을 시작한다. 화면 수명과 분리하려고 `.task` 가 아닌 Task 로 부른다.
-    private func startPendingOperation() {
-        guard let item = pendingOperation else { return }
-        pendingOperation = nil
         switch item {
         case .delete:
             Task { await viewModel.delete() }
         case .leave:
             Task { await viewModel.leave() }
         case .edit:
-            // 수정은 확인 시트를 거치지 않는다(`select(_:)`).
+            // 수정은 확인 팝업을 거치지 않는다(`select(_:)`).
             break
         }
     }
@@ -300,14 +300,14 @@ private struct TripDetailContent: View {
                 reactions: $reactions,
                 reactingIDs: reactingCandidateIDs,
                 onReact: onReact,
-                onDelete: { candidate in
+                onMore: { candidate in
                     router.present(
-                        TripRoute.deleteCandidate(tripID: state.id, candidateID: candidate.id),
-                        style: .sheet
+                        TripRoute.candidateMenu(tripID: state.id, candidateID: candidate.id),
+                        style: .popup
                     )
                 },
                 isEditable: !isConfirmed,
-                canDelete: state.isPlanner
+                canEdit: state.isPlanner
             )
         case .reactions:
             TripReactionSummaryView(state: state, onInvite: presentInvite)
@@ -315,7 +315,8 @@ private struct TripDetailContent: View {
             VStack(alignment: .leading, spacing: Layout.noticeSpacing) {
                 if isConfirmed {
                     AppInlineNotice(
-                        text: String(localized: "확정된 일정이에요. 수정하려면 확정을 취소해주세요", bundle: .module)
+                        text: String(localized: "확정된 일정이에요. 수정하려면 확정을 취소해주세요", bundle: .module),
+                        icon: .lock
                     )
                 }
                 TripScheduleList(
@@ -323,7 +324,7 @@ private struct TripDetailContent: View {
                     selectedDayID: $selectedDayID,
                     isEditable: !isConfirmed && state.isPlanner,
                     onAddPlace: { day in
-                        router.present(TripRoute.pickCandidates(tripID: state.id, day: day.id), style: .sheet)
+                        router.present(TripRoute.pickCandidates(tripID: state.id, day: day.id), style: .popup)
                     }
                 )
             }
@@ -343,20 +344,21 @@ private struct TripDetailContent: View {
         }
     }
 
-    /// 확정된 여행은 일정 탭에서만 공유·확정 취소를 보인다. 후보는 더 추가할 수 없다.
+    /// 확정된 여행은 일정 탭에서만 공유·확정 취소를 세로로 보인다(디자인 최종 5.7). 후보는 더 추가할 수 없다.
     /// 확정 취소는 계획자만 할 수 있어 동행자에게는 공유만 보인다(결정 S4).
     @ViewBuilder
     private var confirmedCTA: some View {
         if tab == .schedule {
-            HStack(spacing: theme.metrics.spacing.sm) {
-                // 공유는 카카오 SDK 연동 때 붙인다.
-                Button(String(localized: "일정 공유하기", bundle: .module)) {}
-                    .buttonStyle(.appSecondary(size: .large))
+            VStack(spacing: theme.metrics.spacing.sm) {
+                Button(String(localized: "일정 공유하기", bundle: .module)) {
+                    router.present(TripRoute.shareSchedule(id: state.id), style: .popup)
+                }
+                .buttonStyle(.appPrimary(size: .large))
                 if state.isPlanner {
                     Button(String(localized: "확정 취소", bundle: .module)) {
-                        router.present(TripRoute.cancelConfirmation(id: state.id), style: .sheet)
+                        router.present(TripRoute.cancelConfirmation(id: state.id), style: .popup)
                     }
-                    .buttonStyle(.appMuted(size: .large))
+                    .buttonStyle(.appSecondary(size: .large))
                 }
             }
             .padding(.horizontal, Layout.ctaHorizontalPadding)
@@ -366,6 +368,7 @@ private struct TripDetailContent: View {
     }
 
     /// 일정 확정은 계획자만 할 수 있어 동행자의 일정 탭에는 CTA 가 없다(결정 S4).
+    /// 일정이 모두 비었으면 확정 버튼을 끄고 그 위에 이유를 적는다(디자인 최종 5.2).
     @ViewBuilder
     private var collectingCTA: some View {
         let title: String? = switch tab {
@@ -374,24 +377,33 @@ private struct TripDetailContent: View {
         case .reactions: nil
         }
         if let title {
-            Button(title, action: ctaAction)
-                .buttonStyle(.appPrimary(size: .large))
-                .padding(.horizontal, Layout.ctaHorizontalPadding)
-                .padding(.vertical, Layout.ctaVerticalPadding)
-                .background(theme.colors.background)
+            let isScheduleEmpty = tab == .schedule && TripScheduleHint.isScheduleEmpty(state.scheduleDays)
+            VStack(spacing: Layout.ctaHintSpacing) {
+                if isScheduleEmpty {
+                    Text(TripScheduleHint.confirmRequirement)
+                        .appText(\.caption, color: \.textSecondary)
+                }
+                Button(title, action: ctaAction)
+                    .buttonStyle(.appPrimary(size: .large))
+                    .disabled(isScheduleEmpty)
+            }
+            .padding(.horizontal, Layout.ctaHorizontalPadding)
+            .padding(.vertical, Layout.ctaVerticalPadding)
+            .background(theme.colors.background)
         }
     }
 
     private func presentInvite() {
-        router.present(TripRoute.invite(id: state.id, isNewlyCreated: false), style: .fullScreenCover)
+        // 친구 초대 팝업(33_7.6).
+        router.present(TripRoute.invite(id: state.id, isNewlyCreated: false), style: .popup)
     }
 
     private func ctaAction() {
         switch tab {
         case .candidates:
-            router.present(TripRoute.addCandidate(tripID: state.id), style: .sheet)
+            router.present(TripRoute.addCandidate(tripID: state.id), style: .popup)
         case .schedule:
-            router.present(TripConfirmEligibility.route(for: state), style: .sheet)
+            router.present(TripConfirmEligibility.route(for: state), style: .popup)
         case .reactions:
             break
         }
@@ -406,6 +418,8 @@ private struct TripDetailContent: View {
         static let ctaHorizontalPadding: CGFloat = 20
         static let ctaVerticalPadding: CGFloat = 8
         static let noticeSpacing: CGFloat = 16
+        /// 시안 5.2: 확정 안내와 버튼 사이.
+        static let ctaHintSpacing: CGFloat = 12
     }
 }
 

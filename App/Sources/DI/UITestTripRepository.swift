@@ -139,6 +139,24 @@
             )
         }
 
+        func updateCandidate(
+            tripID _: TripID,
+            candidateID: PlaceCandidateID,
+            _ draft: PlaceCandidateDraft
+        ) async throws(TripError) -> PlaceCandidate {
+            PlaceCandidate(
+                id: candidateID,
+                name: draft.name,
+                address: draft.address,
+                memo: draft.memo,
+                suggester: StubCandidate.suggester,
+                likeCount: 0,
+                dislikeCount: 0,
+                myReaction: nil,
+                scheduledDays: []
+            )
+        }
+
         func deleteCandidate(tripID _: TripID, candidateID _: PlaceCandidateID) async throws(TripError) {}
 
         func setReaction(

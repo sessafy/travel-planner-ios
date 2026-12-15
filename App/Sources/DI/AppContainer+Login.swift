@@ -15,14 +15,14 @@ extension AppContainer {
         SplashView()
     }
 
-    /// 로그인 화면. 소셜 로그인 결과에 따라 탭·약관·탈퇴 계정 시트로 보낸다.
+    /// 로그인 화면. 소셜 로그인 결과에 따라 탭·약관·탈퇴 계정 팝업으로 보낸다.
     func makeLoginView(router: any Routing, session: any SessionControlling) -> some View {
         LoginView(viewModel: LoginViewModel(
             authRepository: authRepository,
             credentialProvider: socialCredentialProvider,
             onSignedIn: { session.completeSignIn() },
             onTermsRequired: { router.push(LoginRoute.termsAgreement($0)) },
-            onWithdrawnMember: { router.present(LoginRoute.withdrawnAccount, style: .sheet) }
+            onWithdrawnMember: { router.present(LoginRoute.withdrawnAccount, style: .popup) }
         ))
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -35,7 +35,7 @@ extension AppContainer {
     /// `LoginRoute` 를 화면으로 바꾼다. 로그인 흐름 스택의 push 든 그 위의 모달이든 여기를 거친다.
     ///
     /// - Parameters:
-    ///   - router: 이 화면이 놓일 문맥의 `Routing`. 시트를 닫는 데 쓴다.
+    ///   - router: 이 화면이 놓일 문맥의 `Routing`. 시트·팝업을 닫는 데 쓴다.
     ///   - session: 약관 동의(가입·재동의)를 마치면 로그인을 마친다.
     @ViewBuilder
     func makeView(for route: LoginRoute, router: any Routing, session: any SessionControlling) -> some View {
@@ -50,7 +50,7 @@ extension AppContainer {
                 onRestartSignIn: { router.popToRoot() }
             ))
         case .withdrawnAccount:
-            WithdrawnAccountSheet(router: router)
+            WithdrawnAccountPopup(router: router)
         }
     }
 }

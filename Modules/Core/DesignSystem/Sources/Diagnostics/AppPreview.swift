@@ -170,7 +170,8 @@ public struct AppContrastInspector: View {
     public var body: some View {
         List {
             ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
-                Section(scheme == .dark ? "Dark" : "Light") {
+                // 개발용 진단 화면이라 번역하지 않는다. 리터럴을 바로 넘기면 문자열 카탈로그에 키가 추출된다.
+                Section(String(describing: scheme).capitalized) {
                     ForEach(pairs, id: \.name) { pair in
                         let report = ColorContrast.report(
                             name: pair.name,

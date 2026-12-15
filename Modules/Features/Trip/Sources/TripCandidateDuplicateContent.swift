@@ -16,7 +16,7 @@ struct TripCandidateDuplicateContent: View {
     let onConfirm: () -> Void
 
     var body: some View {
-        AppConfirmSheetLayout(
+        AppConfirmPopupLayout(
             title: String(localized: "같은 이름의 후보가 이미 있어요", bundle: .module),
             message: String(localized: "그래도 추가할까요?", bundle: .module)
         ) {
@@ -31,7 +31,7 @@ struct TripCandidateDuplicateContent: View {
             Button(String(localized: "취소", bundle: .module), action: onCancel)
                 .buttonStyle(.appMuted)
             Button(String(localized: "추가하기", bundle: .module), action: onConfirm)
-                .buttonStyle(.appPrimary)
+                .buttonStyle(.appPrimary(size: .sheet))
         }
     }
 }

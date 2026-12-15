@@ -64,6 +64,7 @@ struct FlowCatalog: View {
                         AppTag(text: "확정")
                         AppTag(text: "의견 받는 중", style: .outlinedStrong)
                         AppTag(text: "4/4명", style: .filled)
+                        AppTag(text: "끝난 여행", style: .muted)
                     }
                 }
             }

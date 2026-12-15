@@ -33,25 +33,13 @@ struct TripCandidatePickerViewModelTests {
     }
 
     @Test
-    func load_일정에서그날날짜를찾는다() async {
-        let viewModel = makeViewModel(day: 2)
-        #expect(viewModel.dateText == nil)
+    func load_일정을읽지않는다() async {
+        let schedules = StubScheduleRepository()
+        let viewModel = makeViewModel(day: 2, schedules: schedules)
 
         await viewModel.load()
 
-        #expect(viewModel.state == .loaded)
-        #expect(viewModel.title == "둘째 날")
-        #expect(viewModel.dateText == "12.28")
-    }
-
-    @Test
-    func load_일정에없는날_날짜없음() async {
-        let viewModel = makeViewModel(day: 4)
-
-        await viewModel.load()
-
-        #expect(viewModel.state == .loaded)
-        #expect(viewModel.dateText == nil)
+        #expect(await schedules.calls.isEmpty)
     }
 
     @Test
@@ -64,20 +52,6 @@ struct TripCandidatePickerViewModelTests {
         // 시트가 빈 상태 안내(결정 Q20)를 그리는 조합이다.
         #expect(viewModel.state == .loaded)
         #expect(viewModel.candidates.isEmpty)
-    }
-
-    @Test
-    func load_일정읽기실패_날짜없이목록을그린다() async {
-        let viewModel = makeViewModel(
-            day: 2,
-            schedules: StubScheduleRepository(fetchScheduleResult: .failure(.unavailable))
-        )
-
-        await viewModel.load()
-
-        #expect(viewModel.state == .loaded)
-        #expect(viewModel.candidates.map(\.id) == [first, second])
-        #expect(viewModel.dateText == nil)
     }
 
     @Test
@@ -149,13 +123,12 @@ struct TripCandidatePickerViewModelTests {
         await schedules.holdNextWrite()
 
         let adding = Task { await viewModel.add() }
-        // 일정 읽기 하나 + 추가 하나.
-        await schedules.waitForCalls(count: 2)
+        await schedules.waitForCalls(count: 1)
         await viewModel.add()
         await schedules.releaseHeldWrites()
         await adding.value
 
-        #expect(await schedules.calls.count == 2)
+        #expect(await schedules.calls.count == 1)
     }
 
     private func makeViewModel(

@@ -94,7 +94,8 @@ public extension TripDetailViewState {
                 likeCount: SampleValue.anmokLikes,
                 dislikeCount: 0,
                 myReaction: .like,
-                reactionGroup: .allLike
+                reactionGroup: .allLike,
+                memberReactions: ["cloud": .like, "sunset": .like, "sea": .like]
             ),
             TripCandidate(
                 id: SampleCandidate.gyeongpo,
@@ -106,7 +107,8 @@ public extension TripDetailViewState {
                 likeCount: 1,
                 dislikeCount: 1,
                 myReaction: .dislike,
-                reactionGroup: .split
+                reactionGroup: .split,
+                memberReactions: ["cloud": .like, "sunset": .dislike]
             ),
             TripCandidate(
                 id: SampleCandidate.jungang,
@@ -188,9 +190,9 @@ public extension TripDetailViewState {
             ),
         ],
         members: [
-            TripMember(id: "cloud", nickname: SampleMember.cloud, hasResponded: true),
-            TripMember(id: "sunset", nickname: SampleMember.sunset, hasResponded: true),
-            TripMember(id: "sea", nickname: SampleMember.sea, hasResponded: false),
+            TripMember(id: "cloud", nickname: SampleMember.cloud, hasResponded: true, avatarColor: .purple),
+            TripMember(id: "sunset", nickname: SampleMember.sunset, hasResponded: true, avatarColor: .blue),
+            TripMember(id: "sea", nickname: SampleMember.sea, hasResponded: false, avatarColor: .yellow),
         ],
         capacity: SampleValue.capacity,
         isPlanner: true

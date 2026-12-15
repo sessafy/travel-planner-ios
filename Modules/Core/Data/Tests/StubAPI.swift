@@ -35,6 +35,7 @@ struct StubAPI: APIProtocol {
     private let getCandidates: Result<Operations.GetCandidates.Output, any Error>?
     private let createCandidate: Result<Operations.CreateCandidate.Output, any Error>?
     private let deleteCandidate: Result<Operations.DeleteCandidate.Output, any Error>?
+    private let updateCandidate: Result<Operations.UpdateCandidate.Output, any Error>?
     private let react: Result<Operations.React.Output, any Error>?
     private let cancelReaction: Result<Operations.CancelReaction.Output, any Error>?
     private let getReactionStatus: Result<Operations.GetReactionStatus.Output, any Error>?
@@ -64,6 +65,7 @@ struct StubAPI: APIProtocol {
         getCandidates: Result<Operations.GetCandidates.Output, any Error>? = nil,
         createCandidate: Result<Operations.CreateCandidate.Output, any Error>? = nil,
         deleteCandidate: Result<Operations.DeleteCandidate.Output, any Error>? = nil,
+        updateCandidate: Result<Operations.UpdateCandidate.Output, any Error>? = nil,
         react: Result<Operations.React.Output, any Error>? = nil,
         cancelReaction: Result<Operations.CancelReaction.Output, any Error>? = nil,
         getReactionStatus: Result<Operations.GetReactionStatus.Output, any Error>? = nil,
@@ -92,6 +94,7 @@ struct StubAPI: APIProtocol {
         self.getCandidates = getCandidates
         self.createCandidate = createCandidate
         self.deleteCandidate = deleteCandidate
+        self.updateCandidate = updateCandidate
         self.react = react
         self.cancelReaction = cancelReaction
         self.getReactionStatus = getReactionStatus
@@ -238,8 +241,9 @@ struct StubAPI: APIProtocol {
         try result(nil, "refresh")
     }
 
-    func updateCandidate(_: Operations.UpdateCandidate.Input) async throws -> Operations.UpdateCandidate.Output {
-        try result(nil, "updateCandidate")
+    func updateCandidate(_ input: Operations.UpdateCandidate.Input) async throws -> Operations.UpdateCandidate.Output {
+        await recorder.record(updateCandidate: input)
+        return try result(updateCandidate, "updateCandidate")
     }
 
     func reorderScheduleItems(_: Operations.ReorderScheduleItems.Input) async throws -> Operations.ReorderScheduleItems.Output {
@@ -277,6 +281,7 @@ extension StubAPI {
         private(set) var joinTripInputs: [Operations.JoinTrip.Input] = []
         private(set) var getCandidatesInputs: [Operations.GetCandidates.Input] = []
         private(set) var createCandidateInputs: [Operations.CreateCandidate.Input] = []
+        private(set) var updateCandidateInputs: [Operations.UpdateCandidate.Input] = []
         private(set) var deleteCandidateInputs: [Operations.DeleteCandidate.Input] = []
         private(set) var reactInputs: [Operations.React.Input] = []
         private(set) var cancelReactionInputs: [Operations.CancelReaction.Input] = []
@@ -344,6 +349,10 @@ extension StubAPI {
 
         func record(createCandidate input: Operations.CreateCandidate.Input) {
             createCandidateInputs.append(input)
+        }
+
+        func record(updateCandidate input: Operations.UpdateCandidate.Input) {
+            updateCandidateInputs.append(input)
         }
 
         func record(deleteCandidate input: Operations.DeleteCandidate.Input) {

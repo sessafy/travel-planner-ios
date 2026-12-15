@@ -8,12 +8,15 @@ import Domain
 import Navigation
 import SwiftUI
 
-/// 동행자 초대 화면(시안 86:1531, 여행 만들기 2/2 단계).
+/// 동행자 초대. 여는 곳에 따라 두 모양이다.
 ///
-/// 여행을 막 만들었으면(`isNewlyCreated`) 만들기 흐름의 다음 단계로 push 되고, 닫으면 탭 루트로 돌아간다.
-/// 상세에서 열면 전체 화면 모달이고, 닫으면 모달만 닫힌다(계획 D8).
-/// 카카오톡 초대는 SDK 가 없어 동작하지 않는다. 코드·링크 복사는 `TripClipboard` 로 실제 클립보드에 쓴다.
-/// 초대 코드·링크·인원은 `viewModel` 이 서버의 여행 상세에서 만든다(결정 I9).
+/// - 여행을 막 만들었으면(`isNewlyCreated`) 만들기 흐름의 2/2 단계 전체 화면이다(Figma「디자인 최종」08_2.4).
+///   닫거나 "나중에 하기"를 누르면 탭 루트로 돌아간다.
+/// - 상세·확정 불가 안내에서 열면 가운데 팝업 "친구를 초대해요"다(33_7.6, `PresentationStyle.popup`).
+///   카드와 딤은 띄우는 쪽(RootView)이 그리고, 이 뷰는 카드 내용만 그린다. 닫으면 팝업만 닫힌다.
+///
+/// 서버 명세대로 초대 코드는 보이지 않고 링크만 보인다. 링크 복사는 `TripClipboard` 로 실제 클립보드에 쓴다.
+/// 카카오톡 초대는 SDK 가 없어 동작하지 않는다. 초대 링크·인원은 `viewModel` 이 서버의 여행 상세에서 만든다(결정 I9).
 public struct TripInviteView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
     public init(viewModel: TripInviteViewModel, isNewlyCreated: Bool, router: any Routing) {
@@ -35,29 +38,41 @@ public struct TripInviteView: View {
     @Environment(\.theme) private var theme
 
     public var body: some View {
-        content
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationBarBackButtonHidden()
-            .task { await viewModel.load() }
+        Group {
+            if isNewlyCreated {
+                screen
+                    .toolbar(.hidden, for: .navigationBar)
+                    .navigationBarBackButtonHidden()
+            } else {
+                TripInvitePopupContent(
+                    state: viewModel.state,
+                    onCopyLink: { clipboard.copy($0, showsToast: false) },
+                    onRetry: { Task { await viewModel.load() } },
+                    onClose: router.dismiss
+                )
+            }
+        }
+        .copyFeedback(clipboard)
+        .task { await viewModel.load() }
     }
 
+    // MARK: 만든 직후 전체 화면(08_2.4)
+
     @ViewBuilder
-    private var content: some View {
+    private var screen: some View {
         switch viewModel.state {
         case .loading:
             TripModalLoadingView(onClose: close)
         case let .loaded(state):
-            loadedBody(state)
+            loadedScreen(state)
         case let .failed(error):
-            failureBody(error)
+            failureScreen(error)
         }
     }
 
-    private func loadedBody(_ state: TripInviteViewState) -> some View {
+    private func loadedScreen(_ state: TripInviteViewState) -> some View {
         AppCompletionLayout(
-            title: isNewlyCreated
-                ? String(localized: "여행을 만들었어요", bundle: .module)
-                : String(localized: "동행자 초대", bundle: .module),
+            title: String(localized: "여행을 만들었어요", bundle: .module),
             subtitle: state.tripSummary,
             onClose: close,
             illustration: {
@@ -66,28 +81,15 @@ public struct TripInviteView: View {
             },
             content: { inviteCard(state) },
             actions: {
-                // 카카오톡 공유는 SDK 연동 때 붙인다.
-                Button {} label: {
-                    Label {
-                        Text(String(localized: "카카오톡으로 초대하기", bundle: .module))
-                    } icon: {
-                        Image(AppBrandImage.kakaoSymbol)
-                    }
-                }
-                .buttonStyle(.appPrimary(size: .large))
-                Button(String(localized: "링크 복사", bundle: .module)) { clipboard.copy(state.inviteLink) }
-                    .buttonStyle(.appSecondary(size: .large))
-                if isNewlyCreated {
-                    Button(String(localized: "나중에 하기", bundle: .module), action: close)
-                        .buttonStyle(.appTextButton)
-                }
+                TripKakaoButton()
+                Button(String(localized: "나중에 하기", bundle: .module), action: close)
+                    .buttonStyle(.appTextButton)
             }
         )
-        .copyFeedback(clipboard)
     }
 
     /// 읽기 실패. 없는 여행이 아니면 다시 시도할 수 있다. 내비게이션 바를 숨겨 닫기를 함께 둔다.
-    private func failureBody(_ error: TripError) -> some View {
+    private func failureScreen(_ error: TripError) -> some View {
         VStack(spacing: Layout.failureSpacing) {
             Text(error.message)
                 .appText(\.bodyMedium, color: \.textPrimary)
@@ -105,6 +107,7 @@ public struct TripInviteView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// "동행자 초대 · 1/4명 · 3자리 남음", 초대 링크와 복사 버튼, 안내.
     private func inviteCard(_ state: TripInviteViewState) -> some View {
         VStack(alignment: .leading, spacing: theme.metrics.spacing.md) {
             HStack(alignment: .firstTextBaseline) {
@@ -116,16 +119,15 @@ public struct TripInviteView: View {
             }
 
             VStack(alignment: .leading, spacing: theme.metrics.spacing.xs) {
-                Text(String(localized: "초대코드", bundle: .module))
+                Text(String(localized: "초대 링크", bundle: .module))
                     .appText(\.caption, color: \.textSecondary)
-                HStack {
-                    // `appText` 가 토큰 자간을 환경으로 거므로 `Text` 에 직접 걸어야 넓은 자간이 남는다.
-                    Text(state.inviteCode)
-                        .tracking(Layout.codeTracking)
-                        .appText(\.titleMedium, color: \.accentText)
-                        .accessibilityLabel(spelledOut(state.inviteCode))
-                    Spacer(minLength: theme.metrics.spacing.sm)
-                    Button(String(localized: "복사", bundle: .module)) { clipboard.copy(state.inviteCode) }
+                HStack(spacing: theme.metrics.spacing.sm) {
+                    Text(state.inviteLink)
+                        .appText(\.bodyMediumStrong, color: \.accentText)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button(String(localized: "링크 복사", bundle: .module)) { clipboard.copy(state.inviteLink) }
                         .buttonStyle(.appCapsule)
                 }
                 .padding(.horizontal, theme.metrics.spacing.md)
@@ -136,9 +138,12 @@ public struct TripInviteView: View {
                 )
             }
 
-            Text(String(localized: "링크와 코드는 같아요. 확정 후에도 자리가 남아 있으면 참여할 수 있어요", bundle: .module))
-                .appText(\.caption, color: \.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(String(
+                localized: "받은 사람은 링크를 눌러 바로 참여할 수 있어요. 확정 후에도 자리가 남아 있으면 참여할 수 있어요.",
+                bundle: .module
+            ))
+            .appText(\.caption, color: \.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(theme.metrics.spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -154,24 +159,44 @@ public struct TripInviteView: View {
     }
 
     private func close() {
-        if isNewlyCreated {
-            router.popToRoot()
-        } else {
-            router.dismiss()
-        }
-    }
-
-    /// VoiceOver 가 코드를 한 단어로 읽지 않도록 글자 사이를 띄운다.
-    private func spelledOut(_ code: String) -> String {
-        code.map(String.init).joined(separator: " ")
+        router.popToRoot()
     }
 
     private enum Layout {
         static let illustrationWidth: CGFloat = 120
         static let illustrationHeight: CGFloat = 97
-        /// 시안의 넓은 자간.
-        static let codeTracking: CGFloat = 6
         static let failureSpacing: CGFloat = 16
         static let failureHorizontalPadding: CGFloat = 20
     }
+}
+
+#Preview("만든 직후") {
+    NavigationStack {
+        TripInviteView(
+            viewModel: TripInviteViewModel(
+                id: TripDetailViewState.soloSampleID,
+                tripRepository: PreviewTripRepository(),
+                inviteLinkScheme: "travelplanner"
+            ),
+            isNewlyCreated: true,
+            router: Router()
+        )
+    }
+    .theme(.standard)
+}
+
+#Preview("친구 초대 팝업") {
+    Color.clear
+        .appPopup(isPresented: .constant(true)) {
+            TripInviteView(
+                viewModel: TripInviteViewModel(
+                    id: TripDetailViewState.sample.id,
+                    tripRepository: PreviewTripRepository(),
+                    inviteLinkScheme: "travelplanner"
+                ),
+                isNewlyCreated: false,
+                router: Router()
+            )
+        }
+        .theme(.standard)
 }

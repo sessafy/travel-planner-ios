@@ -14,7 +14,12 @@ struct FontRegistrarTests {
     private static let sampleSize: CGFloat = 14
 
     /// 등록이 빠지면 `Font.custom`이 경고 없이 시스템 폰트로 대체되므로 이름으로 직접 만들어 본다.
-    @Test(arguments: [FontRegistrar.PostScriptName.regular, FontRegistrar.PostScriptName.bold])
+    @Test(arguments: [
+        FontRegistrar.PostScriptName.regular,
+        FontRegistrar.PostScriptName.medium,
+        FontRegistrar.PostScriptName.bold,
+        FontRegistrar.PostScriptName.extraBold,
+    ])
     func registerBundledFonts_등록후_PostScript이름으로UIFont생성성공(name: String) throws {
         try FontRegistrar.registerBundledFonts()
 
@@ -42,6 +47,9 @@ struct FontRegistrarTests {
         (Font.Weight.regular, FontRegistrar.PostScriptName.regular),
         (Font.Weight.bold, FontRegistrar.PostScriptName.bold),
         (Font.Weight.semibold, FontRegistrar.PostScriptName.bold),
+        (Font.Weight.medium, FontRegistrar.PostScriptName.medium),
+        (Font.Weight.heavy, FontRegistrar.PostScriptName.extraBold),
+        (Font.Weight.black, FontRegistrar.PostScriptName.extraBold),
     ])
     func standardProvider_굵기별_번들폰트이름선택(weight: Font.Weight, expected: String) throws {
         let provider = try #require(TypographyTokens.standard.provider as? CustomFontProvider)

@@ -6,75 +6,63 @@
 import DesignSystem
 import SwiftUI
 
-/// 반응 현황의 후보 한 줄. 이름·날짜, 주소, 반응 비율 막대, 좋아요·별로 수.
+/// 반응 현황의 후보 한 줄(디자인 최종 4.1). 이름·DAY, 주소, 멤버별 반응 아바타, 오른쪽에 좋아요·별로 수.
+///
+/// 아바타는 멤버 순서(계획자가 맨 앞)대로 그리고 반응을 테두리로 보인다(`TripMemberAvatar`).
+/// 수치는 글자로도 보여 주므로 테두리 색은 장식이다.
 struct TripReactionRow: View {
     let candidate: TripCandidate
-    let memberCount: Int
-
-    /// 막대와 범례가 같은 색을 쓴다. 수치는 글자로도 보여 주므로 색은 장식이다.
-    static let likeColor: KeyPath<ColorTokens, Color> = \.accent
-    static let dislikeColor: KeyPath<ColorTokens, Color> = \.textTertiary
-    static let pendingColor: KeyPath<ColorTokens, Color> = \.surfacePressed
+    let members: [TripMember]
 
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.spacing.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(candidate.name)
-                    .appText(\.label, color: \.textPrimary)
-                Spacer(minLength: theme.metrics.spacing.sm)
-                if let dayText = TripCandidateDayText.text(for: candidate.scheduledDays) {
-                    Text(dayText)
-                        .appText(\.micro, color: \.accentText)
+        HStack(alignment: .top, spacing: theme.metrics.spacing.md) {
+            VStack(alignment: .leading, spacing: theme.metrics.spacing.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: theme.metrics.spacing.sm) {
+                    Text(candidate.name)
+                        .appText(\.label, color: \.textPrimary)
+                    if let dayText = TripCandidateDayText.text(for: candidate.scheduledDays) {
+                        Text(dayText)
+                            .appText(\.micro, color: \.accentText)
+                    }
                 }
+                if let address = candidate.address {
+                    Text(address)
+                        .appText(\.caption, color: \.textSecondary)
+                }
+                avatars
+                    .padding(.top, theme.metrics.spacing.xs)
             }
-            if let address = candidate.address {
-                Text(address)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            VStack(alignment: .trailing, spacing: Layout.countSpacing) {
+                Text(String(localized: "좋아요 \(candidate.likeCount)", bundle: .module))
+                    .appText(\.captionStrong, color: \.accentText)
+                Text(String(localized: "별로 \(candidate.dislikeCount)", bundle: .module))
                     .appText(\.caption, color: \.textSecondary)
             }
-            bar
-                .padding(.top, theme.metrics.spacing.xs)
-            Text(String(
-                localized: "좋아요 \(candidate.likeCount) · 별로 \(candidate.dislikeCount)",
-                bundle: .module
-            ))
-            .appText(\.caption, color: \.textBody)
         }
         .padding(.vertical, Layout.verticalPadding)
         .accessibilityElement(children: .combine)
     }
 
-    /// 멤버 수를 전체 폭으로 보고 좋아요·별로·미응답 비율로 나눈다.
-    private var bar: some View {
-        let total = max(memberCount, candidate.likeCount + candidate.dislikeCount, 1)
-        let pending = max(total - candidate.likeCount - candidate.dislikeCount, 0)
-
-        return GeometryReader { proxy in
-            HStack(spacing: 0) {
-                segment(Self.likeColor, count: candidate.likeCount, total: total, width: proxy.size.width)
-                segment(Self.dislikeColor, count: candidate.dislikeCount, total: total, width: proxy.size.width)
-                segment(Self.pendingColor, count: pending, total: total, width: proxy.size.width)
+    private var avatars: some View {
+        HStack(spacing: Layout.avatarSpacing) {
+            ForEach(members) { member in
+                TripMemberAvatar(color: member.avatarColor, ring: ring(for: member), diameter: Layout.avatarDiameter)
             }
         }
-        .frame(height: Layout.barHeight)
-        .clipShape(Capsule(style: .continuous))
-        .accessibilityHidden(true)
     }
 
-    private func segment(
-        _ color: KeyPath<ColorTokens, Color>,
-        count: Int,
-        total: Int,
-        width: CGFloat
-    ) -> some View {
-        Rectangle()
-            .fill(theme.colors[keyPath: color])
-            .frame(width: width * CGFloat(count) / CGFloat(total))
+    private func ring(for member: TripMember) -> TripMemberAvatar.Ring {
+        candidate.memberReactions[member.id].map(TripMemberAvatar.Ring.reaction) ?? .pending
     }
 
     private enum Layout {
-        static let verticalPadding: CGFloat = 12
-        static let barHeight: CGFloat = 6
+        static let verticalPadding: CGFloat = 14
+        static let avatarDiameter: CGFloat = 18
+        static let avatarSpacing: CGFloat = 4
+        static let countSpacing: CGFloat = 4
     }
 }

@@ -8,7 +8,7 @@ import MyInterface
 import Navigation
 import SwiftUI
 
-/// 마이 탭 루트(시안 86:2209). 프로필, 설정, 계정.
+/// 마이 탭 루트(시안 36_8.1). 프로필, 설정, 계정.
 ///
 /// 프로필은 `MyViewModel` 이 서버 내 정보로 채운다. 화면이 나타날 때마다 다시 불러온다.
 /// 불러오지 못해도 설정·계정 섹션은 쓸 수 있고, "프로필 변경"만 불러오기 전까지 꺼진다.
@@ -34,13 +34,13 @@ public struct MyView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(String(localized: "마이", bundle: .module))
-                    .appText(\.titleMedium, color: \.textPrimary)
+                    .appText(\.titleSmall, color: \.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.top, Layout.titleTopPadding)
                 profile
                     .padding(.top, Layout.profileTopSpacing)
                 settings
-                    .padding(.top, Layout.sectionTopSpacing)
+                    .padding(.top, Layout.firstSectionTopSpacing)
                 account
                     .padding(.top, Layout.sectionTopSpacing)
             }
@@ -84,7 +84,7 @@ public struct MyView: View {
                     Text(state.nickname)
                         .appText(\.headline, color: \.textPrimary)
                     Text(state.accountSummary)
-                        .appText(\.caption, color: \.textSecondary)
+                        .appText(\.bodySmall, color: \.textSecondary)
                 }
             }
         }
@@ -97,17 +97,16 @@ public struct MyView: View {
 
     private var settings: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AppSectionHeader(title: String(localized: "설정", bundle: .module))
-            rowButton(String(localized: "약관 및 정책", bundle: .module)) {}
-            AppDivider()
-            rowButton(String(localized: "고객센터", bundle: .module)) {}
+            sectionLabel(String(localized: "설정", bundle: .module))
+            rowButton(String(localized: "약관 및 정책", bundle: .module), color: \.textPrimary, showsChevron: true) {}
+            rowButton(String(localized: "고객센터", bundle: .module), color: \.textPrimary, showsChevron: true) {}
         }
     }
 
     private var account: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AppSectionHeader(title: String(localized: "계정", bundle: .module))
-            accountButton(String(localized: "로그아웃", bundle: .module), color: \.textPrimary) {
+            sectionLabel(String(localized: "계정", bundle: .module))
+            rowButton(String(localized: "로그아웃", bundle: .module), color: \.textPrimary) {
                 signOut()
             }
             .overlay(alignment: .trailing) {
@@ -116,8 +115,7 @@ public struct MyView: View {
                         .accessibilityLabel(String(localized: "로그아웃 중", bundle: .module))
                 }
             }
-            AppDivider()
-            accountButton(String(localized: "회원 탈퇴", bundle: .module), color: \.textSecondary) {
+            rowButton(String(localized: "회원 탈퇴", bundle: .module), color: \.textSecondary) {
                 router.push(MyRoute.withdraw)
             }
         }
@@ -134,36 +132,50 @@ public struct MyView: View {
         }
     }
 
+    /// 섹션 이름. 시안은 행보다 작은 회색 글자다.
+    private func sectionLabel(_ title: String) -> some View {
+        Text(title)
+            .appText(\.caption, color: \.textSecondary)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.bottom, Layout.sectionLabelBottomSpacing)
+    }
+
     /// 행 전체를 누를 수 있게 크기와 hit 영역을 라벨 안에 둔다. 버튼 바깥에 두면 글자만 눌린다.
-    private func accountButton(
+    /// 시안의 행은 구분선이 없고 이동하는 행에만 화살표가 있다.
+    private func rowButton(
         _ title: String,
         color: KeyPath<ColorTokens, Color>,
+        showsChevron: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text(title)
-                .appText(\.bodyLarge, color: color)
-                .frame(maxWidth: .infinity, minHeight: theme.metrics.minimumHitTarget, alignment: .leading)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func rowButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            AppListRow(title: title)
+            HStack(spacing: theme.metrics.spacing.md) {
+                Text(title)
+                    .appText(\.bodyLarge, color: color)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if showsChevron {
+                    AppChevron()
+                }
+            }
+            .frame(minHeight: Layout.rowHeight)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
     private enum Layout {
         static let horizontalPadding: CGFloat = 20
-        static let titleTopPadding: CGFloat = 16
-        static let profileTopSpacing: CGFloat = 24
+        static let titleTopPadding: CGFloat = 17
+        static let profileTopSpacing: CGFloat = 20
         static let profileSpacing: CGFloat = 14
-        static let profileTextSpacing: CGFloat = 4
-        static let avatarDiameter: CGFloat = 56
-        static let sectionTopSpacing: CGFloat = 32
+        static let profileTextSpacing: CGFloat = 2
+        static let avatarDiameter: CGFloat = 64
+        /// 프로필 아래 첫 섹션 이름까지.
+        static let firstSectionTopSpacing: CGFloat = 44
+        /// 앞 섹션 마지막 행 아래 다음 섹션 이름까지.
+        static let sectionTopSpacing: CGFloat = 26
+        static let sectionLabelBottomSpacing: CGFloat = 4
+        static let rowHeight: CGFloat = 54
         static let bottomPadding: CGFloat = 24
     }
 }

@@ -1,20 +1,20 @@
 //
-//  AppConfirmSheetLayout.swift
+//  AppConfirmPopupLayout.swift
 //  DesignSystem
 //
-//  확인류 바텀시트(같은 이름 안내·삭제·확정·확정 취소·확정 불가)의 공통 틀.
+//  확인류 팝업(같은 이름 안내·삭제·확정·확정 취소·확정 불가)의 공통 틀.
 //
 
 import SwiftUI
 
-/// 제목·설명·상세(카드나 안내 문구)·가로 버튼 두 개로 된 확인 시트 내용.
+/// 제목·설명·상세(카드나 안내 문구)·가로 버튼 두 개로 된 확인 팝업 내용.
 ///
-/// 시스템 alert(`AppDialog`)로는 시안의 회색 카드와 채움 버튼을 그릴 수 없어 시트로 띄운다.
-/// 높이 맞춤은 하지 않는다. 호출부가 `AppFittedSheet { AppConfirmSheetLayout(...) }`로 감싼다.
+/// 시스템 alert(`AppDialog`)로는 시안의 회색 카드와 채움 버튼을 그릴 수 없어 팝업으로 띄운다.
+/// 카드와 딤은 그리지 않는다. 띄우는 쪽이 `appPopup` 으로 감싼다.
 ///
 /// ```swift
-/// AppFittedSheet {
-///     AppConfirmSheetLayout(title: "삭제할까요?", message: "되돌릴 수 없어요.") {
+/// content.appPopup(isPresented: $isShowing) {
+///     AppConfirmPopupLayout(title: "삭제할까요?", message: "되돌릴 수 없어요.") {
 ///         AppSummaryCard { AppKeyValueRow(title: "받은 반응", value: "2개") }
 ///     } actions: {
 ///         Button("취소") {}.buttonStyle(.appMuted)
@@ -22,7 +22,7 @@ import SwiftUI
 ///     }
 /// }
 /// ```
-public struct AppConfirmSheetLayout<Detail: View, Actions: View>: View {
+public struct AppConfirmPopupLayout<Detail: View, Actions: View>: View {
     public init(
         title: String,
         message: String? = nil,
@@ -46,11 +46,11 @@ public struct AppConfirmSheetLayout<Detail: View, Actions: View>: View {
         VStack(alignment: .leading, spacing: theme.metrics.spacing.xl) {
             VStack(alignment: .leading, spacing: theme.metrics.spacing.sm) {
                 Text(title)
-                    .appText(\.titleSmall, color: \.textPrimary)
+                    .appText(\.titleMedium, color: \.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 if let message {
                     Text(message)
-                        .appText(\.bodyMedium, color: \.textSecondary)
+                        .appText(\.bodyRelaxed, color: \.textSecondary)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)

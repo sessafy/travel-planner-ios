@@ -6,9 +6,9 @@
 import DesignSystem
 import SwiftUI
 
-/// "단색" 6칸과 "캐릭터" 6칸으로 아바타를 고르는 행 묶음(시안 86:2248).
+/// "단색" 6칸과 "캐릭터" 6칸으로 아바타를 고르는 행 묶음(시안 37_8.2).
 ///
-/// 고른 칸은 강조 테두리로 표시하고 VoiceOver 에는 선택됨으로 알린다.
+/// 시안에는 칸 위의 선택 표시가 없다. 고른 아바타는 화면 위 큰 아바타로 보이고, VoiceOver 에는 선택됨으로 알린다.
 struct MyAvatarPicker: View {
     @Binding var selection: MyAvatar
 
@@ -52,11 +52,11 @@ struct MyAvatarPicker: View {
         } label: {
             MyAvatarView(avatar: avatar, diameter: Layout.diameter)
                 .overlay {
-                    Circle()
-                        .strokeBorder(
-                            isSelected ? theme.colors.accentBorder : theme.colors.border,
-                            lineWidth: isSelected ? theme.metrics.border.thick : theme.metrics.border.regular
-                        )
+                    // 캐릭터는 흰 바탕 그림이라 옅은 테두리로 칸을 구분한다. 단색은 테두리가 없다(시안).
+                    if case .character = avatar {
+                        Circle()
+                            .strokeBorder(theme.colors.borderStrong, lineWidth: theme.metrics.border.regular)
+                    }
                 }
         }
         .buttonStyle(.plain)
@@ -65,10 +65,10 @@ struct MyAvatarPicker: View {
     }
 
     private enum Layout {
-        static let diameter: CGFloat = 44
+        static let diameter: CGFloat = 48
         static let minimumSpacing: CGFloat = 4
         static let titleSpacing: CGFloat = 10
-        static let groupSpacing: CGFloat = 18
+        static let groupSpacing: CGFloat = 16
     }
 }
 

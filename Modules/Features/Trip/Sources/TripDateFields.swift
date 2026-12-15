@@ -10,6 +10,7 @@ import SwiftUI
 /// 여행 시작일·종료일 칸과 기간 안내. 칸을 누르면 화면 안 시트로 달력(`DatePicker(.graphical)`)을 띄운다.
 ///
 /// 만들기와 수정이 함께 쓴다. 고를 수 있는 범위는 `TripDateBounds` 다(시작일은 오늘 이후, 종료일은 시작일+98일까지).
+/// 칸 아래 안내는 화면마다 다르다(`Hint`, Figma「디자인 최종」07_2.3·26_6.2).
 /// 시안이 없어 시스템 달력을 쓴다(계획 D9). 시안이 나오면 칸을 누를 때의 동작만 바꾼다.
 struct TripDateFields: View {
     let startDate: LocalDate
@@ -18,6 +19,7 @@ struct TripDateFields: View {
     let calendar: Calendar
     let onChangeStart: (LocalDate) -> Void
     let onChangeEnd: (LocalDate) -> Void
+    var hint: Hint = .create
 
     @State private var editing: Field?
 
@@ -35,7 +37,7 @@ struct TripDateFields: View {
                     leadingIcon: .calendar
                 ) { editing = .end }
             }
-            Text(String(localized: "\(duration) · 오늘 이전 날짜는 고를 수 없어요", bundle: .module))
+            Text(hintText)
                 .appText(\.caption, color: \.textSecondary)
                 .padding(.top, Layout.hintSpacing)
         }
@@ -45,8 +47,26 @@ struct TripDateFields: View {
         }
     }
 
-    private var duration: String {
-        TripDateText.duration(from: startDate, to: endDate, calendar: calendar)
+    private var hintText: String {
+        switch hint {
+        case .create:
+            let duration = TripDateText.duration(from: startDate, to: endDate, calendar: calendar)
+            let nights = TripDateBounds.maximumNights
+            return String(
+                localized: "\(duration) · 오늘부터 최대 \(nights)박 \(nights + 1)일까지 고를 수 있어요",
+                bundle: .module
+            )
+        case .edit:
+            return String(localized: "기간을 줄이면 빠지는 날의 일정이 함께 지워져요", bundle: .module)
+        }
+    }
+
+    /// 칸 아래 안내.
+    enum Hint {
+        /// 만들기: 지금 기간과 고를 수 있는 범위.
+        case create
+        /// 수정: 기간을 줄일 때 지워지는 일정.
+        case edit
     }
 
     @ViewBuilder

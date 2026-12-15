@@ -10,8 +10,6 @@ import SwiftUI
 
 struct OverlayCatalog: View {
     private enum Layout {
-        /// 콘텐츠 높이 시트가 늘고 줄어드는 모습을 보기 위한 항목 수 범위.
-        static let fittedItemRange = 1 ... 20
         static let sheetOptionCount = 6
         static let hapticButtonMinWidth: CGFloat = 90
     }
@@ -24,9 +22,8 @@ struct OverlayCatalog: View {
     @State private var centeredDialog: AppDialog?
     @State private var error: AppAlertError?
     @State private var isSheetPresented = false
-    @State private var isFittedSheetPresented = false
-    @State private var isConfirmSheetPresented = false
-    @State private var fittedItemCount = 3
+    @State private var isConfirmPopupPresented = false
+    @State private var isInputPopupPresented = false
     @State private var isOffline = false
     @State private var isBannerVisible = true
 
@@ -85,24 +82,14 @@ struct OverlayCatalog: View {
                 VStack(spacing: theme.metrics.spacing.sm) {
                     Button("바텀시트 열기 (detent 지정)") { isSheetPresented = true }
                         .buttonStyle(.appPrimary)
-
-                    Button("바텀시트 열기 (콘텐츠 높이)") { isFittedSheetPresented = true }
-                        .buttonStyle(.appSecondary)
-
-                    Stepper(
-                        "항목 개수: \(fittedItemCount)",
-                        value: $fittedItemCount,
-                        in: Layout.fittedItemRange
-                    )
-                    .appText(\.bodySmall, color: \.textSecondary)
                 }
             }
 
-            CatalogSection(title: "Confirm Sheet") {
-                Button("확인 시트 열기") { isConfirmSheetPresented = true }
+            CatalogSection(title: "Confirm Popup") {
+                Button("확인 팝업 열기") { isConfirmPopupPresented = true }
                     .buttonStyle(.appSecondary)
-                    .appFittedSheet(isPresented: $isConfirmSheetPresented) {
-                        AppConfirmSheetLayout(
+                    .appPopup(isPresented: $isConfirmPopupPresented) {
+                        AppConfirmPopupLayout(
                             title: "안목해변 카페거리를 삭제할까요?",
                             message: "삭제하면 일정에서도 빠지고, 받은 반응도 함께 지워져요."
                         ) {
@@ -111,11 +98,19 @@ struct OverlayCatalog: View {
                                 AppKeyValueRow(title: "받은 반응", value: "2개")
                             }
                         } actions: {
-                            Button("취소") { isConfirmSheetPresented = false }
+                            Button("취소") { isConfirmPopupPresented = false }
                                 .buttonStyle(.appMuted)
-                            Button("삭제") { isConfirmSheetPresented = false }
+                            Button("삭제") { isConfirmPopupPresented = false }
                                 .buttonStyle(.appDestructive)
                         }
+                    }
+            }
+
+            CatalogSection(title: "Input Popup") {
+                Button("입력 팝업 열기") { isInputPopupPresented = true }
+                    .buttonStyle(.appSecondary)
+                    .appPopup(isPresented: $isInputPopupPresented) {
+                        CatalogInputPopup { isInputPopupPresented = false }
                     }
             }
 
@@ -171,20 +166,6 @@ struct OverlayCatalog: View {
         )
         .appToast($toast)
         .appErrorAlert($error)
-        .appFittedSheet(isPresented: $isFittedSheetPresented) {
-            AppSheetHeader(
-                title: "정렬 기준",
-                subtitle: "콘텐츠 높이에 맞춰 열립니다",
-                onClose: { isFittedSheetPresented = false }
-            )
-
-            ForEach(0 ..< fittedItemCount, id: \.self) { index in
-                AppListRow(icon: .filter, title: "항목 \(index + 1)")
-                if index < fittedItemCount - 1 {
-                    AppDivider()
-                }
-            }
-        }
         .appSheet(isPresented: $isSheetPresented, detents: [.medium, .large]) {
             AppSheetContainer {
                 AppSheetHeader(

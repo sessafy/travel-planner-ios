@@ -33,7 +33,7 @@ public struct AppSheetHeader: View {
 
                 if let subtitle {
                     Text(subtitle)
-                        .appText(\.bodySmall, color: \.textSecondary)
+                        .appText(\.bodyRelaxed, color: \.textSecondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -45,9 +45,10 @@ public struct AppSheetHeader: View {
                 AppIconButton(
                     icon: .close,
                     accessibilityLabel: DesignSystemStrings.close,
-                    size: \.sm,
-                    tint: \.textSecondary,
-                    background: \.surfaceMuted,
+                    size: \.md,
+                    // 가이드 Bottom Sheet(입력 · 닫기)의 닫기는 배경 없는 진한 ✕ 다.
+                    tint: \.textPrimary,
+                    background: nil,
                     // 기존 시트 닫기 동작과 같게 햅틱 없이 닫는다.
                     haptic: nil,
                     action: onClose

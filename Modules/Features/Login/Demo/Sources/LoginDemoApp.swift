@@ -2,7 +2,7 @@
 //  LoginDemoApp.swift
 //  LoginDemo
 //
-//  Login 화면만 띄우는 데모 앱. 첫 화면에서 스플래시·로그인·탈퇴 차단 시트로 간다.
+//  Login 화면만 띄우는 데모 앱. 첫 화면에서 스플래시·로그인·탈퇴 차단 팝업으로 간다.
 //  로그인 버튼은 스텁 인증(처음 온 사람)으로 로그인해 약관 동의를 push 하고, 동의하면 알림으로 알린다.
 //  앱의 RootView 가 하는 일(스택 생성, Route → 화면 매핑, 라우터 모달 표시)을 Login 범위에서만 흉내 낸다.
 //
@@ -41,7 +41,7 @@ struct LoginDemoApp: App {
                         router.push(LoginRoute.termsAgreement(.signUp(signupToken: DemoValue.signupToken)))
                     }
                     Button("약관 동의(재동의)") { router.push(LoginRoute.termsAgreement(.reagreement)) }
-                    Button("탈퇴 계정 차단 시트") { router.present(LoginRoute.withdrawnAccount, style: .sheet) }
+                    Button("탈퇴 계정 차단 팝업") { router.present(LoginRoute.withdrawnAccount, style: .popup) }
                 }
                 .navigationTitle("Login Demo")
                 .navigationDestination(for: LoginRoute.self) { route in
@@ -53,7 +53,7 @@ struct LoginDemoApp: App {
                         credentialProvider: StubSocialCredentialProvider(),
                         onSignedIn: { didAgree = true },
                         onTermsRequired: { router.push(LoginRoute.termsAgreement($0)) },
-                        onWithdrawnMember: { router.present(LoginRoute.withdrawnAccount, style: .sheet) }
+                        onWithdrawnMember: { router.present(LoginRoute.withdrawnAccount, style: .popup) }
                     ))
                     .toolbar(.hidden, for: .navigationBar)
                 }
@@ -62,9 +62,13 @@ struct LoginDemoApp: App {
                 SplashView()
                     .onTapGesture { isShowingSplash = false }
             }
-            .sheet(item: sheet) { modal in
+            .sheet(item: modal(.sheet)) { modal in
                 NavigationStack { screen(for: modal.route) }
             }
+            .appPopup(item: modal(.popup)) { modal in
+                screen(for: modal.route)
+            }
+            .appPopupHost()
             .alert("동의하고 시작", isPresented: $didAgree) {}
             .theme(.standard)
         }
@@ -83,19 +87,19 @@ struct LoginDemoApp: App {
                 onRestartSignIn: { router.popToRoot() }
             ))
         case .withdrawnAccount:
-            WithdrawnAccountSheet(router: router)
+            WithdrawnAccountPopup(router: router)
         }
     }
 
-    /// `Router.presented` 를 시트 `item` 바인딩으로 바꾼다. 닫히면 라우터에 알린다.
-    private var sheet: Binding<DemoModal?> {
+    /// `Router.presented` 중 방식이 `style` 인 것을 `item` 바인딩으로 바꾼다. 닫히면 라우터에 알린다.
+    private func modal(_ style: PresentationStyle) -> Binding<DemoModal?> {
         Binding {
-            guard let presented = router.presented, presented.style == .sheet,
+            guard let presented = router.presented, presented.style == style,
                   let route = presented.route.base as? LoginRoute
             else { return nil }
             return DemoModal(route: route)
         } set: { newValue in
-            if newValue == nil, router.presented?.style == .sheet {
+            if newValue == nil, router.presented?.style == style {
                 router.dismiss()
             }
         }

@@ -8,7 +8,7 @@ import SwiftUI
 /// 강조색 계열의 작은 읽기 전용 라벨.
 ///
 /// `AppBadge`는 상태 색(성공·경고 등)을 옅은 캡슐 배경으로 보여 주고,
-/// 이 타입은 시안의 보라 태그("확정", "의견 받는 중", 인원 배지)를 그린다. 모양과 글꼴이 달라 따로 둔다.
+/// 이 타입은 시안의 카드 태그("확정", "의견 받는 중", "끝난 여행", 인원 배지)를 그린다. 모양과 글꼴이 달라 따로 둔다.
 public struct AppTag: View {
     public init(
         text: String,
@@ -25,8 +25,10 @@ public struct AppTag: View {
         case outlined
         /// 진한 보라 테두리. "의견 받는 중".
         case outlinedStrong
-        /// 보라 채움. 인원 배지.
+        /// 보라 채움. 인원 배지, "의견 받는 중".
         case filled
+        /// 회색 채움. "끝난 여행"처럼 더는 진행하지 않는 상태.
+        case muted
     }
 
     public enum Shape {
@@ -60,7 +62,7 @@ public struct AppTag: View {
 
     /// `RoundedRectangle`은 모서리 반경을 짧은 변의 절반으로 제한하므로 `radius.full`이면 캡슐이 된다.
     private var tagShape: RoundedRectangle {
-        let radius = shape == .capsule ? theme.metrics.radius.full : Layout.cornerRadius
+        let radius = shape == .capsule ? theme.metrics.radius.full : theme.metrics.radius.xs
         return RoundedRectangle(cornerRadius: radius, style: .continuous)
     }
 
@@ -68,6 +70,7 @@ public struct AppTag: View {
         switch style {
         case .outlined, .outlinedStrong: \.accentText
         case .filled: \.onAccent
+        case .muted: \.textSecondary
         }
     }
 
@@ -75,6 +78,7 @@ public struct AppTag: View {
         switch style {
         case .outlined, .outlinedStrong: \.surface
         case .filled: \.accentBadge
+        case .muted: \.surfacePressed
         }
     }
 
@@ -82,7 +86,7 @@ public struct AppTag: View {
         switch style {
         case .outlined: \.accent
         case .outlinedStrong: \.accentBorder
-        case .filled: nil
+        case .filled, .muted: nil
         }
     }
 
@@ -93,13 +97,12 @@ public struct AppTag: View {
     private var verticalPadding: CGFloat {
         switch (shape, style) {
         case (.capsule, _): Layout.capsuleVerticalPadding
-        case (.rounded, .filled): Layout.filledVerticalPadding
+        case (.rounded, .filled), (.rounded, .muted): Layout.filledVerticalPadding
         case (.rounded, _): Layout.verticalPadding
         }
     }
 
     private enum Layout {
-        static let cornerRadius: CGFloat = 6
         static let horizontalPadding: CGFloat = 8
         /// 테두리 태그 높이 22(글자 16 + 위아래 3).
         static let verticalPadding: CGFloat = 3

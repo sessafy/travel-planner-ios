@@ -12,6 +12,8 @@ public enum AppButtonSize {
     case small
     case medium
     case large
+    /// 확인 시트 하단에 나란히 놓이는 버튼. 가이드 Sheet Button(높이 54 · 모서리 14).
+    case sheet
 
     /// 버튼의 최소 높이. 글자가 커지면 버튼이 이보다 커진다.
     ///
@@ -21,6 +23,15 @@ public enum AppButtonSize {
         case .small: max(metrics.minimumHitTarget - Layout.compactReduction, Layout.compactFloor)
         case .medium: metrics.minimumHitTarget
         case .large: Layout.largeHeight
+        case .sheet: Layout.sheetHeight
+        }
+    }
+
+    /// 버튼 모서리 반경. 시트 버튼만 가이드에서 한 단계 둥글다.
+    public func cornerRadius(_ metrics: MetricTokens) -> CGFloat {
+        switch self {
+        case .small, .medium, .large: metrics.radius.md
+        case .sheet: Layout.sheetCornerRadius
         }
     }
 
@@ -31,12 +42,15 @@ public enum AppButtonSize {
         static let compactFloor: CGFloat = 36
         /// 화면 하단 주요 CTA. 시안의 큰 버튼 높이다.
         static let largeHeight: CGFloat = 52
+        /// Figma「1차 디자인 가이드」05 Sheet Button.
+        static let sheetHeight: CGFloat = 54
+        static let sheetCornerRadius: CGFloat = 14
     }
 
     public var fontKeyPath: KeyPath<TypographyTokens, FontToken> {
         switch self {
         case .small: \.bodySmall
-        case .medium, .large: \.label
+        case .medium, .large, .sheet: \.label
         }
     }
 
@@ -44,7 +58,7 @@ public enum AppButtonSize {
         switch self {
         case .small: metrics.spacing.md
         case .medium: metrics.spacing.lg
-        case .large: metrics.spacing.xl
+        case .large, .sheet: metrics.spacing.xl
         }
     }
 }
@@ -86,7 +100,7 @@ private struct PrimaryButtonContent: View {
 
     var body: some View {
         let metrics = theme.metrics
-        let shape = RoundedRectangle(cornerRadius: metrics.radius.md, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: size.cornerRadius(metrics), style: .continuous)
 
         configuration.label
             .appText(size.fontKeyPath)
@@ -144,7 +158,7 @@ private struct SecondaryButtonContent: View {
 
     var body: some View {
         let metrics = theme.metrics
-        let shape = RoundedRectangle(cornerRadius: metrics.radius.md, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: size.cornerRadius(metrics), style: .continuous)
 
         configuration.label
             .appText(size.fontKeyPath)
@@ -181,14 +195,14 @@ private struct SecondaryButtonContent: View {
 /// 시안(86:1622, 86:1683)의 회색은 요약 카드(`surfaceMuted`)보다 한 단계 짙어 `surfacePressed`를 쓴다.
 public struct MutedButtonStyle: ButtonStyle {
     public init(
-        size: AppButtonSize = .medium,
+        size: AppButtonSize = .sheet,
         isFullWidth: Bool = true
     ) {
         self.size = size
         self.isFullWidth = isFullWidth
     }
 
-    public var size: AppButtonSize = .medium
+    public var size: AppButtonSize = .sheet
     public var isFullWidth: Bool = true
 
     public func makeBody(configuration: Configuration) -> some View {
@@ -205,14 +219,14 @@ public struct MutedButtonStyle: ButtonStyle {
 /// 분홍 채움에 빨강 글자인 파괴 버튼. 시안 86:1683의 "삭제"다.
 public struct DestructiveButtonStyle: ButtonStyle {
     public init(
-        size: AppButtonSize = .medium,
+        size: AppButtonSize = .sheet,
         isFullWidth: Bool = true
     ) {
         self.size = size
         self.isFullWidth = isFullWidth
     }
 
-    public var size: AppButtonSize = .medium
+    public var size: AppButtonSize = .sheet
     public var isFullWidth: Bool = true
 
     public func makeBody(configuration: Configuration) -> some View {
@@ -239,7 +253,7 @@ private struct FilledButtonContent: View {
 
     var body: some View {
         let metrics = theme.metrics
-        let shape = RoundedRectangle(cornerRadius: metrics.radius.md, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: size.cornerRadius(metrics), style: .continuous)
 
         configuration.label
             .appText(size.fontKeyPath)

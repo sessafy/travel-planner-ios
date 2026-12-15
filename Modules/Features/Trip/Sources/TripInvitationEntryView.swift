@@ -6,7 +6,7 @@
 import DesignSystem
 import SwiftUI
 
-/// 초대 링크 진입(시안 86:2089). 초대자·여행 요약을 보이고 "참여하기"로 참여를 요청한다.
+/// 초대 링크 진입(Figma「디자인 최종」29_7.2). 초대자·여행 요약을 보이고 "참여하기"로 참여를 요청한다.
 ///
 /// 참여 요청과 이후 이동은 띄운 쪽(`TripInvitationView`)이 한다. 요청 중에는 버튼을 막고 진행을 보인다.
 struct TripInvitationEntryView: View {
@@ -42,15 +42,13 @@ struct TripInvitationEntryView: View {
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    /// 구분선 있는 요약 4행과 안내. `AppCompletionLayout` 이 두 벌 만들 수 있어 상태 없이 값만 그린다.
+    /// 구분선 없는 요약 4행과 안내. `AppCompletionLayout` 이 두 벌 만들 수 있어 상태 없이 값만 그린다.
     private var summary: some View {
         VStack(alignment: .leading, spacing: Layout.noticeTopPadding) {
             VStack(spacing: 0) {
-                AppDivider()
                 ForEach(rows, id: \.title) { row in
                     AppKeyValueRow(title: row.title, value: row.value)
                         .padding(.vertical, Layout.rowVerticalPadding)
-                    AppDivider()
                 }
             }
             Text(String(localized: "참여하면 후보에 좋아요·별로를 남기고\n가고 싶은 장소를 제안할 수 있어요", bundle: .module))

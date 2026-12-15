@@ -22,6 +22,8 @@ struct DesignSystemDemoApp: App {
     var body: some Scene {
         WindowGroup {
             DesignSystemCatalog()
+                // 앱의 RootView 처럼 팝업을 화면 전체 위에 그린다.
+                .appPopupHost()
                 .theme(.standard)
         }
     }

@@ -7,10 +7,10 @@
 import Testing
 import TripInterface
 
-/// 홈 카드·행이 push 하는 여행 식별자가 딥링크로도 같은 상세를 가리키는지 확인한다.
+/// 홈 카드가 push 하는 여행 식별자가 딥링크로도 같은 상세를 가리키는지 확인한다.
 @Suite("HomeViewState 샘플")
 struct HomeViewStateSampleTests {
-    private let ids = HomeViewState.sample.plannedTrips.map(\.id) + HomeViewState.sample.confirmedTrips.map(\.id)
+    private let ids = HomeViewState.sample.trips.map(\.id)
 
     @Test("샘플 여행 식별자는 모두 다르다")
     func sample_tripIDs_areUnique() {

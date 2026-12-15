@@ -22,10 +22,14 @@ final class TripClipboard {
 
     private let pasteboard: any TripPasteboard
 
-    func copy(_ text: String) {
+    /// - Parameter showsToast: 팝업 안처럼 토스트가 잘리는 곳은 `false` 를 넘기고 버튼 문구로 알린다
+    ///   (`TripPopupCopyLinkButton`). 햅틱은 그대로 낸다.
+    func copy(_ text: String, showsToast: Bool = true) {
         pasteboard.copy(text)
         copyCount += 1
-        toast = .success(String(localized: "복사했어요", bundle: .module))
+        if showsToast {
+            toast = .success(String(localized: "복사했어요", bundle: .module))
+        }
     }
 }
 

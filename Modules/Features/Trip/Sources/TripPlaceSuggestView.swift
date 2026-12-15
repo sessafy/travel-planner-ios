@@ -7,10 +7,10 @@ import DesignSystem
 import Domain
 import SwiftUI
 
-/// 동행자의 장소 제안(시안 86:2187). 장소명·주소·메모를 받아 후보로 제안한다.
+/// 동행자의 장소 제안(디자인 최종 7.5). 장소명·주소·메모를 받아 후보로 제안한다.
 ///
-/// 같은 이름의 후보가 있으면 안내 시트를 띄운다. "추가하기"는 시트가 다 닫힌 뒤 제안을 보내
-/// 실패 알림이 닫히는 시트와 겹치지 않게 한다. 제안하면 이전 화면으로 돌아간다(`onAdded`).
+/// 같은 이름의 후보가 있으면 안내를 가운데 팝업(3.3 과 같은 모양)으로 띄운다. 팝업은 시스템 모달이 아닌 덮개라
+/// "추가하기"는 바로 제안을 보낸다. 제안하면 이전 화면으로 돌아간다(`onAdded`).
 public struct TripPlaceSuggestView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
     public init(viewModel: TripCandidateFormViewModel) {
@@ -18,8 +18,6 @@ public struct TripPlaceSuggestView: View {
     }
 
     @State private var viewModel: TripCandidateFormViewModel
-    /// 같은 이름 안내에서 "추가하기"를 눌렀다. 시트가 닫힌 뒤(`onDismiss`) 제안을 보낸다.
-    @State private var confirmsDuplicate = false
     @Environment(\.theme) private var theme
 
     public var body: some View {
@@ -60,17 +58,12 @@ public struct TripPlaceSuggestView: View {
             .background(theme.colors.background)
         }
         .task { await viewModel.load() }
-        .sheet(item: duplicate, onDismiss: startConfirmedDuplicate) { candidate in
-            AppFittedSheet {
-                TripCandidateDuplicateContent(
-                    candidate: candidate,
-                    onCancel: viewModel.cancelDuplicate,
-                    onConfirm: {
-                        confirmsDuplicate = true
-                        viewModel.cancelDuplicate()
-                    }
-                )
-            }
+        .appPopup(item: duplicate) { candidate in
+            TripCandidateDuplicateContent(
+                candidate: candidate,
+                onCancel: viewModel.cancelDuplicate,
+                onConfirm: { Task { await viewModel.confirmDuplicate() } }
+            )
         }
         .alert(
             String(localized: "요청을 처리하지 못했어요", bundle: .module),
@@ -83,7 +76,7 @@ public struct TripPlaceSuggestView: View {
         }
     }
 
-    /// 같은 이름 안내 시트. 내리면 입력으로 돌아간다.
+    /// 같은 이름 안내 팝업. 딤을 누르면 입력으로 돌아간다.
     private var duplicate: Binding<TripCandidate?> {
         Binding {
             if case let .duplicate(candidate) = viewModel.state {
@@ -96,13 +89,6 @@ public struct TripPlaceSuggestView: View {
                 viewModel.cancelDuplicate()
             }
         }
-    }
-
-    /// 안내에서 "추가하기"를 눌렀으면 시트가 다 닫힌 지금 제안을 보낸다. 화면 수명과 분리하려고 Task 로 부른다.
-    private func startConfirmedDuplicate() {
-        guard confirmsDuplicate else { return }
-        confirmsDuplicate = false
-        Task { await viewModel.confirmDuplicate() }
     }
 
     private var isShowingFailure: Binding<Bool> {

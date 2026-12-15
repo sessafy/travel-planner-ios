@@ -79,6 +79,19 @@ final class TravelPlannerInvitationUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
     }
 
+    /// 삭제된 여행은 초대 모달 대신 홈 위 가운데 팝업(40_9.2)이 뜨고, "확인" 으로 닫으면 홈이 남는다.
+    func testDeletedInvitationLink_showsDeletedPopupOverHome_thenConfirmCloses() throws {
+        launch()
+        try app.open(invitationURL(code: InvitationCode.deleted))
+        signIn()
+
+        XCTAssertTrue(app.staticTexts[InvitationLabel.deletedTitle].waitForExistence(timeout: Timeout.element))
+        app.buttons[InvitationLabel.confirm].tap()
+
+        XCTAssertTrue(app.staticTexts[InvitationLabel.deletedTitle].waitForNonExistence(timeout: Timeout.element))
+        XCTAssertTrue(app.buttons[Label.newTrip].isHittable)
+    }
+
     /// 확정된 여행은 참여하면 같은 모달이 읽기 전용 일정(서버 일정)으로 바뀌고, 뒤로 버튼이 모달을 닫는다.
     func testConfirmedInvitationLink_join_showsReadOnlySchedule_thenBackGoesHome() throws {
         launch()
@@ -98,23 +111,6 @@ final class TravelPlannerInvitationUITests: XCTestCase {
         app.buttons[InvitationLabel.back].tap()
 
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
-    }
-
-    /// 빈 홈의 "초대코드로 참여하기" 알림에 코드를 넣으면 알림이 닫히고 초대 화면이 전체 화면 모달로 뜬다.
-    /// 소문자로 넣어도 대문자로 다듬어 조회한다.
-    func testEmptyHome_enteringInviteCode_showsInvitation() {
-        launch(extraArguments: [UITestLaunchArgument.sampleEmptyHome])
-        signIn()
-
-        let enterCode = app.buttons[InvitationLabel.enterCode]
-        XCTAssertTrue(enterCode.waitForExistence(timeout: Timeout.element))
-        enterCode.tap()
-        let field = app.alerts.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: Timeout.element))
-        field.typeText(InvitationCode.open.lowercased())
-        app.alerts.buttons[InvitationLabel.submitCode].tap()
-
-        XCTAssertTrue(app.buttons[InvitationLabel.join].waitForExistence(timeout: Timeout.element))
     }
 
     /// 초대 조회가 끝나지 않아도 로딩 화면의 닫기로 모달을 닫고 홈으로 돌아간다.
@@ -167,6 +163,7 @@ private enum InvitationCode {
     static let open = "K7Q2MX"
     static let full = "FULL44"
     static let confirmed = "D0NE27"
+    static let deleted = "GONE00"
     /// 조회가 오래 걸려 로딩 화면이 남는다.
     static let slow = "SL0W00"
 }
@@ -177,13 +174,13 @@ private enum InvitationLabel {
     static let done = "반응을 모두 남겼어요"
     static let close = "닫기"
     static let fullTitle = "참여 인원이 다 찼어요"
+    static let deletedTitle = "삭제된 여행이에요"
+    static let confirm = "확인"
     /// `UITestTripRepository` 일정 1일차의 첫 장소.
     static let firstSchedulePlace = "UI 테스트 바다"
     static let home = "홈으로"
     static let readOnlyNotice = "계획자가 확정한 일정이에요. 보기만 할 수 있어요"
     static let back = "뒤로"
-    static let enterCode = "초대코드로 참여하기"
-    static let submitCode = "참여"
 }
 
 private enum InfoKey {

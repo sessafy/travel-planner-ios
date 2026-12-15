@@ -15,14 +15,16 @@ public enum TripRoute: Route {
     case create
     /// 여행 상세(후보·반응 현황·일정).
     case detail(id: TripID)
-    /// 동행자 초대. 여행 만들기 2/2 단계로 push 되면 `isNewlyCreated` 가 `true` 이고,
-    /// 상세에서 전체 화면으로 띄우면 `false` 다. 제목과 닫기 동작이 이 값으로 갈린다.
+    /// 동행자 초대. 여행 만들기 2/2 단계로 push 되면 `isNewlyCreated` 가 `true` 이고 전체 화면이다.
+    /// 상세 등에서 가운데 팝업(`PresentationStyle.popup`, 친구 초대)으로 띄우면 `false` 다.
     case invite(id: TripID, isNewlyCreated: Bool)
     /// 초대 링크로 들어온 동행자의 진입 화면. 계획자가 동행자를 부르는 `invite(id:isNewlyCreated:)` 와 다르다.
     ///
     /// 딥링크 대상이다(`init?(invitationPathComponents:)`). 코드는 외부 입력이라 화면이 조회 결과로
     /// 초대 진입·확정 일정·오류 중 하나를 고른다.
     case invitation(code: String)
+    /// 초대 링크의 여행이 삭제됐다는 가운데 팝업(`PresentationStyle.popup`). 확인을 누르면 닫힌다.
+    case deletedTripNotice
     /// 초대받은 동행자가 후보 카드에 차례로 반응하는 화면. 다 반응하면 같은 화면이 완료 상태로 바뀐다.
     case candidateReactions(tripID: TripID)
     /// 동행자가 가고 싶은 장소를 후보로 제안하는 화면.
@@ -35,18 +37,24 @@ public enum TripRoute: Route {
 
     /// 여행 수정(이름·기간). 상세의 "더보기" 에서 push 한다. 계획자만, 확정 전에만 보인다.
     case edit(id: TripID)
-    /// 후보 직접 추가 시트.
+    /// 후보 직접 추가 팝업.
     case addCandidate(tripID: TripID)
-    /// 후보 삭제 확인 시트.
+    /// 후보 행 "…" 팝업(수정·삭제 고르기). 계획자만, 확정 전에만 보인다.
+    case candidateMenu(tripID: TripID, candidateID: PlaceCandidateID)
+    /// 후보 수정 팝업.
+    case editCandidate(tripID: TripID, candidateID: PlaceCandidateID)
+    /// 후보 삭제 확인 팝업.
     case deleteCandidate(tripID: TripID, candidateID: PlaceCandidateID)
-    /// 확정 취소 확인 시트.
+    /// 확정 취소 확인 팝업.
     case cancelConfirmation(id: TripID)
-    /// 그날 일정에 넣을 후보 선택 시트. `day` 는 DAY 번호(1부터)다.
+    /// 그날 일정에 넣을 후보 선택 팝업. `day` 는 DAY 번호(1부터)다.
     case pickCandidates(tripID: TripID, day: Int)
-    /// 일정 확정 확인 시트.
+    /// 일정 확정 확인 팝업.
     case confirmSchedule(id: TripID)
-    /// 동행자가 1명이라 확정할 수 없다는 시트.
+    /// 동행자가 1명이라 확정할 수 없다는 팝업.
     case confirmUnavailable(id: TripID)
+    /// 확정된 일정 공유 팝업.
+    case shareSchedule(id: TripID)
     /// 확정 완료 화면.
     case confirmed(id: TripID)
 }

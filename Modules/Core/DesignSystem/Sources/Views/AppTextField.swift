@@ -138,7 +138,7 @@ public struct AppTextField: View {
         VStack(alignment: .leading, spacing: theme.metrics.spacing.sm) {
             if let title {
                 Text(title)
-                    .appText(\.bodySmall, color: \.textSecondary)
+                    .appText(\.labelSmall, color: \.textPrimary)
             }
 
             field

@@ -316,9 +316,9 @@ struct TokenScaleTests {
     func lineHeightIsNotSmallerThanFontSize() {
         let tokens: [FontToken] = [
             typography.display, typography.titleLarge, typography.titleMedium,
-            typography.titleSmall, typography.headline, typography.bodyLarge,
-            typography.bodyMediumStrong, typography.bodyMedium, typography.bodySmall,
-            typography.label, typography.captionStrong, typography.caption,
+            typography.titleSmall, typography.headline, typography.header, typography.bodyLarge,
+            typography.bodyRelaxed, typography.bodyMediumStrong, typography.bodyMedium, typography.bodySmall,
+            typography.label, typography.labelSmall, typography.captionStrong, typography.caption,
             typography.microStrong, typography.micro,
         ]
 

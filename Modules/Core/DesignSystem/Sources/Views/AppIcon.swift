@@ -62,7 +62,8 @@ public enum AppIcon: String, CaseIterable {
     case person = "person.crop.circle"
     case settings = "gearshape"
     case bell
-    case lock = "lock.fill"
+    /// 가이드 아이콘은 외곽선 자물쇠다.
+    case lock = "lock"
     case photo
 
     /// SF Symbol 이름.

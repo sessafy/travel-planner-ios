@@ -1,5 +1,5 @@
 //
-//  TripCandidateDeleteSheetTests.swift
+//  TripCandidateDeletePopupTests.swift
 //  TripTests
 //
 
@@ -9,7 +9,7 @@ import Testing
 
 @Suite("후보 삭제 시트 제목")
 @MainActor
-struct TripCandidateDeleteSheetTests {
+struct TripCandidateDeletePopupTests {
     @Test
     func title_후보있음_이름을넣어물음() {
         let candidate = TripCandidate(
@@ -25,12 +25,12 @@ struct TripCandidateDeleteSheetTests {
             reactionGroup: nil
         )
 
-        #expect(TripCandidateDeleteSheet.title(for: candidate) == "해변을 삭제할까요?")
+        #expect(TripCandidateDeletePopup.title(for: candidate) == "해변을 삭제할까요?")
     }
 
     @Test
     func title_후보없음_이름없이물음() {
-        #expect(TripCandidateDeleteSheet.title(for: nil) == "이 후보를 삭제할까요?")
+        #expect(TripCandidateDeletePopup.title(for: nil) == "이 후보를 삭제할까요?")
     }
 
     @Test(arguments: ["해변 ", "  해변", "\n해변\t"])
@@ -48,6 +48,6 @@ struct TripCandidateDeleteSheetTests {
             reactionGroup: nil
         )
 
-        #expect(TripCandidateDeleteSheet.title(for: candidate) == "해변을 삭제할까요?")
+        #expect(TripCandidateDeletePopup.title(for: candidate) == "해변을 삭제할까요?")
     }
 }

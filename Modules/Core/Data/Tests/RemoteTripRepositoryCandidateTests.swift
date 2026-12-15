@@ -150,6 +150,73 @@ struct RemoteTripRepositoryCandidateTests {
         }
     }
 
+    // MARK: 수정
+
+    @Test("수정은 다듬은 값을 보내고 바뀐 후보를 돌려준다")
+    func updateCandidate_ok_sendsBodyAndMapsCandidate() async throws {
+        let client = StubAPI(updateCandidate: .success(.ok(.init(body: .json(Fixture.candidateResponse())))))
+        let repository = makeRepository(client)
+        let draft = PlaceCandidateDraft(name: " 강릉 중앙시장 ", address: "  ", memo: "회 먹기")
+
+        let candidate = try await repository.updateCandidate(tripID: tripID, candidateID: candidateID, draft)
+
+        let input = try #require(await client.recorder.updateCandidateInputs.first)
+        guard case let .json(body) = input.body else {
+            Issue.record("JSON 본문이 아니다")
+            return
+        }
+        #expect(body == .init(address: nil, memo: "회 먹기", name: "강릉 중앙시장"))
+        #expect(candidate == Fixture.expectedCandidate())
+    }
+
+    @Test("수정 409 는 alreadyConfirmed 다")
+    func updateCandidate_conflict_throwsAlreadyConfirmed() async {
+        let body = Fixture.errorBody("TRIP_CONFIRMED")
+        let output = Operations.UpdateCandidate.Output.conflict(.init(body: .json(body)))
+        let repository = makeRepository(StubAPI(updateCandidate: .success(output)))
+        let draft = PlaceCandidateDraft(name: "강릉 중앙시장", address: nil, memo: nil)
+
+        await #expect(throws: TripError.alreadyConfirmed) {
+            try await repository.updateCandidate(tripID: tripID, candidateID: candidateID, draft)
+        }
+    }
+
+    @Test("수정 400 은 invalidInput 이다")
+    func updateCandidate_badRequest_throwsInvalidInput() async {
+        let body = Fixture.errorBody("BAD_REQUEST")
+        let output = Operations.UpdateCandidate.Output.badRequest(.init(body: .json(body)))
+        let repository = makeRepository(StubAPI(updateCandidate: .success(output)))
+        let draft = PlaceCandidateDraft(name: "강릉 중앙시장", address: nil, memo: nil)
+
+        await #expect(throws: TripError.invalidInput) {
+            try await repository.updateCandidate(tripID: tripID, candidateID: candidateID, draft)
+        }
+    }
+
+    @Test("수정 403 NOT_TRIP_PLANNER 는 notPlanner 다")
+    func updateCandidate_forbiddenPlanner_throwsNotPlanner() async {
+        let body = Fixture.errorBody("NOT_TRIP_PLANNER")
+        let output = Operations.UpdateCandidate.Output.forbidden(.init(body: .json(body)))
+        let repository = makeRepository(StubAPI(updateCandidate: .success(output)))
+        let draft = PlaceCandidateDraft(name: "강릉 중앙시장", address: nil, memo: nil)
+
+        await #expect(throws: TripError.notPlanner) {
+            try await repository.updateCandidate(tripID: tripID, candidateID: candidateID, draft)
+        }
+    }
+
+    @Test("수정 404 CANDIDATE_NOT_FOUND 는 candidateNotFound 다")
+    func updateCandidate_candidateNotFound_throwsCandidateNotFound() async {
+        let body = Fixture.errorBody("CANDIDATE_NOT_FOUND")
+        let output = Operations.UpdateCandidate.Output.notFound(.init(body: .json(body)))
+        let repository = makeRepository(StubAPI(updateCandidate: .success(output)))
+        let draft = PlaceCandidateDraft(name: "강릉 중앙시장", address: nil, memo: nil)
+
+        await #expect(throws: TripError.candidateNotFound) {
+            try await repository.updateCandidate(tripID: tripID, candidateID: candidateID, draft)
+        }
+    }
+
     // MARK: 삭제
 
     @Test("삭제 요청 path 에 여행과 후보가 들어간다")

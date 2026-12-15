@@ -53,6 +53,14 @@ struct PreviewTripRepository: TripRepository, CandidateRepository, ScheduleRepos
         throw .unavailable
     }
 
+    func updateCandidate(
+        tripID _: TripID,
+        candidateID _: PlaceCandidateID,
+        _: PlaceCandidateDraft
+    ) async throws(TripError) -> PlaceCandidate {
+        throw .unavailable
+    }
+
     func deleteCandidate(tripID _: TripID, candidateID _: PlaceCandidateID) async throws(TripError) {
         throw .unavailable
     }

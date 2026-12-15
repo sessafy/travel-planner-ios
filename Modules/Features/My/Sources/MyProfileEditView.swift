@@ -7,7 +7,7 @@ import DesignSystem
 import Domain
 import SwiftUI
 
-/// 프로필 변경(시안 86:2248). 아바타를 고르고 닉네임을 고친다.
+/// 프로필 변경(시안 37_8.2). 닉네임을 고치고 아바타를 고른다.
 ///
 /// 지금 값은 `MyProfileEditViewModel` 이 서버에서 채운다. 불러오는 동안 진행 표시, 실패하면 "다시 시도"를 보인다.
 /// 닉네임은 자르지 않고 `NicknameRule`로 판정만 한다. 규칙을 어기면 오류 문구를 보이고 "저장"을 끈다.
@@ -66,13 +66,8 @@ public struct MyProfileEditView: View {
                 MyAvatarView(avatar: viewModel.avatar, diameter: Layout.largeAvatarDiameter)
                     .frame(maxWidth: .infinity)
                     .animation(.app(theme.metrics.duration.fast), value: viewModel.avatar)
-                sectionTitle(String(localized: "아이콘", bundle: .module))
-                    .padding(.top, Layout.firstSectionTopSpacing)
-                MyAvatarPicker(selection: $viewModel.avatar)
-                    .padding(.top, Layout.sectionContentSpacing)
-                sectionTitle(String(localized: "닉네임", bundle: .module))
-                    .padding(.top, Layout.sectionTopSpacing)
                 AppTextField(
+                    title: String(localized: "닉네임", bundle: .module),
                     placeholder: String(localized: "닉네임", bundle: .module),
                     text: $viewModel.nickname,
                     state: fieldState,
@@ -81,7 +76,11 @@ public struct MyProfileEditView: View {
                 )
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .padding(.top, Layout.sectionContentSpacing)
+                .padding(.top, Layout.nicknameTopSpacing)
+                sectionTitle(String(localized: "아이콘", bundle: .module))
+                    .padding(.top, Layout.iconSectionTopSpacing)
+                MyAvatarPicker(selection: $viewModel.avatar)
+                    .padding(.top, Layout.sectionContentSpacing)
             }
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.top, Layout.topPadding)
@@ -127,9 +126,10 @@ public struct MyProfileEditView: View {
         }
     }
 
+    /// 위 닉네임 칸의 라벨(`AppTextField` 제목)과 같은 글자로 맞춘다(시안).
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .appText(\.headline, color: \.textPrimary)
+            .appText(\.labelSmall, color: \.textPrimary)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -154,12 +154,12 @@ public struct MyProfileEditView: View {
 
     private enum Layout {
         static let horizontalPadding: CGFloat = 24
-        static let topPadding: CGFloat = 20
+        static let topPadding: CGFloat = 26
         static let bottomPadding: CGFloat = 16
-        static let largeAvatarDiameter: CGFloat = 88
-        static let firstSectionTopSpacing: CGFloat = 28
-        static let sectionTopSpacing: CGFloat = 32
-        static let sectionContentSpacing: CGFloat = 12
+        static let largeAvatarDiameter: CGFloat = 90
+        static let nicknameTopSpacing: CGFloat = 24
+        static let iconSectionTopSpacing: CGFloat = 30
+        static let sectionContentSpacing: CGFloat = 14
         static let footerHorizontalPadding: CGFloat = 20
         static let footerVerticalPadding: CGFloat = 8
     }

@@ -11,7 +11,7 @@
 enum UITestLaunchArgument {
     /// 스플래시를 건너뛰고(로그인 화면부터) 스텁 인증을 쓴다. 로그인 버튼이 약관 없이 바로 로그인을 마친다(`.completed`).
     static let skipOnboarding = "-UITestSkipOnboarding"
-    /// 스텁 인증이 탈퇴한 계정(`AuthError.withdrawnMember`)으로 답해 로그인 버튼이 탈퇴 계정 차단 시트를 띄운다.
+    /// 스텁 인증이 탈퇴한 계정(`AuthError.withdrawnMember`)으로 답해 로그인 버튼이 탈퇴 계정 차단 팝업을 띄운다.
     static let sampleWithdrawnAccount = "-SampleWithdrawnAccount"
     /// 스텁 인증이 처음 온 사람(`.signupRequired`)으로 답해 로그인 버튼이 약관 동의를 push 한다.
     static let signupRequired = "-UITestSignupRequired"
