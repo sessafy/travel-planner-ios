@@ -5,15 +5,25 @@
 
 import DesignSystem
 import SwiftUI
+import UIKit
 
 /// 앱의 최상위 화면. 시작 단계(`AppRouter.phase`)에 따라 스플래시, 로그인 흐름, 탭을 바꿔 끼운다.
 ///
 /// 탭마다 독립된 내비게이션 스택을 두고, 라우터가 띄운 모달 한 단계를 표시한다.
-/// 탭 막대는 시스템 탭 막대를 숨기고 `AppTabBar` 를 아래에 붙인다. push 된 화면에서는 숨긴다.
+/// 탭 막대는 시스템 탭 막대를 숨기고 `AppTabBar` 를 아래에 붙인다. push 된 화면과 키보드가 올라온 동안에는 숨긴다.
 /// 라우팅 상태는 모두 `AppRouter` 에 있고 여기서는 바인딩만 한다.
 struct RootView: View {
     let container: AppContainer
     @Bindable var router: AppRouter
+
+    /// 키보드가 올라와 있는지. 탭 막대는 안전 영역 인셋이라 키보드를 따라 올라오므로 그동안 숨긴다.
+    @State private var isKeyboardVisible = false
+
+    /// 키보드가 올라온 동안 탭 막대를 빼 두면 시스템 탭 막대처럼 키보드 뒤에 가려진 것으로 보이고,
+    /// 화면 콘텐츠도 키보드 높이만큼만 밀려 올라간다(탭 막대 높이가 더해지지 않는다).
+    private var showsTabBar: Bool {
+        router.isTabBarVisible && !isKeyboardVisible
+    }
 
     var body: some View {
         ZStack {
@@ -94,13 +104,19 @@ struct RootView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if router.isTabBarVisible {
+            if showsTabBar {
                 tabBar
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         // 탭 막대가 빠지며 줄어드는 안전 영역을 push 애니메이션과 함께 움직여 루트 화면 높이가 튀지 않게 한다.
-        .animation(Motion.tabBar, value: router.isTabBarVisible)
+        .animation(Motion.tabBar, value: showsTabBar)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            isKeyboardVisible = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            isKeyboardVisible = false
+        }
     }
 
     private var tabBar: some View {

@@ -91,8 +91,9 @@ public struct AppTabBar<Value: Hashable>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // 원이 탭바 위로 튀어나오게 올린다. offset 은 터치 영역도 함께 옮긴다.
-        .offset(y: -TabBarLayout.centerLift)
+        // 원이 탭바 위로 튀어나오게 올린다. offset 은 그리는 자리만 옮기고 레이아웃 높이는 남겨
+        // 탭바가 그만큼 높아지므로, 음수 여백으로 높이에서도 뺀다. 터치 영역도 함께 올라간다.
+        .padding(.top, -TabBarLayout.centerLift)
     }
 }
 
