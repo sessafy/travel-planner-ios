@@ -11,7 +11,7 @@ import SwiftUI
 ///
 /// 서버 약관 목록을 그린다. "전체 동의"는 모든 항목을 함께 켜고 끈다. 필수 항목이 모두 켜져야
 /// "동의하고 시작"이 켜지고, 누르면 `TermsAgreementViewModel` 이 가입 또는 재동의를 보낸다.
-/// "보기"는 목적지가 없어 동작이 비어 있다. 뒤로 가기는 시스템 내비게이션 막대의 버튼을 쓴다.
+/// "보기"는 약관 본문을 앱 안 웹뷰 시트(`TermsDetailView`)로 연다. 뒤로 가기는 시스템 내비게이션 막대의 버튼을 쓴다.
 public struct TermsAgreementView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
     public init(viewModel: TermsAgreementViewModel) {
@@ -19,6 +19,8 @@ public struct TermsAgreementView: View {
     }
 
     @State private var viewModel: TermsAgreementViewModel
+    /// "보기"로 본문을 연 항목. 시트가 닫히면 `nil` 이 된다.
+    @State private var presentedDetail: TermsDetail?
     @Environment(\.theme) private var theme
 
     public var body: some View {
@@ -28,6 +30,9 @@ public struct TermsAgreementView: View {
             // 제출 중에 떠나면 `leave()` 의 로그아웃과 진행 중인 가입·동의가 엇갈린다. 스와이프 뒤로 가기도 함께 막힌다.
             .navigationBarBackButtonHidden(viewModel.isSubmitting)
             .task { await viewModel.load() }
+            .sheet(item: $presentedDetail) { detail in
+                TermsDetailView(detail: detail)
+            }
             .onDisappear {
                 Task { await viewModel.leave() }
             }
@@ -142,9 +147,11 @@ public struct TermsAgreementView: View {
             }
             .toggleStyle(.appCheckbox)
 
-            if item.hasDetail {
+            if let detail = TermsDetail(item: item) {
                 // 최소 터치 영역은 라벨 안에 둔다. 버튼 바깥의 frame 은 hit 영역을 넓히지 않는다.
-                Button {} label: {
+                Button {
+                    presentedDetail = detail
+                } label: {
                     Text(String(localized: "보기", bundle: .module))
                         .appText(\.caption, color: \.textSecondary)
                         .frame(minWidth: theme.metrics.minimumHitTarget, minHeight: theme.metrics.minimumHitTarget)

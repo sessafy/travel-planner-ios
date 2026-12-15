@@ -35,6 +35,9 @@
     "다시 시도": {
       "extractionState": "manual"
     },
+    "닫기": {
+      "extractionState": "manual"
+    },
     "동의 저장 중": {
       "extractionState": "manual"
     },

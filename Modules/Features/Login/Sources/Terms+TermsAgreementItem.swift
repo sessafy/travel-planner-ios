@@ -12,7 +12,7 @@ extension Terms {
             id: Self.itemID(for: id),
             title: title,
             isRequired: isRequired,
-            hasDetail: contentURL != nil
+            detailURL: contentURL
         )
     }
 
