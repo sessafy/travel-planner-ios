@@ -246,10 +246,10 @@ App/                        앱 타깃. 모듈을 조립하는 곳
 Modules/
   Core/
     Domain/                 엔티티, 에러, Repository 프로토콜, UseCase (+ DomainTesting: 스텁·픽스처)
-    Data/                   Repository 구현(원격, 캐시 데코레이터, 설정), DTO 변환
+    Data/                   Repository 구현(원격, 설정), DTO 변환
     Networking/             OpenAPI 생성 클라이언트(OpenAPI/server-openapi.json), 미들웨어 (+ NetworkingTesting: 기록용 관찰자)
     Auth/                   토큰 모델·저장소·갱신·세션 상태(AuthSession) (+ AuthTesting: 인메모리·실패 저장소, AuthDemo: Keychain 저장·세션 상태 전이)
-    Persistence/            키-값 설정(UserDefaults), SwiftData 오프라인 캐시 (+ PersistenceTesting: 인메모리·실패 저장소, PersistenceDemo: 재실행 뒤 디스크 값 확인)
+    Persistence/            키-값 설정(UserDefaults) (+ PersistenceTesting: 인메모리 저장소, PersistenceDemo: 재실행 뒤 디스크 값 확인)
     Diagnostics/            진단 타입, 중복 억제 보고기, 로그 싱크 (+ DiagnosticsTesting: 스파이)
     Tracking/               이벤트 기록 프로토콜, 로그 기록기 (+ TrackingTesting: 스파이)
     FeatureFlags/           Bool 플래그 선언·조회 프로토콜, 기본값 제공자 (+ FeatureFlagsTesting: 스텁)
@@ -445,7 +445,7 @@ Tuist 는 프로젝트마다 스킴 하나를 만든다. 데모 타깃은 그 �
 | `Home` | HomeDemo | HomeTests |
 | `DesignSystem` | DesignSystemDemo (카탈로그) | DesignSystemTests |
 | `Navigation` | NavigationDemo (Router 스택·모달) | NavigationTests |
-| `Persistence` | PersistenceDemo (재실행 뒤 SwiftData·UserDefaults 값) | PersistenceTests |
+| `Persistence` | PersistenceDemo (재실행 뒤 UserDefaults 값) | PersistenceTests |
 | `Auth` | AuthDemo (Keychain 토큰·세션 상태 전이) | AuthTests |
 | `NotificationService` | 익스텐션 (실행 시 호스트 앱을 고른다) | 없음 |
 | 그 밖의 모듈(`Domain`, `Data`, `Networking` …) | 없음 | `<Name>Tests` |
