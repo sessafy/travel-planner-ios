@@ -14,6 +14,7 @@ import TripInterface
 ///
 /// 앱은 이 화면을 홈 탭 위 전체 화면 모달의 루트로 띄운다. 의견 받는 중인 여행에 참여하면 같은 모달 스택에
 /// 후보 반응 화면을 push 하고, 확정된 여행에 참여하면 이 화면이 읽기 전용 일정(7.5)으로 바뀐다(결정 I3).
+/// 그 일정에서 여행을 나가면 모달을 닫아 홈으로 돌아간다. 실패하면 상세처럼 알림만 띄우고 일정에 둔다.
 public struct TripInvitationView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
     public init(viewModel: TripInvitationViewModel, router: any Routing) {
@@ -51,6 +52,26 @@ public struct TripInvitationView: View {
             } message: { failure in
                 Text(failure.message)
             }
+            // 상세의 나가기 실패 알림과 같은 문구다.
+            .alert(
+                String(localized: "요청을 처리하지 못했어요", bundle: .module),
+                isPresented: isShowingLeaveFailure,
+                presenting: viewModel.leaveFailure
+            ) { _ in
+                Button(String(localized: "확인", bundle: .module), role: .cancel) {}
+            } message: { failure in
+                Text(failure.message)
+            }
+    }
+
+    private var isShowingLeaveFailure: Binding<Bool> {
+        Binding {
+            viewModel.leaveFailure != nil
+        } set: { isShowing in
+            if !isShowing {
+                viewModel.leaveFailure = nil
+            }
+        }
     }
 
     private var isShowingScheduleFailure: Binding<Bool> {
@@ -88,7 +109,13 @@ public struct TripInvitationView: View {
                 onRetry: error == .network ? { Task { await viewModel.load() } } : nil
             )
         case let .joinedConfirmed(state):
-            TripCompanionScheduleView(state: state, router: router, isPresentedAsRoot: true)
+            TripCompanionScheduleView(
+                state: state,
+                router: router,
+                isPresentedAsRoot: true,
+                isLeaving: viewModel.isLeaving,
+                onLeave: leave
+            )
         }
     }
 
@@ -103,6 +130,15 @@ public struct TripInvitationView: View {
                 // 화면이 이미 일정으로 바뀌었다.
                 break
             }
+        }
+    }
+
+    /// 버튼이 부르는 변경이라 화면 수명과 분리된 Task 에서 돈다. 나갔으면 모달을 닫아 홈으로 돌아간다.
+    /// 홈 목록은 저장소의 변경 알림(`.left`)으로 다시 읽힌다.
+    private func leave() {
+        Task {
+            guard await viewModel.leave() else { return }
+            router.dismiss()
         }
     }
 
@@ -123,6 +159,7 @@ public struct TripInvitationView: View {
             viewModel: TripInvitationViewModel(
                 code: "",
                 invitationRepository: PreviewInvitationRepository(),
+                tripRepository: PreviewTripRepository(),
                 scheduleRepository: PreviewTripRepository()
             ),
             router: Router()
@@ -137,6 +174,7 @@ public struct TripInvitationView: View {
             viewModel: TripInvitationViewModel(
                 code: "",
                 invitationRepository: PreviewInvitationRepository(error: .tripFull),
+                tripRepository: PreviewTripRepository(),
                 scheduleRepository: PreviewTripRepository()
             ),
             router: Router()
@@ -151,6 +189,7 @@ public struct TripInvitationView: View {
             viewModel: TripInvitationViewModel(
                 code: "",
                 invitationRepository: PreviewInvitationRepository(error: .unavailable),
+                tripRepository: PreviewTripRepository(),
                 scheduleRepository: PreviewTripRepository()
             ),
             router: Router()
