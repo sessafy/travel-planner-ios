@@ -16,11 +16,11 @@ struct PersistenceFailureReportTests {
         let reporter = SpyDiagnosticReporter()
 
         reporter.reportPersistenceFailure(.decodingFailed)
-        reporter.reportPersistenceFailure(.operationFailed)
+        reporter.reportPersistenceFailure(.encodingFailed)
 
         #expect(reporter.reported.map(\.errorType) == [
             "PersistenceError.decodingFailed",
-            "PersistenceError.operationFailed",
+            "PersistenceError.encodingFailed",
         ])
         #expect(Set(reporter.reported.map(\.fingerprint)).count == 2)
     }

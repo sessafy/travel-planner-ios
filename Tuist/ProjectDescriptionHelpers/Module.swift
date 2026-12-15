@@ -25,7 +25,7 @@ import ProjectDescription
 ///      ├──→ Data ──→ Domain
 ///      │      ├───→ Diagnostics
 ///      │      ├───→ Auth         (로그인·로그아웃을 AuthSession 에 맡기기 위해)
-///      │      ├───→ Persistence  (설정값·오프라인 캐시. Persistence 는 Domain 을 모른다)
+///      │      ├───→ Persistence  (설정값. Persistence 는 Domain 을 모른다)
 ///      │      └───→ Networking ──→ OpenAPIRuntime, OpenAPIURLSession, HTTPTypes (외부)
 ///      │                  └──────→ Auth   (헤더 주입과 401 갱신. Auth 는 명세를 모른다)
 ///      ├──→ Domain, DesignSystem, Navigation, Networking, Auth, Diagnostics, Persistence
