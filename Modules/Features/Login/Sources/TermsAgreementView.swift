@@ -262,6 +262,9 @@ private struct PreviewAuthRepository: AuthRepository {
     func signUp(with _: SignupToken, agreements _: [TermsAgreement]) async throws(AuthError) {}
     func signOut() async throws(AuthError) {}
     func withdraw(naverAccessToken _: String?) async throws(AuthError) {}
+    func signedInProvider() async -> SocialProvider? {
+        nil
+    }
 
     func sessionStatuses() async -> AsyncStream<SessionStatus> {
         AsyncStream { $0.finish() }

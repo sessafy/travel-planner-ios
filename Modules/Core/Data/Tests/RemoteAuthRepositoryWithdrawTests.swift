@@ -95,7 +95,12 @@ struct RemoteAuthRepositoryWithdrawTests {
     private func makeRepository(store: any TokenStore, client: StubAPI) -> RemoteAuthRepository {
         // 탈퇴는 갱신하지 않는다.
         let session = AuthSession(store: store, refresh: { _ in throw AuthenticationError.refreshFailed })
-        return RemoteAuthRepository(client: client, session: session, reporter: reporter)
+        return RemoteAuthRepository(
+            client: client,
+            session: session,
+            providerStore: InMemorySignInProviderStore(),
+            reporter: reporter
+        )
     }
 
     /// 런타임이 호출부에 던지는 형태로 감싼다.

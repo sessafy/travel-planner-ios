@@ -13,6 +13,7 @@ import Networking
 /// 로그인은 명세의 `login`, 가입은 `signup`, 로그아웃은 `logout`(최선을 다하는 서버 무효화) 뒤 로컬 토큰 삭제,
 /// 탈퇴는 `withdraw` 를 부른다.
 /// 토큰 저장·갱신·세션 상태는 `AuthSession` 이 맡는다. 인증 미들웨어와 같은 인스턴스를 써야 한다(App 이 조립한다).
+/// 로그인에 쓴 소셜 제공자는 `SignInProviderStore` 에 보관하고 로그아웃·탈퇴하면 지운다(`signedInProvider()`).
 ///
 /// 보고 규칙: 생성 클라이언트를 부르는 `catch` 에서만 `reportNetworkFailure(_:)` 로
 /// `NetworkFailure.describe(_:)` 판정을 거쳐 보고 대상만 보고한다.
@@ -24,11 +25,18 @@ import Networking
 public struct RemoteAuthRepository: AuthRepository {
     private let client: any APIProtocol
     private let session: any SessionManaging
+    private let providerStore: any SignInProviderStore
     private let reporter: any DiagnosticReporting
 
-    public init(client: any APIProtocol, session: any SessionManaging, reporter: any DiagnosticReporting) {
+    public init(
+        client: any APIProtocol,
+        session: any SessionManaging,
+        providerStore: any SignInProviderStore,
+        reporter: any DiagnosticReporting
+    ) {
         self.client = client
         self.session = session
+        self.providerStore = providerStore
         self.reporter = reporter
     }
 
@@ -50,6 +58,8 @@ public struct RemoteAuthRepository: AuthRepository {
                 throw .unavailable
             }
             response = json
+            // 가입이 필요해도 저장한다. 가입은 이 로그인이 받은 가입 토큰으로만 하므로 같은 제공자다.
+            await saveProvider(credential.provider)
         case .unauthorized:
             // SOCIAL_AUTH_FAILED. 소셜 토큰이 만료됐거나 위조됐다.
             throw .socialAuthenticationFailed
@@ -131,6 +141,7 @@ public struct RemoteAuthRepository: AuthRepository {
     /// 사용자가 직접 로그아웃한 경우에 이 `.expired` 를 보여 주지 않도록 한다.
     public func signOut() async throws(AuthError) {
         await invalidateServerSession()
+        await clearProvider()
         // 서버 호출 결과와 관계없이 로컬 세션을 지운다. 사용자가 로그아웃을 눌렀는데 남아 있으면 안 된다.
         do {
             try await session.signOut()
@@ -160,6 +171,7 @@ public struct RemoteAuthRepository: AuthRepository {
             throw .unavailable
         }
 
+        await clearProvider()
         do {
             try await session.signOut()
         } catch {
@@ -195,6 +207,33 @@ public struct RemoteAuthRepository: AuthRepository {
         }
     }
 
+    public func signedInProvider() async -> SocialProvider? {
+        do {
+            return try await providerStore.load().flatMap(SocialProvider.init(storedValue:))
+        } catch {
+            // 읽지 못하면 모르는 것과 같다. 탈퇴는 가입 경로 없이 진행한다(AuthRepository.signedInProvider() 문서).
+            return nil
+        }
+    }
+
+    /// 로그인에 쓴 제공자를 보관한다. 최선을 다하는 저장이라 실패해도 로그인을 막지 않는다.
+    private func saveProvider(_ provider: SocialProvider) async {
+        do {
+            try await providerStore.save(provider.storedValue)
+        } catch {
+            // 무시해도 된다. 쓰는 곳은 약관 미동의 회원의 탈퇴뿐이고, 값이 없으면 지금처럼 가입 경로 없이 탈퇴한다.
+        }
+    }
+
+    /// 세션이 끝날 때 보관한 제공자를 지운다. 다음 로그인이 덮어쓰므로 실패해도 남은 값이 쓰이지 않는다.
+    private func clearProvider() async {
+        do {
+            try await providerStore.clear()
+        } catch {
+            // 무시해도 된다. 다음 로그인이 같은 항목을 덮어쓰고, 그 전에는 세션이 없어 탈퇴할 수 없다.
+        }
+    }
+
     public func sessionStatuses() async -> AsyncStream<SessionStatus> {
         let states = await session.states()
         let (stream, continuation) = AsyncStream<SessionStatus>.makeStream()
@@ -224,4 +263,41 @@ public struct RemoteAuthRepository: AuthRepository {
 /// 실패 응답 `code` 중 같은 status 안에서 나눠야 하는 값.
 private enum ErrorCode {
     static let requiredTermsNotAgreed = "REQUIRED_TERMS_NOT_AGREED"
+}
+
+/// 기기에 보관하는 제공자 값. 생성 타입의 raw value 에 묶지 않는다. 명세가 바뀌어도 보관한 값이 깨지지 않게 하기 위해서다.
+private extension SocialProvider {
+    init?(storedValue: String) {
+        switch storedValue {
+        case StoredProvider.kakao: self = .kakao
+        case StoredProvider.naver: self = .naver
+        case StoredProvider.apple: self = .apple
+        default: return nil
+        }
+    }
+
+    var storedValue: String {
+        switch self {
+        case .kakao: StoredProvider.kakao
+        case .naver: StoredProvider.naver
+        case .apple: StoredProvider.apple
+        }
+    }
+}
+
+private extension SocialCredential {
+    /// 이 자격 증명을 준 소셜 제공자.
+    var provider: SocialProvider {
+        switch self {
+        case .kakao: .kakao
+        case .naver: .naver
+        case .apple: .apple
+        }
+    }
+}
+
+private enum StoredProvider {
+    static let kakao = "kakao"
+    static let naver = "naver"
+    static let apple = "apple"
 }

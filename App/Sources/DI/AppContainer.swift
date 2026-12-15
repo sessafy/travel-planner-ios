@@ -96,7 +96,12 @@ final class AppContainer {
         )
         let stub = Self.makeUITestAuth(arguments: ProcessInfo.processInfo.arguments)
         authRepository = stub?.auth
-            ?? RemoteAuthRepository(client: client, session: authSession, reporter: diagnosticReporter)
+            ?? RemoteAuthRepository(
+                client: client,
+                session: authSession,
+                providerStore: KeychainSignInProviderStore(service: bundleIdentifier),
+                reporter: diagnosticReporter
+            )
         memberRepository = stub?.member ?? RemoteMemberRepository(client: client, reporter: diagnosticReporter)
         termsRepository = stub?.terms ?? RemoteTermsRepository(client: client, reporter: diagnosticReporter)
         let trips = Self.makeTripRepositories(client, diagnosticReporter, stub: stub)

@@ -46,6 +46,10 @@ public struct StubAuthRepository: AuthRepository {
         try withdrawResult.get()
     }
 
+    public func signedInProvider() async -> SocialProvider? {
+        nil
+    }
+
     public func sessionStatuses() async -> AsyncStream<SessionStatus> {
         let (stream, continuation) = AsyncStream<SessionStatus>.makeStream()
         for status in statuses {

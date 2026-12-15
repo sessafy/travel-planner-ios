@@ -59,6 +59,10 @@
             publish(.signedOut)
         }
 
+        func signedInProvider() async -> SocialProvider? {
+            nil
+        }
+
         func sessionStatuses() async -> AsyncStream<SessionStatus> {
             let (stream, continuation) = AsyncStream<SessionStatus>.makeStream()
             continuation.yield(status)
