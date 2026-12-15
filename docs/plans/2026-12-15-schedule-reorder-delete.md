@@ -142,6 +142,7 @@
   - `Modules/Core/Data/Sources/RemoteTripRepository+Schedule.swift`
   - `Modules/Core/Data/Sources/RemoteTripRepository.swift`(`TripErrorCode`, `notFoundError`)
   - `Modules/Core/Data/Tests/RemoteTripRepositoryScheduleTests.swift`
+  - `Modules/Core/Data/Tests/StubAPI.swift`(두 operation의 결과 주입과 입력 기록. 구현 중 추가, 사용자 승인 2026-12-15)
 - 변경:
   - `reorderScheduleItems`는 `addScheduleItems`와 같은 모양으로 쓴다.
     - `Int32(exactly: day)`가 안 되면 `.invalidScheduleDay`.
