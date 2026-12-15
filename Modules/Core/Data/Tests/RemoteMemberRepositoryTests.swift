@@ -38,13 +38,24 @@ struct RemoteMemberRepositoryTests {
         #expect(member == self.member)
     }
 
-    @Test("내 정보 403 은 termsNotAgreed 로 바뀐다")
-    func fetchMe_forbidden_throwsTermsNotAgreed() async {
-        let repository = makeRepository(StubAPI(getMe: .success(.forbidden(.init(body: .json(errorBody))))))
+    @Test("내 정보 403 TERMS_NOT_AGREED 는 termsNotAgreed 로 바뀐다")
+    func fetchMe_forbiddenTermsNotAgreed_throwsTermsNotAgreed() async {
+        let body = Components.Schemas.ErrorResponse(code: "TERMS_NOT_AGREED", message: "")
+        let repository = makeRepository(StubAPI(getMe: .success(.forbidden(.init(body: .json(body))))))
 
         await #expect(throws: MemberError.termsNotAgreed) {
             try await repository.fetchMe()
         }
+    }
+
+    @Test("내 정보 403 의 다른 code 는 재동의가 아니라 unavailable 이다")
+    func fetchMe_forbiddenOtherCode_throwsUnavailable() async {
+        let repository = makeRepository(StubAPI(getMe: .success(.forbidden(.init(body: .json(errorBody))))))
+
+        await #expect(throws: MemberError.unavailable) {
+            try await repository.fetchMe()
+        }
+        #expect(reporter.reported.isEmpty)
     }
 
     @Test("내 정보 401 은 unavailable 로 바뀌고 보고하지 않는다")
@@ -101,6 +112,16 @@ struct RemoteMemberRepositoryTests {
         let repository = makeRepository(StubAPI(updateProfile: .success(.badRequest(.init(body: .json(errorBody))))))
 
         await #expect(throws: MemberError.invalidProfile) {
+            try await repository.updateProfile(nickname: "a", profile: member.profile)
+        }
+    }
+
+    @Test("프로필 변경 403 은 명세 밖이라 code 와 상관없이 unavailable 이다")
+    func updateProfile_undocumentedForbidden_throwsUnavailable() async {
+        let output = Operations.UpdateProfile.Output.undocumented(statusCode: 403, UndocumentedPayload())
+        let repository = makeRepository(StubAPI(updateProfile: .success(output)))
+
+        await #expect(throws: MemberError.unavailable) {
             try await repository.updateProfile(nickname: "a", profile: member.profile)
         }
     }
