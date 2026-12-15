@@ -50,6 +50,20 @@ struct RemoteAuthRepositoryProviderTests {
         #expect(await providerStore.provider == "kakao")
     }
 
+    /// 만료로 끝난 이전 세션의 값이 남은 채 저장이 실패하면, 틀린 제공자 대신 모르는 것(nil)으로 둔다.
+    @Test("제공자를 저장하지 못하면 남은 이전 값을 지운다")
+    func signIn_saveFailure_clearsStaleProvider() async throws {
+        let providerStore = InMemorySignInProviderStore(provider: "naver", failsSave: true)
+        let repository = makeRepository(
+            client: StubAPI(login: .success(.ok(.init(body: .json(Self.signedInResponse))))),
+            providerStore: providerStore
+        )
+
+        _ = try await repository.signIn(with: .kakao(accessToken: "kakao-token"))
+
+        #expect(await repository.signedInProvider() == nil)
+    }
+
     @Test("로그인이 거절되면 보관한 값을 바꾸지 않는다")
     func signIn_unauthorized_keepsStoredProvider() async {
         let providerStore = InMemorySignInProviderStore(provider: "naver")
