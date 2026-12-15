@@ -19,7 +19,8 @@ struct TripDetailHeader: View {
             HStack(spacing: theme.metrics.spacing.sm) {
                 Text(state.regionSummary)
                     .appText(\.captionStrong, color: \.accentText)
-                AppTag(text: state.status.title, style: .outlinedStrong)
+                // 시안 4.1·5.7: 의견 받는 중은 테두리, 확정은 옅은 보라 채움.
+                AppTag(text: state.status.title, style: state.status == .confirmed ? .filled : .outlinedStrong)
             }
             Text(state.title)
                 .appText(\.titleLarge, color: \.textPrimary)

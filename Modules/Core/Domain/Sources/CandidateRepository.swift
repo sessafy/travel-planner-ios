@@ -13,6 +13,12 @@ public protocol CandidateRepository: Sendable {
     func fetchCandidates(tripID: TripID, sort: CandidateSort) async throws(TripError) -> PlaceCandidateList
     /// 후보를 더한다. 성공하면 `TripRepository.tripChanges()` 에 `.candidatesChanged` 가 온다. 같은 이름도 막지 않는다.
     func addCandidate(tripID: TripID, _ draft: PlaceCandidateDraft) async throws(TripError) -> PlaceCandidate
+    /// 후보의 장소명·주소·메모를 바꾼다(계획자만). 바뀐 후보를 돌려준다. 성공하면 `.candidatesChanged` 가 온다.
+    func updateCandidate(
+        tripID: TripID,
+        candidateID: PlaceCandidateID,
+        _ draft: PlaceCandidateDraft
+    ) async throws(TripError) -> PlaceCandidate
     /// 후보를 지운다(계획자만). 이미 지워진 후보도 성공으로 본다. 성공하면 `.candidatesChanged` 가 온다.
     func deleteCandidate(tripID: TripID, candidateID: PlaceCandidateID) async throws(TripError)
     /// `reaction` 이 nil 이면 내 반응을 지운다. 바뀐 후보를 돌려준다. 성공하면 `.candidatesChanged` 가 온다.

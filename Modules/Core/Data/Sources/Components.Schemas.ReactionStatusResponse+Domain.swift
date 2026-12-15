@@ -6,7 +6,8 @@
 import Domain
 import Networking
 
-/// 멤버 닉네임·프로필, 후보 이름·반응 목록은 상세·후보 목록에 있어 옮기지 않는다.
+/// 멤버 닉네임·프로필과 후보 이름은 상세·후보 목록에 있어 옮기지 않는다.
+/// 멤버별 반응은 반응 현황 탭의 아바타 링(좋아요·별로·미응답)에 쓰여 옮긴다.
 extension Components.Schemas.ReactionStatusResponse {
     func toDomain() -> ReactionStatus {
         ReactionStatus(
@@ -20,7 +21,13 @@ extension Components.Schemas.ReactionStatusResponse {
                 )
             },
             candidates: candidates.map {
-                CandidateReactionSummary(candidateID: PlaceCandidateID($0.candidateId), group: $0.group.toDomain())
+                CandidateReactionSummary(
+                    candidateID: PlaceCandidateID($0.candidateId),
+                    group: $0.group.toDomain(),
+                    memberReactions: $0.reactions.map { reaction in
+                        MemberPlaceReaction(memberID: reaction.memberId, reaction: reaction._type.toDomain())
+                    }
+                )
             }
         )
     }
@@ -40,6 +47,17 @@ extension Components.Schemas.CandidateReactionResponse.GroupPayload {
             .dislike
         case .none:
             .none
+        }
+    }
+}
+
+extension Components.Schemas.MemberReactionResponse._TypePayload {
+    func toDomain() -> PlaceReaction {
+        switch self {
+        case .like:
+            .like
+        case .dislike:
+            .dislike
         }
     }
 }

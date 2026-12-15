@@ -6,7 +6,9 @@
 import DesignSystem
 import SwiftUI
 
-/// 후보 장소 한 줄. 장소명·날짜, 주소·제안자, 메모, 반응 칩.
+/// 후보 장소 한 줄. 장소명·날짜·"…", 주소·제안자, 메모, 반응 칩(디자인 최종 3.1).
+///
+/// "…"는 계획자가 확정 전에만 보인다(`onMore`). 누르면 상세가 수정·삭제 팝업(3.4)을 띄운다.
 ///
 /// 칩은 선택만 먼저 바꿔 보인다. 저장은 바인딩을 넘긴 쪽(`TripCandidateList`)이 맡고, 수는 다시 읽은 서버 값이다.
 /// 탭을 오가도 선택이 남도록 반응은 `TripDetailView` 가 들고 바인딩으로 넘긴다.
@@ -15,6 +17,8 @@ struct TripCandidateRow: View {
     @Binding var myReaction: TripReaction?
     /// 확정된 여행이면 `false`. 반응 칩을 누를 수 없다.
     var isEditable = true
+    /// "…"를 눌렀을 때. `nil` 이면 버튼을 그리지 않는다.
+    var onMore: (() -> Void)?
 
     @Environment(\.theme) private var theme
 
@@ -27,6 +31,19 @@ struct TripCandidateRow: View {
                 if let dayText = TripCandidateDayText.text(for: candidate.scheduledDays) {
                     Text(dayText)
                         .appText(\.micro, color: \.accentText)
+                }
+                if let onMore {
+                    Button(action: onMore) {
+                        Image(.more)
+                            .appIcon(\.sm)
+                            .foregroundStyle(theme.colors.textTertiary)
+                            .frame(width: Layout.moreSize, height: Layout.moreSize)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    // 버튼 영역은 넉넉하지만 줄 높이를 늘리지 않게 위아래를 겹친다.
+                    .padding(.vertical, -Layout.moreOverhang)
+                    .accessibilityLabel(String(localized: "\(candidate.name) 더보기", bundle: .module))
                 }
             }
             Text(candidate.addressAndProposer)
@@ -81,5 +98,7 @@ struct TripCandidateRow: View {
         static let memoVerticalPadding: CGFloat = 8
         static let memoCornerRadius: CGFloat = 10
         static let chipSpacing: CGFloat = 10
+        static let moreSize: CGFloat = 32
+        static let moreOverhang: CGFloat = 8
     }
 }

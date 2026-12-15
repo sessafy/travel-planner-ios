@@ -68,8 +68,41 @@ extension AppContainer {
             TripCandidateReactionView(viewModel: reactionViewModel(tripID: tripID), router: router)
         case let .suggestPlace(tripID):
             TripPlaceSuggestView(viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.pop() }))
+        case .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:
+            makeCandidateView(for: route, router: router)
+        case .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule:
+            makeScheduleView(for: route, router: router)
+        }
+    }
+
+    /// 후보 팝업(추가·메뉴·수정·삭제). `makeView(for:router:)` 가 후보 탭에서 띄우는 라우트만 넘긴다.
+    @ViewBuilder
+    private func makeCandidateView(for route: TripRoute, router: any Routing) -> some View {
+        switch route {
         case let .addCandidate(tripID):
-            TripCandidateAddSheet(viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.dismiss() }))
+            TripCandidateAddSheet(
+                viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.dismiss() }),
+                onClose: { router.dismiss() }
+            )
+        case let .candidateMenu(tripID, candidateID):
+            TripCandidateMenuPopup(
+                viewModel: TripCandidateMenuViewModel(
+                    tripID: tripID,
+                    candidateID: candidateID,
+                    candidateRepository: candidateRepository
+                ),
+                router: router
+            )
+        case let .editCandidate(tripID, candidateID):
+            TripCandidateEditPopup(
+                viewModel: TripCandidateEditViewModel(
+                    tripID: tripID,
+                    candidateID: candidateID,
+                    candidateRepository: candidateRepository,
+                    onSaved: { router.dismiss() }
+                ),
+                router: router
+            )
         case let .deleteCandidate(tripID, candidateID):
             TripCandidateDeleteSheet(
                 viewModel: candidateDeleteViewModel(tripID: tripID, candidateID: candidateID, onDeleted: {
@@ -77,8 +110,10 @@ extension AppContainer {
                 }),
                 router: router
             )
-        case .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed:
-            makeScheduleView(for: route, router: router)
+        case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions, .suggestPlace,
+             .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule:
+            // `makeView(for:router:)` 가 직접 그리거나 일정 쪽으로 넘긴다. 여기로 오지 않는다.
+            EmptyView()
         }
     }
 
@@ -105,23 +140,27 @@ extension AppContainer {
         case let .confirmUnavailable(id):
             TripConfirmUnavailableSheet(tripID: id, router: router)
         case let .confirmed(id):
-            TripConfirmedView(
-                viewModel: TripConfirmedViewModel(
-                    tripID: id,
-                    tripRepository: tripRepository,
-                    scheduleRepository: scheduleRepository,
-                    inviteLinkScheme: AppConfiguration.appURLScheme
-                ),
-                router: router
-            )
+            TripConfirmedView(viewModel: confirmedViewModel(id: id), router: router)
+        case let .shareSchedule(id):
+            TripScheduleSharePopup(viewModel: confirmedViewModel(id: id), router: router)
         case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions, .suggestPlace,
-             .addCandidate, .deleteCandidate:
+             .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:
             // `makeView(for:router:)` 가 직접 그린다. 여기로 오지 않는다.
             EmptyView()
         }
     }
 
     // MARK: 화면별 ViewModel
+
+    /// 확정 완료 화면과 일정 공유 팝업이 함께 쓴다.
+    private func confirmedViewModel(id: TripID) -> TripConfirmedViewModel {
+        TripConfirmedViewModel(
+            tripID: id,
+            tripRepository: tripRepository,
+            scheduleRepository: scheduleRepository,
+            inviteLinkScheme: AppConfiguration.appURLScheme
+        )
+    }
 
     private func detailViewModel(id: TripID, onClosed: @escaping () -> Void) -> TripDetailViewModel {
         TripDetailViewModel(

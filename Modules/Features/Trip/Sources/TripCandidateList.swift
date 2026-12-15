@@ -8,9 +8,9 @@ import SwiftUI
 
 /// 후보 탭 내용. "여행지 N" 머리줄과 후보 행 목록.
 ///
-/// 행을 길게 누르면 "삭제"가 나온다. 시안에 삭제 진입 지점이 없어 행 모양을 바꾸지 않는 메뉴로 둔다.
-/// 삭제는 계획자만 할 수 있어 `canDelete` 일 때만 메뉴를 보인다.
-/// 확정된 여행(`isEditable == false`)은 후보와 반응을 바꿀 수 없어 메뉴와 반응 칩을 막는다.
+/// 행의 "…"(디자인 최종 3.1)를 누르면 수정·삭제 팝업(3.4)이 뜬다. 수정·삭제는 계획자만 할 수 있어
+/// `canEdit` 일 때만 "…"를 보인다. 확정된 여행(`isEditable == false`)은 후보와 반응을 바꿀 수 없어
+/// "…"를 숨기고 반응 칩을 막는다.
 ///
 /// 칩을 누르면 `reactions` 를 먼저 바꿔 보이고 `onReact` 로 저장을 맡긴다. 저장 중인 후보(`reactingIDs`)의
 /// 칩은 저장이 끝날 때까지 탭을 무시한다.
@@ -22,12 +22,12 @@ struct TripCandidateList: View {
     var reactingIDs: Set<TripCandidate.ID> = []
     /// 칩으로 바꾼 내 반응. `nil` 이면 반응을 지웠다.
     let onReact: (TripCandidate, TripReaction?) -> Void
-    /// 삭제를 고른 후보. 목록은 라우터를 모르므로 시트는 상세가 띄운다.
-    let onDelete: (TripCandidate) -> Void
+    /// "…"를 누른 후보. 목록은 라우터를 모르므로 팝업은 상세가 띄운다.
+    let onMore: (TripCandidate) -> Void
     /// 확정된 여행이면 `false`.
     var isEditable = true
-    /// 내가 계획자면 `true`. 삭제 메뉴를 보인다.
-    var canDelete = false
+    /// 내가 계획자면 `true`. "…"를 보인다.
+    var canEdit = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -39,21 +39,12 @@ struct TripCandidateList: View {
                     .appText(\.caption, color: \.textSecondary)
             }
             ForEach(candidates) { candidate in
-                TripCandidateRow(candidate: candidate, myReaction: reaction(for: candidate), isEditable: isEditable)
-                    .contextMenu {
-                        // 메뉴 내용이 비면 길게 눌러도 메뉴가 뜨지 않는다.
-                        if isEditable, canDelete {
-                            Button(role: .destructive) {
-                                onDelete(candidate)
-                            } label: {
-                                Label {
-                                    Text(String(localized: "삭제", bundle: .module))
-                                } icon: {
-                                    Image(.delete)
-                                }
-                            }
-                        }
-                    }
+                TripCandidateRow(
+                    candidate: candidate,
+                    myReaction: reaction(for: candidate),
+                    isEditable: isEditable,
+                    onMore: isEditable && canEdit ? { onMore(candidate) } : nil
+                )
             }
         }
     }

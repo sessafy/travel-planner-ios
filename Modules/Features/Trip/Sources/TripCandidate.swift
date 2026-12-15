@@ -19,7 +19,8 @@ public struct TripCandidate: Identifiable, Hashable, Sendable {
         likeCount: Int,
         dislikeCount: Int,
         myReaction: TripReaction?,
-        reactionGroup: TripReactionCategory?
+        reactionGroup: TripReactionCategory?,
+        memberReactions: [TripMember.ID: TripReaction] = [:]
     ) {
         self.id = id
         self.name = name
@@ -31,6 +32,7 @@ public struct TripCandidate: Identifiable, Hashable, Sendable {
         self.dislikeCount = dislikeCount
         self.myReaction = myReaction
         self.reactionGroup = reactionGroup
+        self.memberReactions = memberReactions
     }
 
     public let id: PlaceCandidateID
@@ -48,6 +50,8 @@ public struct TripCandidate: Identifiable, Hashable, Sendable {
     public let myReaction: TripReaction?
     /// 서버가 나눈 반응 묶음. 어느 묶음에도 들지 않으면(반응 없음) `nil`.
     public let reactionGroup: TripReactionCategory?
+    /// 멤버 id 별 반응(반응 현황). 반응하지 않은 멤버는 키가 없다.
+    public let memberReactions: [TripMember.ID: TripReaction]
 
     /// 제안자 닉네임. 탈퇴한 회원이면 "탈퇴한 회원".
     var displayProposer: String {

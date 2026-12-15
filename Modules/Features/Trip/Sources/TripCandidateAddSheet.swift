@@ -7,21 +7,22 @@ import DesignSystem
 import Domain
 import SwiftUI
 
-/// 후보 직접 추가 시트(시안 86:1554). 장소명·주소·메모를 받는다.
+/// 후보 직접 추가 팝업(디자인 최종 3.2). 장소명·주소·메모를 받는다. 가운데 팝업(`PresentationStyle.popup`)으로 뜬다.
 ///
-/// "여행지 추가"를 누르면 같은 이름의 후보가 있는지 보고, 있으면 같은 시트 안에서 안내로 바꾼다.
-/// 안내의 "추가하기"는 입력값 그대로 더하고 "취소"는 입력으로 돌아간다. 더하면 시트를 닫는다(`onAdded`).
+/// "여행지 추가"를 누르면 같은 이름의 후보가 있는지 보고, 있으면 같은 팝업 안에서 안내(3.3)로 바꾼다.
+/// 안내의 "추가하기"는 입력값 그대로 더하고 "취소"는 입력으로 돌아간다. 더하면 팝업을 닫는다(`onAdded`).
 public struct TripCandidateAddSheet: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
-    public init(viewModel: TripCandidateFormViewModel) {
+    public init(viewModel: TripCandidateFormViewModel, onClose: @escaping () -> Void) {
         _viewModel = State(initialValue: viewModel)
+        self.onClose = onClose
     }
 
     @State private var viewModel: TripCandidateFormViewModel
-    @Environment(\.theme) private var theme
+    private let onClose: () -> Void
 
     public var body: some View {
-        AppFittedSheet {
+        Group {
             if case let .duplicate(candidate) = viewModel.state {
                 TripCandidateDuplicateContent(
                     candidate: candidate,
@@ -32,9 +33,6 @@ public struct TripCandidateAddSheet: View {
                 form
             }
         }
-        .toolbar(.hidden, for: .navigationBar)
-        // 보내는 중에 닫으면 늦게 온 성공(`onAdded`)이 그때 떠 있는 다른 시트를 닫는다.
-        .interactiveDismissDisabled(viewModel.state == .submitting)
         .task { await viewModel.load() }
         .alert(
             String(localized: "요청을 처리하지 못했어요", bundle: .module),
@@ -49,19 +47,19 @@ public struct TripCandidateAddSheet: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-            VStack(alignment: .leading, spacing: theme.metrics.spacing.sm) {
-                Text(String(localized: "여행지 추가", bundle: .module))
-                    .appText(\.titleSmall, color: \.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Text(String(localized: "장소 정보를 직접 입력해주세요.", bundle: .module))
-                    .appText(\.bodyMedium, color: \.textSecondary)
-            }
+            TripPopupHeader(
+                title: String(localized: "여행지 추가", bundle: .module),
+                message: String(localized: "장소 정보를 직접 입력해주세요.", bundle: .module),
+                onClose: onClose
+            )
+            .disabled(viewModel.state == .submitting)
 
             TripPlaceFormFields(
                 name: $viewModel.name,
                 address: $viewModel.address,
                 memo: $viewModel.memo,
-                memoPlaceholder: String(localized: "같이 보고 싶은 이유를 적어주세요", bundle: .module)
+                memoPlaceholder: String(localized: "같이 보고 싶은 이유를 적어주세요", bundle: .module),
+                style: .boxed
             )
 
             TripCandidateSubmitButton(
@@ -85,6 +83,7 @@ public struct TripCandidateAddSheet: View {
     }
 
     private enum Layout {
+        /// 시안 3.2: 머리·입력·버튼 사이 24.
         static let sectionSpacing: CGFloat = 24
     }
 }

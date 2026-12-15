@@ -18,6 +18,7 @@ public actor StubCandidateRepository: CandidateRepository {
     public enum Call: Equatable, Sendable {
         case fetchCandidates(TripID, CandidateSort)
         case addCandidate(TripID, PlaceCandidateDraft)
+        case updateCandidate(TripID, PlaceCandidateID, PlaceCandidateDraft)
         case deleteCandidate(TripID, PlaceCandidateID)
         case setReaction(TripID, PlaceCandidateID, PlaceReaction?)
         case fetchReactionStatus(TripID)
@@ -27,6 +28,7 @@ public actor StubCandidateRepository: CandidateRepository {
 
     private var fetchCandidatesResult: Result<PlaceCandidateList, TripError>
     private var addCandidateResult: Result<PlaceCandidate, TripError>
+    private var updateCandidateResult: Result<PlaceCandidate, TripError>
     private var deleteCandidateResult: Result<Void, TripError>
     private var setReactionResult: Result<PlaceCandidate, TripError>
     private var fetchReactionStatusResult: Result<ReactionStatus, TripError>
@@ -40,12 +42,14 @@ public actor StubCandidateRepository: CandidateRepository {
     public init(
         fetchCandidatesResult: Result<PlaceCandidateList, TripError> = .success(.fixture()),
         addCandidateResult: Result<PlaceCandidate, TripError> = .success(.fixture()),
+        updateCandidateResult: Result<PlaceCandidate, TripError> = .success(.fixture()),
         deleteCandidateResult: Result<Void, TripError> = .success(()),
         setReactionResult: Result<PlaceCandidate, TripError> = .success(.fixture()),
         fetchReactionStatusResult: Result<ReactionStatus, TripError> = .success(.fixture())
     ) {
         self.fetchCandidatesResult = fetchCandidatesResult
         self.addCandidateResult = addCandidateResult
+        self.updateCandidateResult = updateCandidateResult
         self.deleteCandidateResult = deleteCandidateResult
         self.setReactionResult = setReactionResult
         self.fetchReactionStatusResult = fetchReactionStatusResult
@@ -59,6 +63,10 @@ public actor StubCandidateRepository: CandidateRepository {
 
     public func setAddCandidateResult(_ result: Result<PlaceCandidate, TripError>) {
         addCandidateResult = result
+    }
+
+    public func setUpdateCandidateResult(_ result: Result<PlaceCandidate, TripError>) {
+        updateCandidateResult = result
     }
 
     public func setDeleteCandidateResult(_ result: Result<Void, TripError>) {
@@ -127,6 +135,15 @@ public actor StubCandidateRepository: CandidateRepository {
             }
         }
         return try addCandidateResult.get()
+    }
+
+    public func updateCandidate(
+        tripID: TripID,
+        candidateID: PlaceCandidateID,
+        _ draft: PlaceCandidateDraft
+    ) async throws(TripError) -> PlaceCandidate {
+        record(.updateCandidate(tripID, candidateID, draft))
+        return try updateCandidateResult.get()
     }
 
     public func deleteCandidate(tripID: TripID, candidateID: PlaceCandidateID) async throws(TripError) {

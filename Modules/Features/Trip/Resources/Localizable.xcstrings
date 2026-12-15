@@ -4,9 +4,6 @@
     "%@ %@": {
       "extractionState": "manual"
     },
-    "%@ %@ 일정": {
-      "extractionState": "manual"
-    },
     "%@ %lld": {
       "extractionState": "manual"
     },
@@ -48,6 +45,9 @@
       "extractionState": "manual"
     },
     "%@ 님이 초대했어요": {
+      "extractionState": "manual"
+    },
+    "%@ 더보기": {
       "extractionState": "manual"
     },
     "%@ 일정": {
@@ -183,6 +183,9 @@
     "계획자가 확정한 일정이에요. 보기만 할 수 있어요": {
       "extractionState": "manual"
     },
+    "계획자만 수정할 수 있어요.": {
+      "extractionState": "manual"
+    },
     "과반": {
       "extractionState": "manual"
     },
@@ -312,6 +315,9 @@
     "받은 반응": {
       "extractionState": "manual"
     },
+    "받은 사람은 참여하면 확정된 일정을 볼 수 있어요.": {
+      "extractionState": "manual"
+    },
     "별로": {
       "extractionState": "manual"
     },
@@ -345,6 +351,9 @@
     "수": {
       "extractionState": "manual"
     },
+    "수정": {
+      "extractionState": "manual"
+    },
     "시·군": {
       "extractionState": "manual"
     },
@@ -355,6 +364,9 @@
       "extractionState": "manual"
     },
     "아직 반응하지 않은 동행자가 %lld명 있어요": {
+      "extractionState": "manual"
+    },
+    "아직 일정이 없어요": {
       "extractionState": "manual"
     },
     "아직 후보가 없어요": {
@@ -438,6 +450,9 @@
     "여행지 %lld": {
       "extractionState": "manual"
     },
+    "여행지 수정": {
+      "extractionState": "manual"
+    },
     "여행지 추가": {
       "extractionState": "manual"
     },
@@ -477,10 +492,16 @@
     "의견 받는 중": {
       "extractionState": "manual"
     },
-    "이 날 일정에 있어요": {
+    "이 날 일정에 넣었어요": {
       "extractionState": "manual"
     },
     "이 여행이 내 목록에서 사라져요. 다시 참여하려면 초대를 다시 받아야 해요.": {
+      "extractionState": "manual"
+    },
+    "이 여행지": {
+      "extractionState": "manual"
+    },
+    "이 여행지를 수정하거나 삭제할 수 있어요.": {
       "extractionState": "manual"
     },
     "이 장소, 어때요?": {
@@ -517,6 +538,9 @@
       "extractionState": "manual"
     },
     "일정에 장소를 하나 이상 넣어야 확정할 수 있어요.": {
+      "extractionState": "manual"
+    },
+    "일정을 1곳 이상 넣으면 확정할 수 있어요": {
       "extractionState": "manual"
     },
     "일정을 불러오지 못했어요": {
@@ -681,6 +705,9 @@
     "확정된 여행은 수정할 수 없어요. 확정을 취소한 뒤 수정해주세요": {
       "extractionState": "manual"
     },
+    "확정된 일정 공유하기": {
+      "extractionState": "manual"
+    },
     "확정된 일정이에요. 수정하려면 확정을 취소해주세요": {
       "extractionState": "manual"
     },
@@ -706,6 +733,9 @@
       "extractionState": "manual"
     },
     "후보·반응·일정이 모두 지워지고 동행자도 더 이상 볼 수 없어요. 되돌릴 수 없어요.": {
+      "extractionState": "manual"
+    },
+    "후보에서 가고 싶은 곳을 골라\n날짜별로 넣어보세요": {
       "extractionState": "manual"
     }
   },
