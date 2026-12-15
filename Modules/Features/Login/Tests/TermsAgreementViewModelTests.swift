@@ -23,7 +23,7 @@ struct TermsAgreementViewModelTests {
 
         let selection = try #require(viewModel.loadedSelection)
         #expect(selection.items == Terms.samples.map {
-            TermsAgreementItem(id: String($0.id), title: $0.title, isRequired: $0.isRequired, hasDetail: true)
+            TermsAgreementItem(id: String($0.id), title: $0.title, isRequired: $0.isRequired, detailURL: $0.contentURL)
         })
     }
 
@@ -36,7 +36,7 @@ struct TermsAgreementViewModelTests {
         await viewModel.load()
 
         let selection = try #require(viewModel.loadedSelection)
-        #expect(selection.items.map(\.hasDetail) == [false])
+        #expect(selection.items.map(\.detailURL) == [nil])
     }
 
     @Test

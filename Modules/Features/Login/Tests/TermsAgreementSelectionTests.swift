@@ -9,10 +9,10 @@ import Testing
 @Suite("약관 체크 상태")
 struct TermsAgreementSelectionTests {
     private let required = [
-        TermsAgreementItem(id: "service", title: "서비스", isRequired: true, hasDetail: true),
-        TermsAgreementItem(id: "privacy", title: "개인정보", isRequired: true, hasDetail: true),
+        TermsAgreementItem(id: "service", title: "서비스", isRequired: true, detailURL: nil),
+        TermsAgreementItem(id: "privacy", title: "개인정보", isRequired: true, detailURL: nil),
     ]
-    private let optional = TermsAgreementItem(id: "optional", title: "선택", isRequired: false, hasDetail: true)
+    private let optional = TermsAgreementItem(id: "optional", title: "선택", isRequired: false, detailURL: nil)
 
     private var items: [TermsAgreementItem] {
         required + [optional]
