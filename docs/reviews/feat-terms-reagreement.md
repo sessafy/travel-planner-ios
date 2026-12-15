@@ -8,7 +8,11 @@
 | ID | 결정 | 이유 |
 |---|---|---|
 | T1 | 가입 경로를 저장하지 못하면 남은 값을 지워 "모름(`nil`)"으로 둔다 | 만료(`.expired`)로 끝난 세션은 `signOut`·`withdraw` 를 거치지 않아 이전 값이 남는다. 다른 제공자로 다시 로그인하며 저장이 실패하면 탈퇴가 틀린 제공자(예: 카카오 회원에게 네이버 로그인)를 요구한다. 모르면 지금처럼 토큰 없이 탈퇴할 뿐이라 `nil` 이 더 안전하다 (R1-1) |
-| T2 | 리뷰의 Consider(R1-2~R1-5)는 사용자가 요청할 때만 반영한다 | 저장소 규칙(`/ios-implement` "리뷰 결과를 반영할 때"). Keychain 실패 보고·주석 보강·수동 확인 기록은 동작 결함이 아니다 |
+| T2 | ~~리뷰의 Consider(R1-2~R1-5)는 사용자가 요청할 때만 반영한다~~ → 사용자 요청으로 모두 반영했다(3라운드 전) | 저장소 규칙(`/ios-implement` "리뷰 결과를 반영할 때")대로 요청을 받고 반영 |
+| T3 | Keychain 저장소 실패는 `reportKeychainFailure(_:)`(Data, `reportPersistenceFailure` 와 같은 형식)로 보고한다. `KeychainError` 면 case 이름과 OSStatus(`errorCode`), 아니면 타입 이름 | 실패가 로그인·로그아웃을 막지 않아 조용히 지나가면 원인을 알 수 없다. `reportPersistenceFailure` 는 `PersistenceError` 만 받아 Keychain 실패에 쓸 수 없다 (R1-2) |
+| T4 | 회원 저장소는 `MemberRepositories`(App) 하나로 든다: `signaling`(화면용), `unsignaled`(탈퇴 전용), `reagreementRequests`. 탈퇴 뷰모델은 `AppContainer.makeWithdrawViewModel(memberRepositories:...)` 가 `unsignaled` 를 고른다 | 계획의 `AppContainer.makeMemberRepositories`·`unsignaledMemberRepository` 를 바꿨다. 탈퇴가 어느 저장소를 받는지를 실제 팩토리로 테스트하려면 고르는 일이 팩토리 안에 있어야 한다. 팩토리를 화면용으로 바꾸면 `AppContainerWithdrawWiringTests` 가 실패하는 것을 확인했다. App 테스트 의존에 `My` 를 더했다(`@testable import My`, `withdraw()` 가 internal) (R1-3) |
+| T5 | 재동의 신호 스트림은 하나를 앱 수명 동안 공유하고 `RootView` 의 `.task` 에서만 구독한다는 제약을 `MemberRepositories`·`followTermsReagreementRequests`·`RootView` 주석에 적는다 | 순회하던 Task 가 취소되면 `AsyncStream` 이 끝나 이후 신호가 사라진다. 지금은 루트가 다시 시작되지 않아 결함은 아니다 (R1-4) |
+| T6 | Keychain 리팩터 확인: 시뮬레이터에서 앱을 호스트로 한 임시 테스트로 실제 Keychain 에 `KeychainTokenStore`(저장·덮어쓰기·읽기·삭제)와 `KeychainSignInProviderStore`(저장·읽기·삭제, 토큰 항목과 섞이지 않음)를 확인했다(통과, 커밋하지 않음). **실제 소셜 로그인 → 앱 재시작 → 세션 복원은 계정이 필요해 사람이 확인한다.** PR 설명에 이 두 줄을 옮긴다 | 테스트 규약상 디스크(Keychain)에 의존하는 테스트는 저장소에 남기지 않는다 (R1-5) |
 
 ## 라운드 이력
 
@@ -19,10 +23,10 @@
 | 항목 | 처리 | 한 줄 이유 |
 |---|---|---|
 | R1-1 | 반영 | `saveProvider` 실패 시 `clearProvider()`. `InMemorySignInProviderStore(failsSave:)` 와 `signIn_saveFailure_clearsStaleProvider` 추가 (T1) |
-| R1-2 | 보류 | Consider. Keychain 실패를 `reportPersistenceFailure` 로 보고 — 사용자 요청 시 (T2) |
-| R1-3 | 보류 | Consider. 탈퇴가 신호 없는 저장소를 받는다는 배선의 회귀 테스트 — 사용자 요청 시 (T2) |
-| R1-4 | 보류 | Consider. 단일 스트림 구독의 주석 보강 — 사용자 요청 시 (T2) |
-| R1-5 | 보류 | Consider. Keychain 리팩터 수동 확인(실제 로그인 → 재시작 → 복원)을 PR 설명에 — PR 때 (T2) |
+| R1-2 | 반영(2라운드 뒤, 사용자 요청) | `reportKeychainFailure(_:)` 를 세 catch 에서. 보고 형식·저장/읽기/삭제 실패 보고 테스트 추가 (T3) |
+| R1-3 | 반영(2라운드 뒤, 사용자 요청) | `MemberRepositories` + `makeWithdrawViewModel`, `AppContainerWithdrawWiringTests` (T4) |
+| R1-4 | 반영(2라운드 뒤, 사용자 요청) | 단일 구독 제약 주석 (T5) |
+| R1-5 | 반영(2라운드 뒤, 사용자 요청) | 실제 Keychain 왕복 확인, 실제 로그인 복원은 사람 확인 항목 (T6) |
 
 ### 2라운드
 

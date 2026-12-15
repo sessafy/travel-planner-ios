@@ -30,13 +30,8 @@ final class AppContainer {
     /// 로그인·로그아웃과 세션 상태. 인증 미들웨어와 같은 `AuthSession` 을 쓴다.
     let authRepository: any AuthRepository
     /// 내 정보 조회, 프로필 변경. 세션은 `authRepository` 가 맡는다.
-    /// 내 정보 조회가 약관 미동의로 실패하면 `termsReagreementRequests` 에 알린다(`ReagreementSignalingMemberRepository`).
-    let memberRepository: any MemberRepository
-    /// 재동의 신호를 보내지 않는 원래 저장소. 탈퇴만 쓴다. 탈퇴하려는 사람에게 약관 동의를 요구하지 않는다
-    /// (서버는 약관 동의 전 탈퇴를 허용한다).
-    let unsignaledMemberRepository: any MemberRepository
-    /// 탭을 보는 중 약관 재동의가 필요해졌다는 신호. `RootView` 가 하나만 구독한다(`followTermsReagreementRequests`).
-    let termsReagreementRequests: AsyncStream<Void>
+    /// 화면용(재동의 신호)과 탈퇴용(신호 없음) 저장소, 재동의 신호 스트림을 함께 든다(`MemberRepositories`).
+    let memberRepositories: MemberRepositories
     /// 약관 목록과 동의. 목록은 로그인 전에도 부를 수 있다.
     let termsRepository: any TermsRepository
     /// 여행 목록·상세·만들기·수정·삭제·나가기와 지역. 변경 알림을 앱 전체가 공유하도록 하나만 만든다.
@@ -108,8 +103,8 @@ final class AppContainer {
                 providerStore: KeychainSignInProviderStore(service: bundleIdentifier),
                 reporter: diagnosticReporter
             )
-        (memberRepository, unsignaledMemberRepository, termsReagreementRequests) = Self.makeMemberRepositories(
-            stub?.member ?? RemoteMemberRepository(client: client, reporter: diagnosticReporter)
+        memberRepositories = MemberRepositories(
+            base: stub?.member ?? RemoteMemberRepository(client: client, reporter: diagnosticReporter)
         )
         termsRepository = stub?.terms ?? RemoteTermsRepository(client: client, reporter: diagnosticReporter)
         let trips = Self.makeTripRepositories(client, diagnosticReporter, stub: stub)
@@ -205,17 +200,10 @@ final class AppContainer {
         }
     }
 
-    /// 내 정보 조회의 약관 미동의를 재동의 신호로 바꾸는 저장소와, 신호 없는 원래 저장소, 신호 스트림을 만든다.
-    static func makeMemberRepositories(
-        _ base: any MemberRepository
-    ) -> (signaling: any MemberRepository, unsignaled: any MemberRepository, requests: AsyncStream<Void>) {
-        // 신호가 여러 번 와도 재동의 화면은 한 번만 뜨면 된다. 소비자가 늦어도 최신 하나만 남긴다.
-        let (requests, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
-        return (ReagreementSignalingMemberRepository(base: base, requests: continuation), base, requests)
-    }
-
     /// 약관 재동의 신호를 받을 때마다 재동의 화면으로 보낸다. `requests` 가 끝날 때까지 돈다(앱에서는 끝나지 않는다).
     ///
+    /// `MemberRepositories.reagreementRequests` 는 스트림 하나라 루트에서 한 번만 부른다. 이 Task 가 취소되면
+    /// 스트림이 끝나 이후 신호가 사라진다.
     /// 탭 단계가 아닐 때 온 신호(이미 재동의 중이거나 로그아웃한 뒤 늦게 도착한 응답)는 `requireTermsReagreement()` 가 무시한다.
     /// 분기는 `AppContainerTermsReagreementTests` 가 고정한다.
     static func followTermsReagreementRequests(_ requests: AsyncStream<Void>, session: any SessionControlling) async {

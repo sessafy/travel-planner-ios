@@ -210,7 +210,7 @@
 | 데코레이터 이름 `TermsReagreementSignalingMemberRepository` | `ReagreementSignalingMemberRepository` | 테스트 타입 이름이 SwiftLint `type_name`(최대 45자)에 걸렸다 |
 | 메모리 가입 경로 저장소를 Data 테스트 타깃 안에 | `AuthTesting/InMemorySignInProviderStore` | `InMemoryTokenStore` 와 같은 자리. 저장소 프로토콜이 Auth 에 있다 |
 | `credential.provider` 사용 | Data 의 `RemoteAuthRepository.swift` 안 `private extension SocialCredential { var provider }` | Domain 의 `SocialCredential` 에 제공자 속성이 없었다. Domain 공개 API 를 늘리지 않는다 |
-| `AppContainer` 의 원본 회원 저장소 `private` | `internal let unsignaledMemberRepository` + `static func makeMemberRepositories(_:)` | 탈퇴 화면 생성이 다른 파일(`AppContainer+My.swift`)의 extension 이라 `private` 이 안 된다. init 이 `function_body_length`(50줄)를 넘어 조립을 헬퍼로 뺐다 |
+| `AppContainer` 의 원본 회원 저장소 `private` | `let memberRepositories: MemberRepositories`(새 파일 `App/Sources/DI/MemberRepositories.swift`)와 `static func makeWithdrawViewModel` | 리뷰 반영(결정 기록 T4). 탈퇴 배선을 실제 팩토리로 테스트하고, init 의 `function_body_length` 도 지킨다 |
 | 가짜 `SessionControlling` 은 기존 테스트 파일 안 | `App/Tests/SpySessionControlling.swift` 로 분리, `requireTermsReagreementCount` 추가 | 세션 상태·재동의 구독 테스트가 함께 쓴다. 타입당 한 파일 |
 | 데코레이터 테스트에 DomainTesting 스텁 | 테스트 파일 안 `private` 스텁·회원 표본 | App 테스트 타깃은 DomainTesting 에 의존하지 않는다(`App/Project.swift` 를 바꾸지 않는다) |
 | UI 테스트 뒤로 가기 | 시스템 식별자 `BackButton` 으로 찾는다 | 로그인 화면에 제목이 없어 뒤로 버튼에 이름이 없다 |

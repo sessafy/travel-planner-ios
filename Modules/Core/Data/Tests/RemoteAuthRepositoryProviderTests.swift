@@ -64,6 +64,45 @@ struct RemoteAuthRepositoryProviderTests {
         #expect(await repository.signedInProvider() == nil)
     }
 
+    @Test("제공자를 저장하지 못하면 Keychain 실패로 보고한다")
+    func signIn_saveFailure_reportsKeychainFailure() async throws {
+        let repository = makeRepository(
+            client: StubAPI(login: .success(.ok(.init(body: .json(Self.signedInResponse))))),
+            providerStore: InMemorySignInProviderStore(failsSave: true)
+        )
+
+        _ = try await repository.signIn(with: .kakao(accessToken: "kakao-token"))
+
+        #expect(reporter.reported.map(\.errorType) == [Self.storeFailureType])
+    }
+
+    @Test("보관한 값을 읽지 못하면 nil 이고 보고한다")
+    func signedInProvider_loadFailure_isNilAndReports() async {
+        let repository = makeRepository(
+            client: StubAPI(),
+            providerStore: InMemorySignInProviderStore(provider: "naver", failsLoad: true)
+        )
+
+        #expect(await repository.signedInProvider() == nil)
+        #expect(reporter.reported.map(\.errorType) == [Self.storeFailureType])
+    }
+
+    @Test("로그아웃 때 보관한 값을 지우지 못하면 보고하고 로그아웃은 계속한다")
+    func signOut_clearFailure_reportsAndSignsOut() async {
+        let repository = makeRepository(
+            client: StubAPI(logout: .success(.noContent(.init()))),
+            tokens: Self.tokens,
+            providerStore: InMemorySignInProviderStore(provider: "naver", failsClear: true)
+        )
+        var statuses = await repository.sessionStatuses().makeAsyncIterator()
+        _ = await statuses.next() // 현재 상태(.signedIn)
+
+        _ = try? await repository.signOut()
+
+        #expect(await statuses.next() == .signedOut)
+        #expect(reporter.reported.map(\.errorType) == [Self.storeFailureType])
+    }
+
     @Test("로그인이 거절되면 보관한 값을 바꾸지 않는다")
     func signIn_unauthorized_keepsStoredProvider() async {
         let providerStore = InMemorySignInProviderStore(provider: "naver")
@@ -139,6 +178,8 @@ struct RemoteAuthRepositoryProviderTests {
     }
 
     private static let tokens = AuthTokens(accessToken: "access", refreshToken: "refresh")
+    /// `KeychainError` 가 아닌 실패는 타입 이름으로 보고한다(`reportKeychainFailure(_:)`).
+    private static let storeFailureType = "KeychainError.Failure"
 
     private static let signedInResponse = Components.Schemas.LoginResponse(
         accessToken: "access",

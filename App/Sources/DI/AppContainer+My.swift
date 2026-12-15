@@ -18,7 +18,7 @@ extension AppContainer {
     /// 로그아웃 중 만료(`.expired` 선행)를 만료 안내로 보이지 않게 서버 호출 전에 `expectUserSignOut()` 을 부른다.
     /// - Parameter session: 화면 전환을 세션 상태 구독이 맡아 쓰지 않는다. 다른 탭과 같은 모양으로 받는다.
     func makeMyView(router: any Routing, session _: any SessionControlling) -> MyView {
-        let viewModel = MyViewModel(memberRepository: memberRepository)
+        let viewModel = MyViewModel(memberRepository: memberRepositories.signaling)
         return MyView(viewModel: viewModel, router: router) { [authRepository, sessionNotices] in
             sessionNotices.expectUserSignOut()
             await Self.signOut(authRepository)
@@ -35,21 +35,36 @@ extension AppContainer {
     func makeView(for route: MyRoute, router: any Routing, session _: any SessionControlling) -> some View {
         switch route {
         case .profileEdit:
-            MyProfileEditView(viewModel: MyProfileEditViewModel(memberRepository: memberRepository) {
+            MyProfileEditView(viewModel: MyProfileEditViewModel(memberRepository: memberRepositories.signaling) {
                 router.pop()
             })
         case .withdraw:
             // 탈퇴 안내 문구는 서버 명세에 없어 샘플을 쓴다.
-            // 약관 미동의여도 탈퇴할 수 있게 재동의 신호를 보내지 않는 저장소를 넘긴다.
             MyWithdrawView(
                 state: .sample,
-                viewModel: MyWithdrawViewModel(
-                    memberRepository: unsignaledMemberRepository,
+                viewModel: Self.makeWithdrawViewModel(
+                    memberRepositories: memberRepositories,
                     authRepository: authRepository,
                     credentialProvider: socialCredentialProvider
                 )
             )
         }
+    }
+
+    /// 탈퇴 뷰모델. 약관 미동의여도 탈퇴할 수 있게 재동의 신호를 보내지 않는 저장소(`MemberRepositories.unsignaled`)를 고른다.
+    ///
+    /// 화면용 저장소를 넘기면 약관이 바뀐 회원이 "탈퇴하기"를 누르는 순간 탭이 내려가 탈퇴할 수 없다.
+    /// `AppContainerWithdrawWiringTests` 가 고정한다.
+    static func makeWithdrawViewModel(
+        memberRepositories: MemberRepositories,
+        authRepository: any AuthRepository,
+        credentialProvider: any SocialCredentialProviding
+    ) -> MyWithdrawViewModel {
+        MyWithdrawViewModel(
+            memberRepository: memberRepositories.unsignaled,
+            authRepository: authRepository,
+            credentialProvider: credentialProvider
+        )
     }
 
     /// 세션을 끝낸다. 성공하면 세션 상태에 `.signedOut` 이 와서 로그인 화면으로 돌아간다.

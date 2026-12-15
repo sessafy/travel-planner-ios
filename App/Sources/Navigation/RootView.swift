@@ -47,7 +47,11 @@ struct RootView: View {
         }
         // 내 정보 조회가 약관 미동의로 실패하면 탭을 내리고 로그인 화면 위의 재동의 화면으로 간다.
         .task {
-            await AppContainer.followTermsReagreementRequests(container.termsReagreementRequests, session: router)
+            // 스트림이 하나뿐이라 다시 시작되지 않는 이 루트에서만 구독한다(`MemberRepositories.reagreementRequests`).
+            await AppContainer.followTermsReagreementRequests(
+                container.memberRepositories.reagreementRequests,
+                session: router
+            )
         }
         // 모달 바인딩은 단계 분기 바깥에 둔다. 로그인 화면 위에서 띄운 팝업(탈퇴 계정 차단)도 같은 자리에서 뜬다.
         // 단계가 바뀌면 `AppRouter` 가 모달을 비우므로 이전 단계의 시트가 새 단계 위에 남지 않는다.

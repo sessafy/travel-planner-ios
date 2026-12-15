@@ -14,6 +14,7 @@ import Networking
 /// 탈퇴는 `withdraw` 를 부른다.
 /// 토큰 저장·갱신·세션 상태는 `AuthSession` 이 맡는다. 인증 미들웨어와 같은 인스턴스를 써야 한다(App 이 조립한다).
 /// 로그인에 쓴 소셜 제공자는 `SignInProviderStore` 에 보관하고 로그아웃·탈퇴하면 지운다(`signedInProvider()`).
+/// 이 저장소의 실패는 로그인·로그아웃을 막지 않고 `reportKeychainFailure(_:)` 로 보고만 한다.
 ///
 /// 보고 규칙: 생성 클라이언트를 부르는 `catch` 에서만 `reportNetworkFailure(_:)` 로
 /// `NetworkFailure.describe(_:)` 판정을 거쳐 보고 대상만 보고한다.
@@ -212,6 +213,7 @@ public struct RemoteAuthRepository: AuthRepository {
             return try await providerStore.load().flatMap(SocialProvider.init(storedValue:))
         } catch {
             // 읽지 못하면 모르는 것과 같다. 탈퇴는 가입 경로 없이 진행한다(AuthRepository.signedInProvider() 문서).
+            reporter.reportKeychainFailure(error)
             return nil
         }
     }
@@ -221,6 +223,7 @@ public struct RemoteAuthRepository: AuthRepository {
         do {
             try await providerStore.save(provider.storedValue)
         } catch {
+            reporter.reportKeychainFailure(error)
             // 만료로 끝난 이전 세션의 값이 남아 있을 수 있다. 틀린 제공자로 탈퇴를 시도하느니 모르는 편(nil)이 낫다.
             // 지우기마저 실패하면 할 수 있는 일이 없다. 쓰는 곳은 약관 미동의 회원의 탈퇴뿐이다.
             await clearProvider()
@@ -232,7 +235,8 @@ public struct RemoteAuthRepository: AuthRepository {
         do {
             try await providerStore.clear()
         } catch {
-            // 무시해도 된다. 세션이 끝난 뒤에는 탈퇴할 수 없고, 다음 로그인이 같은 항목을 덮어쓴다.
+            // 보고만 하고 넘어간다. 세션이 끝난 뒤에는 탈퇴할 수 없고, 다음 로그인이 같은 항목을 덮어쓴다.
+            reporter.reportKeychainFailure(error)
         }
     }
 
