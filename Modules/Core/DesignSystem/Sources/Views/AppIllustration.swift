@@ -21,7 +21,7 @@ public enum AppIllustration: CaseIterable, Sendable {
     case curious
     /// 카메라를 든 보라 캐릭터. 여행 만들기·반응 완료.
     case camera
-    /// 깃발을 든 캐릭터. 생성 완료·장소 제안.
+    /// 깃발을 든 캐릭터. 생성 완료.
     case flag
     /// 버블티를 든 노란 캐릭터. 일정 확정 완료.
     case boba

@@ -33,6 +33,12 @@ final class ScopedRouter: Routing {
             assertionFailure("\(type(of: route)) 가 AppRoute 에 없습니다. AppRoute.init?(_:) 에 분기를 추가하세요.")
             return
         }
+        // 가운데 팝업은 자기 스택이 없다(`RootView.popup`). 팝업을 닫고 그 아래 스택에 쌓는다(예: 확정 → 확정 완료 화면).
+        if case .presented = scope, let appRouter, isActive(in: appRouter), appRouter.presented?.style == .popup {
+            appRouter.presented = nil
+            appRouter.pushBeneathModal(appRoute)
+            return
+        }
         updatePath { $0.append(appRoute) }
     }
 

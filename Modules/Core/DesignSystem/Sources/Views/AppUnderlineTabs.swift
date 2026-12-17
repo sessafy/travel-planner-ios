@@ -5,9 +5,9 @@
 
 import SwiftUI
 
-/// 선택된 탭 아래에 밑줄을 긋는 세그먼트 탭.
+/// 탭마다 아래에 밑줄을 긋는 세그먼트 탭. 선택된 탭은 Lilac 400, 나머지는 진한 글자색 밑줄이다(디자인 최종 09_3.1, 16_5.1).
 ///
-/// - `fill`: 폭을 균등하게 나누고 아래에 구분선을 깐다. 여행 상세의 "후보 / 반응 현황 / 일정".
+/// - `fill`: 폭을 균등하게 나눠 밑줄이 한 줄로 이어진다. 여행 상세의 "후보 / 반응 현황 / 일정".
 /// - `inline`: 글자 폭만큼만 차지하고 선택 글자를 강조색으로 칠한다. 일정의 "첫째 날 / 둘째 날".
 public struct AppUnderlineTabs<Value: Hashable>: View {
     public enum Style {
@@ -34,16 +34,11 @@ public struct AppUnderlineTabs<Value: Hashable>: View {
     public var body: some View {
         switch style {
         case .fill:
-            VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    ForEach(tabs) { tab in
-                        tabButton(tab)
-                            .frame(maxWidth: .infinity)
-                    }
+            HStack(spacing: 0) {
+                ForEach(tabs) { tab in
+                    tabButton(tab)
+                        .frame(maxWidth: .infinity)
                 }
-                Rectangle()
-                    .fill(theme.colors.separator)
-                    .frame(height: theme.metrics.border.regular)
             }
         case .inline:
             HStack(spacing: Layout.inlineSpacing) {
@@ -65,11 +60,9 @@ public struct AppUnderlineTabs<Value: Hashable>: View {
                 .padding(.bottom, style == .fill ? 0 : Layout.inlineUnderlineGap)
                 .frame(maxWidth: style == .fill ? .infinity : nil, minHeight: style == .fill ? Layout.fillHeight : nil)
                 .overlay(alignment: .bottom) {
-                    if isSelected {
-                        Rectangle()
-                            .fill(theme.colors.accentBorder)
-                            .frame(height: theme.metrics.border.thick)
-                    }
+                    Rectangle()
+                        .fill(isSelected ? theme.colors.accentBorder : theme.colors.textPrimary)
+                        .frame(height: theme.metrics.border.thick)
                 }
                 .contentShape(Rectangle())
         }

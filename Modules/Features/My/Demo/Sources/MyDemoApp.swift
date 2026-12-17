@@ -32,7 +32,11 @@ struct MyDemoApp: App {
     var body: some Scene {
         WindowGroup {
             NavigationStack(path: $router.path) {
-                MyView(viewModel: MyViewModel(memberRepository: memberRepository), router: router) { didSignOut = true }
+                MyView(
+                    viewModel: MyViewModel(memberRepository: memberRepository),
+                    router: router,
+                    supportMailURL: DemoValue.supportMailURL
+                ) { didSignOut = true }
                     .navigationDestination(for: MyRoute.self) { route in
                         screen(for: route)
                     }
@@ -61,6 +65,11 @@ struct MyDemoApp: App {
             )
         }
     }
+}
+
+private enum DemoValue {
+    /// 데모는 실제 고객센터로 메일을 보내지 않는다. 메일 앱을 열지 못해 "메일 앱을 열 수 없어요"가 뜬다.
+    static let supportMailURL = URL(filePath: "/")
 }
 
 /// 받은 프로필을 보관해 돌려준다. 다시 불러와도 바꾼 값이 보인다. 첫 값은 `Member.sample` 이다.

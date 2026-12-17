@@ -37,7 +37,7 @@ public final class TripCandidateReactionViewModel {
         TripReactionTally(reactions: session.reactions, status: status)
     }
 
-    /// 화면이 나타날 때 부른다. 이미 읽었으면(장소 제안에서 돌아옴) 진행을 둔다.
+    /// 화면이 나타날 때 부른다. 이미 읽었으면(다시 나타남) 진행을 둔다.
     public func load() async {
         if state == .loaded {
             return

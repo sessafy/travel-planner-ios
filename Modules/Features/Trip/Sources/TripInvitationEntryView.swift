@@ -51,7 +51,7 @@ struct TripInvitationEntryView: View {
                         .padding(.vertical, Layout.rowVerticalPadding)
                 }
             }
-            Text(String(localized: "참여하면 후보에 좋아요·별로를 남기고\n가고 싶은 장소를 제안할 수 있어요", bundle: .module))
+            Text(String(localized: "참여하면 후보에 좋아요·별로를 남길 수 있어요", bundle: .module))
                 .appText(\.caption, color: \.textSecondary)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)

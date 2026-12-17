@@ -5,6 +5,7 @@
 
 import Domain
 import LoginInterface
+import Navigation
 import Testing
 @testable import TravelPlanner
 import TripInterface
@@ -76,6 +77,25 @@ struct ScopedRouterTests {
         appRouter.router(forPresented: modal.id).push(TripRoute.detail(id: TripID(1)))
 
         #expect(appRouter[path: .home].isEmpty)
+    }
+
+    @Test("팝업 문맥에서 push 하면 팝업을 닫는다")
+    func push_popupScope_dismissesPopup() {
+        let popup = presentModal(style: .popup)
+
+        appRouter.router(forPresented: popup.id).push(TripRoute.confirmed(id: TripID(1)))
+
+        #expect(appRouter.presented == nil)
+    }
+
+    @Test("팝업 문맥에서 push 하면 지금 탭의 스택에 쌓인다")
+    func push_popupScope_appendsToSelectedTabPath() {
+        appRouter.selectedTab = .my
+        let popup = presentModal(style: .popup)
+
+        appRouter.router(forPresented: popup.id).push(TripRoute.confirmed(id: TripID(1)))
+
+        #expect(appRouter[path: .my] == [.trip(.confirmed(id: TripID(1)))])
     }
 
     @Test("모달이 없을 때 모달 문맥에서 push 하면 무시한다")
@@ -248,8 +268,8 @@ struct ScopedRouterTests {
     ///
     /// 모달끼리는 `PresentedRoute.id`(매번 새 UUID)로 구분된다. `detailID` 는 루트 화면의 식별자일 뿐이다.
     @discardableResult
-    private func presentModal(detailID: Int64 = 9) -> PresentedRoute {
-        let modal = PresentedRoute(root: .trip(.detail(id: TripID(detailID))), style: .sheet)
+    private func presentModal(detailID: Int64 = 9, style: PresentationStyle = .sheet) -> PresentedRoute {
+        let modal = PresentedRoute(root: .trip(.detail(id: TripID(detailID))), style: style)
         appRouter.presented = modal
         return modal
     }

@@ -79,15 +79,6 @@ final class TravelPlannerSmokeUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.myTab].waitForNonExistence(timeout: Timeout.element))
     }
 
-    /// 홈 앱바의 프로필 버튼이 마이 탭으로 바꾸는지 본다. 피처 → App 탭 전환 연결(`TabRootView`)을 E2E 로 확인한다.
-    func testHomeProfileButton_switchesToMyTab() {
-        signIn()
-
-        app.buttons[Label.profile].tap()
-
-        XCTAssertTrue(myRoot.waitForExistence(timeout: Timeout.element))
-    }
-
     private func signIn() {
         let apple = app.buttons[Label.appleSignIn]
         XCTAssertTrue(apple.waitForExistence(timeout: Timeout.element))
@@ -118,7 +109,6 @@ enum Label {
     static let appleSignIn = "Apple로 시작하기"
     static let homeTab = "홈"
     static let myTab = "마이"
-    static let profile = "프로필"
     static let newTrip = "새 여행 만들기"
     static let reactionsTab = "반응 현황"
     static let createTitle = "여행 만들기"

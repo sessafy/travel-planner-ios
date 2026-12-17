@@ -41,6 +41,16 @@ struct AppConfiguration: Sendable {
         return scheme
     }()
 
+    /// 마이 "고객센터"가 메일을 보낼 주소. 환경과 상관없이 같다.
+    static let supportMailURL: URL = {
+        guard let url = URL(string: "mailto:\(supportEmail)") else {
+            preconditionFailure("고객센터 메일 주소 \(supportEmail) 로 mailto URL 을 만들 수 없습니다.")
+        }
+        return url
+    }()
+
+    private static let supportEmail = "official.wedy@gmail.com"
+
     private static func naverLoginConfiguration() -> NaverLoginConfiguration? {
         guard
             let clientID = nonEmptyValue(for: InfoKey.naverClientID),

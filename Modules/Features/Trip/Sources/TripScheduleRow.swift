@@ -25,7 +25,8 @@ struct TripScheduleRow: View {
                 Text(number, format: .number)
                     .appText(\.microStrong, color: \.onAccent)
                     .frame(width: Layout.circleDiameter, height: Layout.circleDiameter)
-                    .background(theme.colors.accentBadge, in: Circle())
+                    // 디자인 최종(16_5.1)의 번호 원은 기본 버튼과 같은 Lilac 300 이다.
+                    .background(theme.colors.accent, in: Circle())
                 if showsConnector {
                     Line()
                         .stroke(

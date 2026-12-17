@@ -103,6 +103,20 @@ final class AppRouter {
         router(for: selectedTab).push(TripRoute.create)
     }
 
+    /// 모달 아래에 보이는 스택에 쌓는다. 탭이면 지금 탭, 로그인 흐름이면 로그인 스택이다.
+    /// 자기 스택이 없는 팝업에서 화면을 이어 열 때 쓴다(`ScopedRouter.push(_:)`).
+    func pushBeneathModal(_ route: AppRoute) {
+        switch phase {
+        case .signedIn:
+            self[path: selectedTab].append(route)
+        case .signedOut:
+            authPath.append(route)
+        case .splash:
+            // 스플래시에는 스택이 없다.
+            break
+        }
+    }
+
     // MARK: 뷰모델용 Routing
 
     /// 로그인 흐름 문맥의 `Routing`. 로그인 전에만 요청을 반영한다.

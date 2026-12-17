@@ -27,8 +27,6 @@ public enum TripRoute: Route {
     case deletedTripNotice
     /// 초대받은 동행자가 후보 카드에 차례로 반응하는 화면. 다 반응하면 같은 화면이 완료 상태로 바뀐다.
     case candidateReactions(tripID: TripID)
-    /// 동행자가 가고 싶은 장소를 후보로 제안하는 화면.
-    case suggestPlace(tripID: TripID)
 
     // MARK: 상세에서 띄우는 화면
 

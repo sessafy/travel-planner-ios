@@ -144,7 +144,8 @@ public struct TripCreateView: View {
             .disabled(!viewModel.canSubmit)
         }
         .padding(.horizontal, Layout.footerHorizontalPadding)
-        .padding(.vertical, Layout.footerVerticalPadding)
+        .padding(.top, Layout.footerTopPadding)
+        .padding(.bottom, Layout.footerBottomPadding)
         .background(theme.colors.background)
     }
 
@@ -171,7 +172,9 @@ public struct TripCreateView: View {
         static let fieldGap: CGFloat = 16
         static let footerSpacing: CGFloat = 10
         static let footerHorizontalPadding: CGFloat = 20
-        static let footerVerticalPadding: CGFloat = 8
+        static let footerTopPadding: CGFloat = 8
+        /// 안전 영역 위 여백. 디자인 최종보다 조금 넉넉하게 둔다.
+        static let footerBottomPadding: CGFloat = 16
     }
 }
 

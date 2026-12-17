@@ -96,8 +96,8 @@ public struct LoginView: View {
 
     private enum Layout {
         static let horizontalPadding: CGFloat = 28
-        /// 안전 영역 위에서 태그까지. 시안(상태 표시줄 47 아래 61).
-        static let topPadding: CGFloat = 61
+        /// 안전 영역 위에서 태그까지. 디자인 최종(02_1.2)은 상태 표시줄 47 아래 20 이다.
+        static let topPadding: CGFloat = 20
         static let headlineTopSpacing: CGFloat = 11
         static let subtitleTopSpacing: CGFloat = 13
         static let illustrationWidth: CGFloat = 190
@@ -105,8 +105,8 @@ public struct LoginView: View {
         /// 작은 화면에서도 일러스트 위아래에 남기는 최소 간격.
         static let minimumGap: CGFloat = 24
         static let buttonSpacing: CGFloat = 10
-        /// 안전 영역 아래 끝에서 마지막 버튼까지. 시안(화면 아래 끝에서 36, 홈 인디케이터 영역 34).
-        static let buttonsBottomSpacing: CGFloat = 2
+        /// 안전 영역 아래 끝에서 마지막 버튼까지. 시안(2)보다 조금 띄워 다른 화면 하단 버튼과 맞춘다.
+        static let buttonsBottomSpacing: CGFloat = 16
         static let progressTrailingPadding: CGFloat = 16
     }
 }

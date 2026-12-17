@@ -52,6 +52,7 @@ final class TravelPlannerSessionUITests: XCTestCase {
         let signOut = app.buttons[Label.signOut]
         XCTAssertTrue(signOut.waitForExistence(timeout: Timeout.element))
         signOut.tap()
+        confirmSignOut()
 
         XCTAssertTrue(app.buttons[Label.appleSignIn].waitForExistence(timeout: Timeout.element))
         XCTAssertTrue(app.buttons[Label.myTab].waitForNonExistence(timeout: Timeout.element))
@@ -88,6 +89,7 @@ final class TravelPlannerSessionUITests: XCTestCase {
         let signOut = app.buttons[Label.signOut]
         XCTAssertTrue(signOut.waitForExistence(timeout: Timeout.element))
         signOut.tap()
+        confirmSignOut()
 
         XCTAssertTrue(app.buttons[Label.appleSignIn].waitForExistence(timeout: Timeout.element))
         // 토스트는 로그인 화면으로 바꾸는 같은 처리에서 채워지므로, 로그인 버튼이 보일 때 없으면 뜨지 않은 것이다.
@@ -168,6 +170,13 @@ final class TravelPlannerSessionUITests: XCTestCase {
     private func signIn() {
         tapAppleSignIn()
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
+    }
+
+    /// 로그아웃 확인 알럿의 "로그아웃"을 누른다. 행 버튼과 이름이 같아 알럿 안에서 찾는다.
+    private func confirmSignOut() {
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: Timeout.element))
+        alert.buttons[Label.signOut].tap()
     }
 
     private func tapAppleSignIn() {

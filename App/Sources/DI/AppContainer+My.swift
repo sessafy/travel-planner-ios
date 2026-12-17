@@ -19,7 +19,11 @@ extension AppContainer {
     /// - Parameter session: 화면 전환을 세션 상태 구독이 맡아 쓰지 않는다. 다른 탭과 같은 모양으로 받는다.
     func makeMyView(router: any Routing, session _: any SessionControlling) -> MyView {
         let viewModel = MyViewModel(memberRepository: memberRepositories.signaling)
-        return MyView(viewModel: viewModel, router: router) { [authRepository, sessionNotices] in
+        return MyView(
+            viewModel: viewModel,
+            router: router,
+            supportMailURL: AppConfiguration.supportMailURL
+        ) { [authRepository, sessionNotices] in
             sessionNotices.expectUserSignOut()
             await Self.signOut(authRepository)
         }

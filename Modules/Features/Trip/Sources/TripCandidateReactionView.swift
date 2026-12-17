@@ -134,12 +134,6 @@ public struct TripCandidateReactionView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(theme.colors.background.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom) {
-            suggestTextButton
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, Layout.suggestVerticalPadding)
-                .background(theme.colors.background)
-        }
     }
 
     private var topBar: some View {
@@ -197,18 +191,6 @@ public struct TripCandidateReactionView: View {
         }
     }
 
-    private var suggestTextButton: some View {
-        Button(action: suggestPlace) {
-            Label {
-                Text(String(localized: "가고 싶은 장소 제안하기", bundle: .module))
-            } icon: {
-                Image(.add)
-                    .appIcon(\.sm)
-            }
-        }
-        .buttonStyle(.appTextButton)
-    }
-
     // MARK: 완료 모드(7.4)
 
     private var finishedContent: some View {
@@ -230,8 +212,6 @@ public struct TripCandidateReactionView: View {
                 }
             },
             actions: {
-                Button(String(localized: "가고 싶은 장소 제안하기", bundle: .module), action: suggestPlace)
-                    .buttonStyle(.appPrimary(size: .large))
                 // 후보가 없으면 돌아갈 카드가 없어 숨긴다.
                 if session.total > 0 {
                     Button(String(localized: "반응 수정하기", bundle: .module)) {
@@ -266,10 +246,6 @@ public struct TripCandidateReactionView: View {
         }
     }
 
-    private func suggestPlace() {
-        router.push(TripRoute.suggestPlace(tripID: viewModel.tripID))
-    }
-
     private var isShowingFailure: Binding<Bool> {
         Binding {
             viewModel.failure != nil
@@ -288,7 +264,6 @@ public struct TripCandidateReactionView: View {
         static let cardTopPadding: CGFloat = 20
         static let buttonsTopPadding: CGFloat = 20
         static let bottomPadding: CGFloat = 16
-        static let suggestVerticalPadding: CGFloat = 8
         static let doneIllustrationWidth: CGFloat = 130
         static let doneIllustrationHeight: CGFloat = 116
         static let statsNoticeSpacing: CGFloat = 16
