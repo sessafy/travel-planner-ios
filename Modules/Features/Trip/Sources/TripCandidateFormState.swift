@@ -3,7 +3,7 @@
 //  Trip
 //
 
-/// 후보 추가 입력의 진행 상태.
+/// 후보 추가·장소 제안 입력의 진행 상태.
 public enum TripCandidateFormState: Equatable, Sendable {
     /// 입력 중이다.
     case editing
