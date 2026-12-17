@@ -172,11 +172,11 @@ final class TravelPlannerSessionUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
     }
 
-    /// 로그아웃 확인 알럿의 "로그아웃"을 누른다. 행 버튼과 이름이 같아 알럿 안에서 찾는다.
+    /// 로그아웃 확인 팝업의 "로그아웃"을 누른다. 행 버튼과 이름이 같아 팝업 카드 안에서 찾는다.
     private func confirmSignOut() {
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: Timeout.element))
-        alert.buttons[Label.signOut].tap()
+        let popup = app.descendants(matching: .any)[SessionLabel.popupCardIdentifier]
+        XCTAssertTrue(popup.waitForExistence(timeout: Timeout.element))
+        popup.buttons[Label.signOut].tap()
     }
 
     private func tapAppleSignIn() {
@@ -191,4 +191,6 @@ private enum SessionLabel {
     static let profileEdit = "프로필 변경"
     static let save = "저장"
     static let backButtonIdentifier = "BackButton"
+    /// DesignSystem `PopupLayout.cardIdentifier` 와 같은 값.
+    static let popupCardIdentifier = "AppPopupCard"
 }

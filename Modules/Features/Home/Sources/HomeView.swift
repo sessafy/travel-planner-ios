@@ -46,14 +46,11 @@ public struct HomeView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
         .task { await viewModel.observeChanges() }
-        .alert(
+        .appAlert(
             String(localized: "목록을 새로 고치지 못했어요", bundle: .module),
-            isPresented: isShowingFailure
-        ) {
-            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
-        } message: {
-            Text(String(localized: "잠시 후 다시 시도해주세요.", bundle: .module))
-        }
+            isPresented: isShowingFailure,
+            message: String(localized: "잠시 후 다시 시도해주세요.", bundle: .module)
+        )
     }
 
     private var failureBody: some View {

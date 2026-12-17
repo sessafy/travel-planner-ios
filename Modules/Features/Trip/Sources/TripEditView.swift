@@ -42,15 +42,11 @@ public struct TripEditView: View {
         .appPopup(isPresented: $isShowingShrinkWarning) {
             shrinkWarning
         }
-        .alert(
+        .appAlert(
             String(localized: "저장하지 못했어요", bundle: .module),
             isPresented: isShowingFailure,
-            presenting: viewModel.failure
-        ) { _ in
-            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
-        } message: { failure in
-            Text(failure.message)
-        }
+            message: viewModel.failure?.message
+        )
     }
 
     private func form(_ original: TripDetail) -> some View {

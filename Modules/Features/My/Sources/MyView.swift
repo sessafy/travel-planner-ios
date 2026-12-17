@@ -61,11 +61,11 @@ public struct MyView: View {
         }
         .background(theme.colors.background.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .alert(String(localized: "메일 앱을 열 수 없어요", bundle: .module), isPresented: $isShowingMailUnavailable) {
-            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
-        } message: {
-            Text(String(localized: "\(supportAddress)로 문의해주세요.", bundle: .module))
-        }
+        .appAlert(
+            String(localized: "메일 앱을 열 수 없어요", bundle: .module),
+            isPresented: $isShowingMailUnavailable,
+            message: String(localized: "\(supportAddress)로 문의해주세요.", bundle: .module)
+        )
         .task {
             await viewModel.load()
         }
@@ -148,7 +148,7 @@ public struct MyView: View {
             }
         }
         .disabled(isSigningOut)
-        .appDialog($signOutDialog, presentation: .alert)
+        .appDialog($signOutDialog)
     }
 
     /// 응답을 기다리는 동안 다시 누를 수 없다. 화면이 사라져도 끝까지 기다리도록 취소하지 않는다.

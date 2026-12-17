@@ -52,15 +52,11 @@ public struct TripCandidateReactionView: View {
         // 초대 진입 위에 push 되지만 시안은 닫기만 있다.
         .navigationBarBackButtonHidden(true)
         .task { await viewModel.load() }
-        .alert(
+        .appAlert(
             String(localized: "요청을 처리하지 못했어요", bundle: .module),
             isPresented: isShowingFailure,
-            presenting: viewModel.failure
-        ) { _ in
-            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
-        } message: { failure in
-            Text(failure.message)
-        }
+            message: viewModel.failure?.message
+        )
     }
 
     // MARK: 읽는 중·실패

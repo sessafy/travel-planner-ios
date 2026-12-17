@@ -85,6 +85,8 @@ private enum PopupLayout {
     static let verticalMargin: CGFloat = 24
     /// 나타날 때 카드가 이 비율에서 커진다.
     static let appearScale: CGFloat = 0.94
+    /// 팝업 카드의 접근성 식별자. UI 테스트(`TravelPlannerSessionUITests`)가 같은 값을 쓴다.
+    static let cardIdentifier = "AppPopupCard"
 }
 
 // MARK: - 닫기 잠금
@@ -122,6 +124,12 @@ struct PopupOverlay<Card: View>: View {
     /// 띄운 팝업을 가리킨다. `nil` 이면 아무것도 그리지 않는다. 바뀌면 다른 팝업으로 보고 잠금을 푼다.
     let presentationID: AnyHashable?
     let dismissesOnBackgroundTap: Bool
+    /// 맨 위 팝업인지. 위에 다른 팝업(팝업 안에서 띄운 알럿 등)이 쌓이면 `false` 가 되어,
+    /// 그려지고 살아 있지만 VoiceOver 와 터치에서 빠진다.
+    var isActive = true
+    /// VoiceOver 닫기 제스처(두 손가락 Z)에 할 일. `nil` 이면 딤을 누른 것과 같다.
+    /// 버튼으로만 닫는 알럿도 이 제스처로는 닫히게, 취소에 해당하는 버튼 동작을 넣는다.
+    var escape: (() -> Void)?
     let dismiss: () -> Void
     @ViewBuilder let card: () -> Card
 
@@ -140,13 +148,18 @@ struct PopupOverlay<Card: View>: View {
                     .transition(.opacity)
 
                 AppPopup { card() }
+                    // UI 테스트가 팝업 안의 버튼을 뒤 화면의 같은 이름 버튼과 가려 찾는다.
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier(PopupLayout.cardIdentifier)
                     .id(presentationID)
                     .onPreferenceChange(PopupDismissDisabledKey.self) { isLocked = $0 }
                     .accessibilityAddTraits(.isModal)
-                    .accessibilityAction(.escape, dismissFromBackground)
+                    .accessibilityAction(.escape, performEscape)
                     .transition(cardTransition)
             }
         }
+        .allowsHitTesting(isActive)
+        .accessibilityHidden(!isActive)
         .animation(.appSpring(), value: presentationID)
         .onChange(of: presentationID) { isLocked = false }
     }
@@ -159,17 +172,29 @@ struct PopupOverlay<Card: View>: View {
         guard dismissesOnBackgroundTap, !isLocked else { return }
         dismiss()
     }
+
+    private func performEscape() {
+        guard let escape else {
+            dismissFromBackground()
+            return
+        }
+        guard !isLocked else { return }
+        escape()
+    }
 }
 
 // MARK: - 표시
 
 /// 팝업 하나를 띄운다. 위에 `AppPopupHost` 가 있으면 그 층(화면 전체)에 맡기고, 없으면 이 화면 위에 덮는다.
-private struct PopupModifier<Item, PopupContent: View>: ViewModifier {
+/// 알럿 모디파이어(`AppDialog.swift`)도 이걸로 띄운다.
+struct PopupModifier<Item, PopupContent: View>: ViewModifier {
     @Binding var item: Item?
     /// 띄운 항목을 가리킨다. 바뀌면 다른 팝업이다.
     let key: (Item) -> AnyHashable
     let dismissesOnBackgroundTap: Bool
     let popupContent: (Item) -> PopupContent
+    /// VoiceOver 닫기 제스처에 할 일(`PopupOverlay.escape`). `nil` 이면 딤을 누른 것과 같다.
+    var escape: (() -> Void)?
 
     @Environment(\.appPopupHost) private var host
     /// 호스트에 올린 이 팝업의 자리.
@@ -194,6 +219,7 @@ private struct PopupModifier<Item, PopupContent: View>: ViewModifier {
                     PopupOverlay(
                         presentationID: presentationID,
                         dismissesOnBackgroundTap: dismissesOnBackgroundTap,
+                        escape: escape,
                         dismiss: { item = nil }
                     ) {
                         if let item {
@@ -219,6 +245,7 @@ private struct PopupModifier<Item, PopupContent: View>: ViewModifier {
             presentationID: presentationID,
             content: AnyView(popupContent(item)),
             dismissesOnBackgroundTap: dismissesOnBackgroundTap,
+            escape: escape,
             dismiss: { binding.wrappedValue = nil }
         ))
     }

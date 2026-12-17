@@ -36,17 +36,11 @@ public struct TermsAgreementView: View {
             .onDisappear {
                 Task { await viewModel.leave() }
             }
-            .alert(
+            .appAlert(
                 viewModel.failure?.title ?? "",
                 isPresented: isShowingFailure,
-                presenting: viewModel.failure
-            ) { _ in
-                Button(String(localized: "확인", bundle: .module), role: .cancel) {
-                    viewModel.acknowledgeFailure()
-                }
-            } message: { failure in
-                Text(failure.message)
-            }
+                message: viewModel.failure?.message
+            )
     }
 
     @ViewBuilder
