@@ -11,23 +11,31 @@ import SwiftUI
 /// 확정 완료 화면(시안 86:1970). 확정 팝업을 닫고 상세 위에 push 된다. 닫기·"확정 일정 보기"는 상세로 돌아간다.
 ///
 /// 요약과 초대 링크는 `TripConfirmedViewModel` 이 서버의 여행·일정에서 만든다(결정 S9).
-/// 카카오톡 공유는 SDK 가 없어 동작하지 않는다. 링크 복사는 초대 화면과 같은 `TripClipboard` 로 초대 링크를 쓴다.
+/// 카카오톡 공유는 App 이 주입한 `sharer` 로 보낸다. 링크 복사는 초대 화면과 같은 `TripClipboard` 로 초대 링크를 쓴다.
 public struct TripConfirmedView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
-    public init(viewModel: TripConfirmedViewModel, router: any Routing) {
-        self.init(viewModel: viewModel, router: router, pasteboard: SystemPasteboard())
+    /// - Parameter sharer: 카카오톡 공유. App 이 카카오 SDK 어댑터를 넘긴다.
+    public init(viewModel: TripConfirmedViewModel, router: any Routing, sharer: any TripKakaoSharing) {
+        self.init(viewModel: viewModel, router: router, sharer: sharer, pasteboard: SystemPasteboard())
     }
 
-    init(viewModel: TripConfirmedViewModel, router: any Routing, pasteboard: any TripPasteboard) {
+    init(
+        viewModel: TripConfirmedViewModel,
+        router: any Routing,
+        sharer: any TripKakaoSharing,
+        pasteboard: any TripPasteboard
+    ) {
         _viewModel = State(initialValue: viewModel)
         self.router = router
         _clipboard = State(initialValue: TripClipboard(pasteboard: pasteboard))
+        _kakaoShare = State(initialValue: TripKakaoShare(sharer: sharer))
     }
 
     @State private var viewModel: TripConfirmedViewModel
     private let router: any Routing
 
     @State private var clipboard: TripClipboard
+    @State private var kakaoShare: TripKakaoShare
 
     public var body: some View {
         content
@@ -61,15 +69,11 @@ public struct TripConfirmedView: View {
             },
             content: { summaryCard(trip) },
             actions: {
-                // 카카오톡 공유는 SDK 연동 때 붙인다.
-                Button {} label: {
-                    Label {
-                        Text(String(localized: "카카오톡으로 공유하기", bundle: .module))
-                    } icon: {
-                        Image(AppBrandImage.kakaoSymbol)
-                    }
-                }
-                .buttonStyle(.appPrimary(size: .large))
+                TripKakaoButton(
+                    title: String(localized: "카카오톡으로 공유하기", bundle: .module),
+                    share: kakaoShare,
+                    message: .confirmedSchedule(trip: trip, invite: invite)
+                )
                 Button(String(localized: "링크 복사", bundle: .module)) { clipboard.copy(invite.inviteLink) }
                     .buttonStyle(.appSecondary(size: .large))
                 Button(String(localized: "확정 일정 보기", bundle: .module), action: router.pop)
@@ -77,6 +81,7 @@ public struct TripConfirmedView: View {
             }
         )
         .copyFeedback(clipboard)
+        .kakaoShareFailureToast(kakaoShare, clipboard: clipboard)
     }
 
     /// 읽기 실패. 없는 여행이 아니면 다시 시도할 수 있다. 확정은 이미 끝났으므로 상세로 돌아가도 된다.

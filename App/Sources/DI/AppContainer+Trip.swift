@@ -58,7 +58,8 @@ extension AppContainer {
                     inviteLinkScheme: AppConfiguration.appURLScheme
                 ),
                 isNewlyCreated: isNewlyCreated,
-                router: router
+                router: router,
+                sharer: kakaoSharer
             )
         case let .invitation(code):
             TripInvitationView(viewModel: invitationViewModel(code: code), router: router)
@@ -151,9 +152,9 @@ extension AppContainer {
         case let .confirmUnavailable(id):
             TripConfirmUnavailablePopup(tripID: id, router: router)
         case let .confirmed(id):
-            TripConfirmedView(viewModel: confirmedViewModel(id: id), router: router)
+            TripConfirmedView(viewModel: confirmedViewModel(id: id), router: router, sharer: kakaoSharer)
         case let .shareSchedule(id):
-            TripScheduleSharePopup(viewModel: confirmedViewModel(id: id), router: router)
+            TripScheduleSharePopup(viewModel: confirmedViewModel(id: id), router: router, sharer: kakaoSharer)
         case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions,
              .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:
             // `makeView(for:router:)` 가 직접 그린다. 여기로 오지 않는다.
