@@ -86,12 +86,6 @@ final class AppRouter {
 
     // MARK: 탭 막대
 
-    /// 지금 탭이 루트 화면일 때만 탭 막대를 보인다.
-    /// push 된 화면은 자기 하단 CTA 를 `safeAreaInset` 으로 붙이므로 탭 막대와 겹치지 않게 숨긴다.
-    var isTabBarVisible: Bool {
-        self[path: selectedTab].isEmpty
-    }
-
     /// 탭을 바꾼다. 탭 막대를 누른 것과 같아 각 탭의 스택과 떠 있는 모달은 그대로 둔다.
     /// 피처는 탭을 모르므로 App 이 화면을 만들 때 클로저로 이어 준다(홈 프로필 버튼 → 마이).
     func selectTab(_ tab: AppTab) {
