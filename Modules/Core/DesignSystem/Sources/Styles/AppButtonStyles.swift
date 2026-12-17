@@ -283,6 +283,8 @@ public struct TextButtonStyle: ButtonStyle {
     public enum Role {
         case normal
         case destructive
+        /// 완료 화면 맨 아래 "나중에 하기"처럼 눈에 덜 띄는 회색 보조 링크(14 Regular, 08_2.4·21_5.6).
+        case secondary
     }
 
     public var role: Role = .normal
@@ -301,7 +303,7 @@ private struct TextButtonContent: View {
 
     var body: some View {
         configuration.label
-            .appText(\.label)
+            .appText(role == .secondary ? \.bodyMedium : \.label)
             .foregroundStyle(foregroundColor)
             .padding(.horizontal, theme.metrics.spacing.sm)
             .frame(minHeight: theme.metrics.minimumHitTarget)
@@ -315,6 +317,7 @@ private struct TextButtonContent: View {
         switch role {
         case .normal: return theme.colors.accentText
         case .destructive: return theme.colors.danger
+        case .secondary: return theme.colors.textSecondary
         }
     }
 }

@@ -18,6 +18,7 @@ struct TripInvitationErrorView: View {
     var body: some View {
         AppCompletionLayout(
             title: error.title,
+            titleSize: .medium,
             subtitle: error.message,
             onClose: router.dismiss,
             illustration: {

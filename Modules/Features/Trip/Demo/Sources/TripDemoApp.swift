@@ -37,6 +37,10 @@ struct TripDemoApp: App {
             NavigationStack(path: $router.path) {
                 List {
                     Button("여행 만들기") { router.push(TripRoute.create) }
+                    // 만들기 폼을 거치지 않고 생성 완료 화면(08_2.4)을 바로 본다.
+                    Button("여행 만든 직후") {
+                        router.push(TripRoute.invite(id: TripDetailViewState.soloSampleID, isNewlyCreated: true))
+                    }
                     Button("여행 상세") { router.push(TripRoute.detail(id: TripDetailViewState.sample.id)) }
                     Button("확정된 여행 상세") {
                         router.push(TripRoute.detail(id: TripDetailViewState.confirmedSampleID))
