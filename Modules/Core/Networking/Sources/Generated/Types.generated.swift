@@ -22,7 +22,8 @@ public protocol APIProtocol: Sendable {
     ///
     /// 실패 code
     /// - 400 BAD_REQUEST: 필수 값 누락
-    /// - 401 SOCIAL_AUTH_FAILED: 소셜 토큰 확인 실패
+    /// - 400 INVALID_INPUT: Apple로 처음 왔는데 authorizationCode가 없음 → Apple 로그인이면 항상 함께 보낸다
+    /// - 401 SOCIAL_AUTH_FAILED: 소셜 토큰 확인 실패 (Apple은 authorizationCode가 틀렸거나 5분이 지난 경우도 포함 → 다시 로그인)
     /// - 403 WITHDRAWN_MEMBER: 탈퇴한 지 30일이 안 된 소셜 계정 → 안내 팝업(1.3)을 보여 주고 로그인 화면에 머문다
     ///
     ///
@@ -31,7 +32,7 @@ public protocol APIProtocol: Sendable {
     func login(_ input: Operations.Login.Input) async throws -> Operations.Login.Output
     /// 로그아웃
     ///
-    /// 이 기기의 refresh token을 무효로 만든다. 성공하면 앱은 저장된 토큰을 지운다.
+    /// 이 기기의 refresh token을 무효로 만든다. 이미 무효인 토큰이어도 성공(204)이다. 성공하면 앱은 저장된 토큰을 지운다.
     ///
     /// - Remark: HTTP `POST /auth/logout`.
     /// - Remark: Generated from `#/paths//auth/logout/post(logout)`.
@@ -40,6 +41,9 @@ public protocol APIProtocol: Sendable {
     ///
     /// access token이 만료되어 TOKEN_EXPIRED를 받으면, refresh token으로 새 토큰을 받는다.
     /// 받은 뒤에는 실패했던 요청을 새 access token으로 다시 보낸다.
+    /// refresh token도 새로 바뀐다. 옛 refresh token은 바로 못 쓰게 되므로 받은 값으로 바꿔 저장한다.
+    /// **재발급 요청은 한 번에 하나만 보낸다.** 여러 요청이 동시에 TOKEN_EXPIRED를 받아도 재발급은 한 번만 하고,
+    /// 나머지는 그 결과를 기다렸다가 새 access token으로 다시 보낸다. 같은 refresh token으로 두 번 보내면 하나는 INVALID_TOKEN이다.
     ///
     /// 실패 code
     /// - 401 INVALID_TOKEN: refresh token이 가짜이거나 만료됨 → 로그인 화면으로 보낸다
@@ -51,11 +55,12 @@ public protocol APIProtocol: Sendable {
     /// 회원가입 (약관 동의)
     ///
     /// 로그인 응답의 signupRequired가 true일 때, 약관 동의 화면(1.6)에서 '동의하고 시작하기'를 누르면 보낸다.
-    /// 서버는 이때 회원과 약관 동의 기록을 함께 저장하고, 닉네임과 프로필 색을 자동으로 만든 뒤 우리 토큰을 준다.
+    /// 서버는 이때 회원과 약관 동의 기록을 함께 저장하고, 닉네임과 프로필 아이콘(단색 중 하나)을 자동으로 만든 뒤 우리 토큰을 준다.
     ///
     /// 실패 code
     /// - 400 BAD_REQUEST: 필수 값 누락
-    /// - 400 REQUIRED_TERMS_NOT_AGREED: 필수 약관 중 동의하지 않은 것이 있음
+    /// - 400 REQUIRED_TERMS_NOT_AGREED: 필수 약관 중 동의하지 않은 것이 있음 (임시 토큰은 그대로라 체크 후 다시 보내면 된다)
+    /// - 400 INVALID_INPUT: 현재 약관 중 빠진 것이 있거나, 없는 약관 ID를 보냄 → GET /terms를 다시 불러 전체를 보낸다
     /// - 401 INVALID_SIGNUP_TOKEN: 가입용 임시 토큰이 만료(10분)됐거나 가짜임 → 안내 후 로그인 화면으로 보낸다
     /// - 409 ALREADY_SIGNED_UP: 이미 가입이 끝난 소셜 계정 (가입 버튼을 두 번 누른 경우 등) → 다시 로그인하면 된다
     ///
@@ -99,23 +104,23 @@ public protocol APIProtocol: Sendable {
     ///
     /// 실패 code
     /// - 401 TOKEN_EXPIRED: access token 만료 → POST /auth/refresh 후 다시 요청
-    /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜 → 로그인 화면
+    /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜, 또는 탈퇴한 회원의 토큰 → 로그인 화면
     /// - 403 TERMS_NOT_AGREED: 약관 동의 전이거나 약관이 바뀜 → 약관 동의 화면
     ///
     ///
     /// - Remark: HTTP `GET /members/me`.
     /// - Remark: Generated from `#/paths//members/me/get(getMe)`.
     func getMe(_ input: Operations.GetMe.Input) async throws -> Operations.GetMe.Output
-    /// [변경 가능] 프로필 변경 (아이콘·닉네임)
+    /// 프로필 변경 (아이콘·닉네임)
     ///
-    /// 프로필 변경 화면(8.6)의 저장 버튼에서 부른다. 닉네임, 색, 캐릭터를 한 번에 바꾼다.
-    /// 아이콘은 단색 6가지나 캐릭터 6가지 중 하나를 고른다. 단색을 고르면 character는 null이다.
+    /// 프로필 변경 화면(8.6)의 저장 버튼에서 부른다. 닉네임과 아이콘을 한 번에 바꾼다.
+    /// 아이콘은 단색 6가지와 캐릭터 6가지, 모두 12가지 중 하나를 고른다. 이름표는 디자인의 이름 그대로다(icon 칸 설명 참고).
     /// 바꾸지 않은 값도 지금 값 그대로 보낸다.
-    /// 변경 가능한 부분: 색·캐릭터 이름표(각 6가지)는 디자인이 정하면 확정한다. 요청·응답 모양은 바뀌지 않을 예정이다.
     ///
     /// 실패 code
-    /// - 400 BAD_REQUEST: 닉네임이 2~13자가 아니거나 한글·영문·숫자 말고 다른 글자가 있음, 없는 색·캐릭터
-    /// - 409 DUPLICATE_NICKNAME: 다른 회원이 쓰는 닉네임
+    /// - 400 BAD_REQUEST: 닉네임이 2~13자가 아니거나 한글·영문·숫자 말고 다른 글자가 있음, 없는 아이콘
+    /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜, 또는 탈퇴한 회원의 토큰 → 로그인 화면
+    /// - 409 DUPLICATE_NICKNAME: 다른 회원이 쓰는 닉네임 (지금 내 닉네임을 그대로 보내는 것은 괜찮다)
     ///
     ///
     /// - Remark: HTTP `PUT /members/me/profile`.
@@ -125,11 +130,17 @@ public protocol APIProtocol: Sendable {
     ///
     /// 탈퇴하면 바로 쓸 수 없게 되고, 30일 동안 보관한 뒤 완전히 삭제한다.
     /// 30일 안에는 고객센터(이메일)로 복구를 요청할 수 있고, 같은 소셜 계정으로 다시 가입할 수 없다.
-    /// 복구하면 닉네임과 프로필 아이콘만 되살아나고, 참여했던 여행과 반응은 돌아오지 않는다.                    내가 제안한 후보는 남고, 내 반응은 지워진다.
+    /// 복구하면 닉네임과 프로필 아이콘만 되살아나고, 참여했던 여행과 반응은 돌아오지 않는다.
+    /// 내가 제안한 후보는 남고, 내 반응은 지워진다.
     /// 내가 계획자인 여행은 동행자가 있으면 가장 먼저 참여한 동행자가 계획자가 되고, 동행자가 없으면 여행이 삭제된다.
     /// 서버는 소셜 서비스(카카오, 네이버, Apple)와의 연결도 끊는다.
     /// 약관 동의 전이어도 부를 수 있다. (약관이 바뀌었을 때 "동의 또는 탈퇴"를 고를 수 있어야 하기 때문)
-    /// 성공하면 앱은 저장된 토큰을 지우고 로그인 화면으로 보낸다.
+    /// 성공하면 앱은 저장된 토큰을 지우고 로그인 화면으로 보낸다. (이 회원의 모든 기기의 refresh token도 서버에서 지운다)
+    /// 소셜 연결 끊기가 실패해도(소셜 서버 장애 등) 탈퇴는 성공(204)이다. 서버가 로그를 남기고 따로 처리한다.
+    ///
+    /// 실패 code
+    /// - 401 TOKEN_EXPIRED: access token 만료 → POST /auth/refresh 후 다시 요청
+    /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜, 또는 이미 탈퇴한 회원의 토큰 → 로그인 화면
     ///
     ///
     /// - Remark: HTTP `POST /members/me/withdrawal`.
@@ -174,6 +185,7 @@ public protocol APIProtocol: Sendable {
     ///
     /// 내가 만든 여행과 참여한 여행을 "내 여행" 한 목록으로 준다. 순서는 서버가 정한 그대로 보여 준다.
     /// 배지: ended가 true면 '끝남', 아니면 status대로 '의견 받는 중' / '확정'.
+    /// 인원: 배지 옆의 'n/4명'은 memberCount / maxMemberCount다.
     /// 목록이 비어 있으면 빈 홈(1.4)을 보여 준다.
     ///
     ///
@@ -464,7 +476,8 @@ extension APIProtocol {
     ///
     /// 실패 code
     /// - 400 BAD_REQUEST: 필수 값 누락
-    /// - 401 SOCIAL_AUTH_FAILED: 소셜 토큰 확인 실패
+    /// - 400 INVALID_INPUT: Apple로 처음 왔는데 authorizationCode가 없음 → Apple 로그인이면 항상 함께 보낸다
+    /// - 401 SOCIAL_AUTH_FAILED: 소셜 토큰 확인 실패 (Apple은 authorizationCode가 틀렸거나 5분이 지난 경우도 포함 → 다시 로그인)
     /// - 403 WITHDRAWN_MEMBER: 탈퇴한 지 30일이 안 된 소셜 계정 → 안내 팝업(1.3)을 보여 주고 로그인 화면에 머문다
     ///
     ///
@@ -481,7 +494,7 @@ extension APIProtocol {
     }
     /// 로그아웃
     ///
-    /// 이 기기의 refresh token을 무효로 만든다. 성공하면 앱은 저장된 토큰을 지운다.
+    /// 이 기기의 refresh token을 무효로 만든다. 이미 무효인 토큰이어도 성공(204)이다. 성공하면 앱은 저장된 토큰을 지운다.
     ///
     /// - Remark: HTTP `POST /auth/logout`.
     /// - Remark: Generated from `#/paths//auth/logout/post(logout)`.
@@ -498,6 +511,9 @@ extension APIProtocol {
     ///
     /// access token이 만료되어 TOKEN_EXPIRED를 받으면, refresh token으로 새 토큰을 받는다.
     /// 받은 뒤에는 실패했던 요청을 새 access token으로 다시 보낸다.
+    /// refresh token도 새로 바뀐다. 옛 refresh token은 바로 못 쓰게 되므로 받은 값으로 바꿔 저장한다.
+    /// **재발급 요청은 한 번에 하나만 보낸다.** 여러 요청이 동시에 TOKEN_EXPIRED를 받아도 재발급은 한 번만 하고,
+    /// 나머지는 그 결과를 기다렸다가 새 access token으로 다시 보낸다. 같은 refresh token으로 두 번 보내면 하나는 INVALID_TOKEN이다.
     ///
     /// 실패 code
     /// - 401 INVALID_TOKEN: refresh token이 가짜이거나 만료됨 → 로그인 화면으로 보낸다
@@ -517,11 +533,12 @@ extension APIProtocol {
     /// 회원가입 (약관 동의)
     ///
     /// 로그인 응답의 signupRequired가 true일 때, 약관 동의 화면(1.6)에서 '동의하고 시작하기'를 누르면 보낸다.
-    /// 서버는 이때 회원과 약관 동의 기록을 함께 저장하고, 닉네임과 프로필 색을 자동으로 만든 뒤 우리 토큰을 준다.
+    /// 서버는 이때 회원과 약관 동의 기록을 함께 저장하고, 닉네임과 프로필 아이콘(단색 중 하나)을 자동으로 만든 뒤 우리 토큰을 준다.
     ///
     /// 실패 code
     /// - 400 BAD_REQUEST: 필수 값 누락
-    /// - 400 REQUIRED_TERMS_NOT_AGREED: 필수 약관 중 동의하지 않은 것이 있음
+    /// - 400 REQUIRED_TERMS_NOT_AGREED: 필수 약관 중 동의하지 않은 것이 있음 (임시 토큰은 그대로라 체크 후 다시 보내면 된다)
+    /// - 400 INVALID_INPUT: 현재 약관 중 빠진 것이 있거나, 없는 약관 ID를 보냄 → GET /terms를 다시 불러 전체를 보낸다
     /// - 401 INVALID_SIGNUP_TOKEN: 가입용 임시 토큰이 만료(10분)됐거나 가짜임 → 안내 후 로그인 화면으로 보낸다
     /// - 409 ALREADY_SIGNED_UP: 이미 가입이 끝난 소셜 계정 (가입 버튼을 두 번 누른 경우 등) → 다시 로그인하면 된다
     ///
@@ -589,7 +606,7 @@ extension APIProtocol {
     ///
     /// 실패 code
     /// - 401 TOKEN_EXPIRED: access token 만료 → POST /auth/refresh 후 다시 요청
-    /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜 → 로그인 화면
+    /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜, 또는 탈퇴한 회원의 토큰 → 로그인 화면
     /// - 403 TERMS_NOT_AGREED: 약관 동의 전이거나 약관이 바뀜 → 약관 동의 화면
     ///
     ///
@@ -598,16 +615,16 @@ extension APIProtocol {
     public func getMe(headers: Operations.GetMe.Input.Headers = .init()) async throws -> Operations.GetMe.Output {
         try await getMe(Operations.GetMe.Input(headers: headers))
     }
-    /// [변경 가능] 프로필 변경 (아이콘·닉네임)
+    /// 프로필 변경 (아이콘·닉네임)
     ///
-    /// 프로필 변경 화면(8.6)의 저장 버튼에서 부른다. 닉네임, 색, 캐릭터를 한 번에 바꾼다.
-    /// 아이콘은 단색 6가지나 캐릭터 6가지 중 하나를 고른다. 단색을 고르면 character는 null이다.
+    /// 프로필 변경 화면(8.6)의 저장 버튼에서 부른다. 닉네임과 아이콘을 한 번에 바꾼다.
+    /// 아이콘은 단색 6가지와 캐릭터 6가지, 모두 12가지 중 하나를 고른다. 이름표는 디자인의 이름 그대로다(icon 칸 설명 참고).
     /// 바꾸지 않은 값도 지금 값 그대로 보낸다.
-    /// 변경 가능한 부분: 색·캐릭터 이름표(각 6가지)는 디자인이 정하면 확정한다. 요청·응답 모양은 바뀌지 않을 예정이다.
     ///
     /// 실패 code
-    /// - 400 BAD_REQUEST: 닉네임이 2~13자가 아니거나 한글·영문·숫자 말고 다른 글자가 있음, 없는 색·캐릭터
-    /// - 409 DUPLICATE_NICKNAME: 다른 회원이 쓰는 닉네임
+    /// - 400 BAD_REQUEST: 닉네임이 2~13자가 아니거나 한글·영문·숫자 말고 다른 글자가 있음, 없는 아이콘
+    /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜, 또는 탈퇴한 회원의 토큰 → 로그인 화면
+    /// - 409 DUPLICATE_NICKNAME: 다른 회원이 쓰는 닉네임 (지금 내 닉네임을 그대로 보내는 것은 괜찮다)
     ///
     ///
     /// - Remark: HTTP `PUT /members/me/profile`.
@@ -625,11 +642,17 @@ extension APIProtocol {
     ///
     /// 탈퇴하면 바로 쓸 수 없게 되고, 30일 동안 보관한 뒤 완전히 삭제한다.
     /// 30일 안에는 고객센터(이메일)로 복구를 요청할 수 있고, 같은 소셜 계정으로 다시 가입할 수 없다.
-    /// 복구하면 닉네임과 프로필 아이콘만 되살아나고, 참여했던 여행과 반응은 돌아오지 않는다.                    내가 제안한 후보는 남고, 내 반응은 지워진다.
+    /// 복구하면 닉네임과 프로필 아이콘만 되살아나고, 참여했던 여행과 반응은 돌아오지 않는다.
+    /// 내가 제안한 후보는 남고, 내 반응은 지워진다.
     /// 내가 계획자인 여행은 동행자가 있으면 가장 먼저 참여한 동행자가 계획자가 되고, 동행자가 없으면 여행이 삭제된다.
     /// 서버는 소셜 서비스(카카오, 네이버, Apple)와의 연결도 끊는다.
     /// 약관 동의 전이어도 부를 수 있다. (약관이 바뀌었을 때 "동의 또는 탈퇴"를 고를 수 있어야 하기 때문)
-    /// 성공하면 앱은 저장된 토큰을 지우고 로그인 화면으로 보낸다.
+    /// 성공하면 앱은 저장된 토큰을 지우고 로그인 화면으로 보낸다. (이 회원의 모든 기기의 refresh token도 서버에서 지운다)
+    /// 소셜 연결 끊기가 실패해도(소셜 서버 장애 등) 탈퇴는 성공(204)이다. 서버가 로그를 남기고 따로 처리한다.
+    ///
+    /// 실패 code
+    /// - 401 TOKEN_EXPIRED: access token 만료 → POST /auth/refresh 후 다시 요청
+    /// - 401 INVALID_TOKEN: 토큰이 없거나 가짜, 또는 이미 탈퇴한 회원의 토큰 → 로그인 화면
     ///
     ///
     /// - Remark: HTTP `POST /members/me/withdrawal`.
@@ -694,6 +717,7 @@ extension APIProtocol {
     ///
     /// 내가 만든 여행과 참여한 여행을 "내 여행" 한 목록으로 준다. 순서는 서버가 정한 그대로 보여 준다.
     /// 배지: ended가 true면 '끝남', 아니면 status대로 '의견 받는 중' / '확정'.
+    /// 인원: 배지 옆의 'n/4명'은 memberCount / maxMemberCount다.
     /// 목록이 비어 있으면 빈 홈(1.4)을 보여 준다.
     ///
     ///

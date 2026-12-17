@@ -58,7 +58,6 @@ struct MyDemoApp: App {
             MyWithdrawView(
                 state: .sample,
                 viewModel: MyWithdrawViewModel(
-                    memberRepository: memberRepository,
                     authRepository: DemoAuthRepository { didSignOut = true },
                     credentialProvider: StubSocialCredentialProvider()
                 )
@@ -84,8 +83,7 @@ private actor DemoMemberRepository: MemberRepository {
         member = Member(
             id: member.id,
             nickname: nickname,
-            profile: profile,
-            provider: member.provider
+            profile: profile
         )
         return member
     }

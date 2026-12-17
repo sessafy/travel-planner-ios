@@ -43,7 +43,9 @@ public extension TripSummary {
         startDate: LocalDate = TripFixtureValue.gangneungStart,
         endDate: LocalDate = TripFixtureValue.gangneungEnd,
         phase: TripPhase = .collecting,
-        isEnded: Bool = false
+        isEnded: Bool = false,
+        memberCount: Int = TripFixtureValue.memberCount,
+        maxMemberCount: Int = TripFixtureValue.maxMemberCount
     ) -> TripSummary {
         TripSummary(
             id: id,
@@ -52,7 +54,9 @@ public extension TripSummary {
             startDate: startDate,
             endDate: endDate,
             phase: phase,
-            isEnded: isEnded
+            isEnded: isEnded,
+            memberCount: memberCount,
+            maxMemberCount: maxMemberCount
         )
     }
 
@@ -79,7 +83,7 @@ public extension TripParticipant {
         TripParticipant(
             memberID: memberID,
             nickname: nickname,
-            profile: MemberProfile(color: "MINT", character: nil),
+            profile: MemberProfile.colorMint,
             role: role
         )
     }
@@ -125,7 +129,7 @@ public extension InvitationPreview {
         endDate: LocalDate = TripFixtureValue.gangneungEnd,
         phase: TripPhase = .collecting,
         plannerNickname: String = "여행가는구름",
-        plannerProfile: MemberProfile = MemberProfile(color: "MINT", character: nil),
+        plannerProfile: MemberProfile = MemberProfile.colorMint,
         memberCount: Int = TripFixtureValue.memberCount,
         maxMemberCount: Int = TripFixtureValue.maxMemberCount,
         candidateCount: Int = TripFixtureValue.candidateCount

@@ -10,8 +10,7 @@ public extension Member {
     static let sample = Member(
         id: SampleMember.id,
         nickname: "여행자1234",
-        profile: MemberProfile(color: "MINT", character: nil),
-        provider: .kakao
+        profile: .colorMint
     )
 }
 

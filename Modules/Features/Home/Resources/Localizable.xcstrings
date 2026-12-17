@@ -61,7 +61,7 @@
     "위디": {
       "extractionState": "manual"
     },
-    "의견 받는 중": {
+    "의견 받는 중 · %lld/%lld명": {
       "extractionState": "manual"
     },
     "잠시 후 다시 시도해주세요.": {
@@ -82,7 +82,7 @@
     "확인": {
       "extractionState": "manual"
     },
-    "확정": {
+    "확정 · %lld/%lld명": {
       "extractionState": "manual"
     }
   },

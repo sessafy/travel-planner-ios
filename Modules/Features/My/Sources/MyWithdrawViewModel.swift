@@ -14,11 +14,9 @@ import Observation
 @Observable
 public final class MyWithdrawViewModel {
     public init(
-        memberRepository: any MemberRepository,
         authRepository: any AuthRepository,
         credentialProvider: any SocialCredentialProviding
     ) {
-        self.memberRepository = memberRepository
         self.authRepository = authRepository
         self.credentialProvider = credentialProvider
     }
@@ -28,7 +26,6 @@ public final class MyWithdrawViewModel {
     /// 알림으로 보여 줄 실패. 알림을 닫으면 `nil` 로 돌린다.
     var failure: MyWithdrawFailure?
 
-    @ObservationIgnored private let memberRepository: any MemberRepository
     @ObservationIgnored private let authRepository: any AuthRepository
     @ObservationIgnored private let credentialProvider: any SocialCredentialProviding
 
@@ -38,18 +35,10 @@ public final class MyWithdrawViewModel {
         isWithdrawing = true
         defer { isWithdrawing = false }
 
-        let provider: SocialProvider?
-        do {
-            // 마이 루트가 불러오지 못했어도 탈퇴할 수 있게 여기서 가입 경로를 확인한다.
-            provider = try await memberRepository.fetchMe().provider
-        } catch .termsNotAgreed {
-            // 약관 미동의 회원은 내 정보를 받을 수 없지만 서버는 약관 전 탈퇴를 허용한다.
-            // 로그인 때 기기에 보관한 가입 경로를 쓴다. 보관한 값이 없으면(보관 전 세션) 토큰 없이 탈퇴한다(결정 기록 M1).
-            provider = await authRepository.signedInProvider()
-        } catch {
-            failure = .retryable
-            return
-        }
+        // 서버는 가입 경로를 내려주지 않는다. 로그인 때 기기에 보관한 값을 쓴다.
+        // 내 정보를 조회하지 않으므로 약관 미동의 회원도 재동의 없이 탈퇴할 수 있다(서버는 약관 전 탈퇴를 허용한다).
+        // 보관한 값이 없으면(보관 전 세션) 토큰 없이 탈퇴한다(결정 기록 M1). 네이버 회원이면 서버의 네이버 연결만 남는다.
+        let provider = await authRepository.signedInProvider()
 
         let naverAccessToken: String?
         switch await fetchNaverAccessToken(for: provider) {

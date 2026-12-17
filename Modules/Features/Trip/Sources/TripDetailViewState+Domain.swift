@@ -64,7 +64,7 @@ private extension TripDetailViewState {
                 id: String($0.memberID),
                 nickname: $0.nickname,
                 hasResponded: responded.contains($0.memberID),
-                avatarColor: TripAvatarColor(serverLabel: $0.profile.color)
+                avatarColor: TripAvatarColor(profile: $0.profile)
             )
         }
     }

@@ -97,12 +97,8 @@ public struct MyView: View {
         case let .loaded(state):
             HStack(spacing: Layout.profileSpacing) {
                 MyAvatarView(avatar: state.avatar, diameter: Layout.avatarDiameter)
-                VStack(alignment: .leading, spacing: Layout.profileTextSpacing) {
-                    Text(state.nickname)
-                        .appText(\.headline, color: \.textPrimary)
-                    Text(state.accountSummary)
-                        .appText(\.bodySmall, color: \.textSecondary)
-                }
+                Text(state.nickname)
+                    .appText(\.headline, color: \.textPrimary)
             }
         }
     }
@@ -205,7 +201,6 @@ public struct MyView: View {
         static let titleTopPadding: CGFloat = 17
         static let profileTopSpacing: CGFloat = 20
         static let profileSpacing: CGFloat = 14
-        static let profileTextSpacing: CGFloat = 2
         static let avatarDiameter: CGFloat = 64
         /// 프로필 아래 첫 섹션 이름까지.
         static let firstSectionTopSpacing: CGFloat = 44

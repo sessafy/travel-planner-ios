@@ -19,7 +19,9 @@ extension Components.Schemas.TripSummaryResponse {
             startDate: start,
             endDate: end,
             phase: status.toDomain(),
-            isEnded: ended
+            isEnded: ended,
+            memberCount: Int(memberCount),
+            maxMemberCount: Int(maxMemberCount)
         )
     }
 }

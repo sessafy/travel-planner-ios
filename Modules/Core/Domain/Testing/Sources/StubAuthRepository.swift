@@ -15,19 +15,22 @@ public struct StubAuthRepository: AuthRepository {
     private let signOutResult: Result<Void, AuthError>
     private let withdrawResult: Result<Void, AuthError>
     private let statuses: [SessionStatus]
+    private let provider: SocialProvider?
 
     public init(
         signInResult: Result<SignInResult, AuthError> = .success(.completed),
         signUpResult: Result<Void, AuthError> = .success(()),
         signOutResult: Result<Void, AuthError> = .success(()),
         withdrawResult: Result<Void, AuthError> = .success(()),
-        statuses: [SessionStatus] = [.signedOut]
+        statuses: [SessionStatus] = [.signedOut],
+        signedInProvider: SocialProvider? = nil
     ) {
         self.signInResult = signInResult
         self.signUpResult = signUpResult
         self.signOutResult = signOutResult
         self.withdrawResult = withdrawResult
         self.statuses = statuses
+        provider = signedInProvider
     }
 
     public func signIn(with _: SocialCredential) async throws(AuthError) -> SignInResult {
@@ -47,7 +50,7 @@ public struct StubAuthRepository: AuthRepository {
     }
 
     public func signedInProvider() async -> SocialProvider? {
-        nil
+        provider
     }
 
     public func sessionStatuses() async -> AsyncStream<SessionStatus> {

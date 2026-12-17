@@ -34,8 +34,7 @@
         private var member = Member(
             id: Sample.id,
             nickname: Sample.nickname,
-            profile: MemberProfile(color: Sample.color, character: nil),
-            provider: .kakao
+            profile: Sample.profile
         )
 
         func fetchMe() async throws(MemberError) -> Member {
@@ -55,8 +54,7 @@
             member = Member(
                 id: member.id,
                 nickname: nickname,
-                profile: profile,
-                provider: member.provider
+                profile: profile
             )
             return member
         }
@@ -65,7 +63,7 @@
         private enum Sample {
             static let id: Int64 = 1
             static let nickname = MyViewState.sample.nickname
-            static let color = "PURPLE"
+            static let profile = MemberProfile.colorLavender
         }
     }
 #endif

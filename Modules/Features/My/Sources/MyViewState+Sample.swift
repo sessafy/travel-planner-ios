@@ -9,7 +9,6 @@ import Foundation
 public extension MyViewState {
     static let sample = MyViewState(
         nickname: String(localized: "여행가는구름", bundle: .module),
-        avatar: .color(.purple),
-        accountSummary: String(localized: "카카오 계정으로 로그인", bundle: .module)
+        avatar: .color(.purple)
     )
 }

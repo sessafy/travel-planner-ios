@@ -16,7 +16,14 @@ extension HomeViewState {
         self.init(
             nickname: nickname,
             trips: Self.sortedByDeparture(trips).map { trip in
-                HomeTrip(id: trip.id, title: trip.title, summary: Self.summary(of: trip), status: Self.status(of: trip))
+                HomeTrip(
+                    id: trip.id,
+                    title: trip.title,
+                    summary: Self.summary(of: trip),
+                    status: Self.status(of: trip),
+                    memberCount: trip.memberCount,
+                    maxMemberCount: trip.maxMemberCount
+                )
             }
         )
     }

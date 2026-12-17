@@ -75,7 +75,7 @@ struct RemoteTripRepositoryTests {
             TripParticipant(
                 memberID: 7,
                 nickname: "여행가는구름",
-                profile: MemberProfile(color: "MINT", character: "CAT"),
+                profile: .charMomo,
                 role: .planner
             ),
         ])
@@ -274,6 +274,8 @@ struct RemoteTripRepositoryTests {
         .init(
             endDate: "2026-12-26",
             ended: ended,
+            maxMemberCount: 4,
+            memberCount: 3,
             region: region,
             startDate: startDate,
             status: status,
@@ -288,7 +290,7 @@ struct RemoteTripRepositoryTests {
             inviteCode: "K7Q2MX",
             maxMemberCount: 4,
             members: [
-                .init(memberId: 7, nickname: "여행가는구름", profile: .init(character: "CAT", color: "MINT"), role: .planner),
+                .init(memberId: 7, nickname: "여행가는구름", profile: .init(icon: .charMomo), role: .planner),
             ],
             myRole: .companion,
             region: region,
@@ -318,6 +320,21 @@ struct RemoteTripRepositoryTests {
             causeDescription: "Transport threw an error.",
             underlyingError: error
         )
+    }
+}
+
+/// 목록 인원 변환. 본문이 길어 확장으로 나눈다.
+extension RemoteTripRepositoryTests {
+    @Test("요약의 멤버 수와 최대 인원을 변환한다")
+    func fetchMyTrips_ok_mapsMemberCounts() async throws {
+        let repository = makeRepository(StubAPI(getMyTrips: .success(.ok(.init(body: .json(
+            .init(trips: [summaryResponse(id: 1, ended: false)])
+        ))))))
+
+        let summary = try #require(try await repository.fetchMyTrips().first)
+
+        #expect(summary.memberCount == 3)
+        #expect(summary.maxMemberCount == 4)
     }
 }
 

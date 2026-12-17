@@ -30,7 +30,9 @@
                     startDate: StubTrip.startDate,
                     endDate: StubTrip.endDate,
                     phase: .collecting,
-                    isEnded: false
+                    isEnded: false,
+                    memberCount: StubTrip.memberCount,
+                    maxMemberCount: StubTrip.maxMemberCount
                 ),
                 TripSummary(
                     id: TripID(StubTrip.confirmedID),
@@ -39,7 +41,9 @@
                     startDate: StubTrip.startDate,
                     endDate: StubTrip.endDate,
                     phase: .confirmed,
-                    isEnded: false
+                    isEnded: false,
+                    memberCount: StubTrip.memberCount,
+                    maxMemberCount: StubTrip.maxMemberCount
                 ),
             ]
         }
@@ -96,7 +100,7 @@
                 endDate: trip.endDate,
                 phase: trip.phase,
                 plannerNickname: StubTrip.plannerNickname,
-                plannerProfile: MemberProfile(color: StubTrip.profileColor, character: nil),
+                plannerProfile: StubTrip.profile,
                 memberCount: trip.participants.count,
                 maxMemberCount: trip.maxMemberCount,
                 candidateCount: 0
@@ -250,7 +254,7 @@
                     TripParticipant(
                         memberID: StubTrip.plannerID,
                         nickname: StubTrip.plannerNickname,
-                        profile: MemberProfile(color: StubTrip.profileColor, character: nil),
+                        profile: StubTrip.profile,
                         role: .planner
                     ),
                 ],
@@ -320,13 +324,14 @@
         static let createdID: Int64 = 3
         static let plannerID: Int64 = 1
         static let plannerNickname = "UI 테스트 계획자"
-        static let profileColor = "MINT"
+        static let profile = MemberProfile.colorMint
         static let plannedTitle = "UI 테스트 여행"
         static let confirmedTitle = "UI 테스트 확정 여행"
         static let regionGroupName = "강원"
         static let region = Region(code: "51150", name: "강릉", fullName: "강원 강릉")
         static let inviteCode = "UITEST"
         static let maxMemberCount = 4
+        static let memberCount = 1
         /// UI 테스트의 대기 시간보다 넉넉히 길게 둔다.
         static let slowPreviewSeconds = 60
         // 화면이 "끝남" 으로 보지 않도록 먼 미래다. 상태는 서버 값(`isEnded`)을 쓰므로 날짜가 판정에 쓰이지는 않는다.

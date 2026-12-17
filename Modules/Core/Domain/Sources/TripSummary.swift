@@ -13,6 +13,10 @@ public struct TripSummary: Equatable, Sendable {
     public let phase: TripPhase
     /// 여행 기간이 지났다. 목록에서는 맨 뒤에 온다.
     public let isEnded: Bool
+    /// 멤버 수(계획자 포함). 카드의 'n/4명'에서 n.
+    public let memberCount: Int
+    /// 최대 인원(계획자 포함). 카드의 'n/4명'에서 4.
+    public let maxMemberCount: Int
 
     public init(
         id: TripID,
@@ -21,7 +25,9 @@ public struct TripSummary: Equatable, Sendable {
         startDate: LocalDate,
         endDate: LocalDate,
         phase: TripPhase,
-        isEnded: Bool
+        isEnded: Bool,
+        memberCount: Int,
+        maxMemberCount: Int
     ) {
         self.id = id
         self.title = title
@@ -30,5 +36,7 @@ public struct TripSummary: Equatable, Sendable {
         self.endDate = endDate
         self.phase = phase
         self.isEnded = isEnded
+        self.memberCount = memberCount
+        self.maxMemberCount = maxMemberCount
     }
 }

@@ -9,7 +9,7 @@ import SwiftUI
 
 /// "내 여행" 카드(시안 06_2.2). 테두리 상자 안에 상태 태그와 일러스트, 아래에 제목과 요약.
 ///
-/// 시안 태그의 인원("· 3/4명")은 목록 응답에 인원이 없어 뺐다.
+/// 태그는 상태와 인원을 함께 보인다("의견 받는 중 · 3/4명"). 끝난 여행은 인원 없이 "끝난 여행"이다.
 /// 일러스트는 시안처럼 선글라스·물음표 캐릭터를 섞는다. 어느 쪽인지는 여행 id 로 정해 목록이 바뀌어도 카드마다 그대로다.
 struct TripCard: View {
     let trip: HomeTrip
@@ -55,9 +55,12 @@ struct TripCard: View {
 
     private var statusText: String {
         switch trip.status {
-        case .collecting: String(localized: "의견 받는 중", bundle: .module)
-        case .confirmed: String(localized: "확정", bundle: .module)
-        case .ended: String(localized: "끝난 여행", bundle: .module)
+        case .collecting:
+            String(localized: "의견 받는 중 · \(trip.memberCount)/\(trip.maxMemberCount)명", bundle: .module)
+        case .confirmed:
+            String(localized: "확정 · \(trip.memberCount)/\(trip.maxMemberCount)명", bundle: .module)
+        case .ended:
+            String(localized: "끝난 여행", bundle: .module)
         }
     }
 

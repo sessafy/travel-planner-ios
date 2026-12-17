@@ -70,8 +70,7 @@ private enum Fixture {
     static let member = Member(
         id: 1,
         nickname: "여행자",
-        profile: MemberProfile(color: "MINT", character: "CAT"),
-        provider: .kakao
+        profile: .charMomo
     )
 }
 

@@ -46,29 +46,12 @@ extension AppContainer {
             // 탈퇴 안내 문구는 서버 명세에 없어 샘플을 쓴다.
             MyWithdrawView(
                 state: .sample,
-                viewModel: Self.makeWithdrawViewModel(
-                    memberRepositories: memberRepositories,
+                viewModel: MyWithdrawViewModel(
                     authRepository: authRepository,
                     credentialProvider: socialCredentialProvider
                 )
             )
         }
-    }
-
-    /// 탈퇴 뷰모델. 약관 미동의여도 탈퇴할 수 있게 재동의 신호를 보내지 않는 저장소(`MemberRepositories.unsignaled`)를 고른다.
-    ///
-    /// 화면용 저장소를 넘기면 약관이 바뀐 회원이 "탈퇴하기"를 누르는 순간 탭이 내려가 탈퇴할 수 없다.
-    /// `AppContainerWithdrawWiringTests` 가 고정한다.
-    static func makeWithdrawViewModel(
-        memberRepositories: MemberRepositories,
-        authRepository: any AuthRepository,
-        credentialProvider: any SocialCredentialProviding
-    ) -> MyWithdrawViewModel {
-        MyWithdrawViewModel(
-            memberRepository: memberRepositories.unsignaled,
-            authRepository: authRepository,
-            credentialProvider: credentialProvider
-        )
     }
 
     /// 세션을 끝낸다. 성공하면 세션 상태에 `.signedOut` 이 와서 로그인 화면으로 돌아간다.

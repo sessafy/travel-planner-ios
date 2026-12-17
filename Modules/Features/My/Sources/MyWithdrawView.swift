@@ -143,7 +143,6 @@ public struct MyWithdrawView: View {
         MyWithdrawView(
             state: .sample,
             viewModel: MyWithdrawViewModel(
-                memberRepository: PreviewMemberRepository(),
                 authRepository: PreviewAuthRepository(),
                 credentialProvider: PreviewCredentialProvider()
             )

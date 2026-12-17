@@ -12,14 +12,13 @@ extension Components.Schemas.MemberResponse {
         Member(
             id: memberId,
             nickname: nickname,
-            profile: profile.toDomain(),
-            provider: provider.toDomain()
+            profile: profile.toDomain()
         )
     }
 }
 
 extension Components.Schemas.ProfileResponse {
     func toDomain() -> MemberProfile {
-        MemberProfile(color: color, character: character)
+        icon.toDomain()
     }
 }
