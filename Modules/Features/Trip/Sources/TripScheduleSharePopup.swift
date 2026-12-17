@@ -11,22 +11,30 @@ import SwiftUI
 /// 확정된 일정 공유 팝업(디자인 최종 5.8). 확정된 여행의 일정 탭 "일정 공유하기"에서 뜬다.
 ///
 /// 받은 사람은 같은 초대 링크로 참여해 확정된 일정을 본다. 요약과 링크는 확정 완료 화면과 같은
-/// `TripConfirmedViewModel` 이 만든다. 카카오톡 공유는 SDK 가 없어 동작하지 않는다.
+/// `TripConfirmedViewModel` 이 만든다. 카카오톡 공유는 App 이 주입한 `sharer` 로 보낸다.
 public struct TripScheduleSharePopup: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
-    public init(viewModel: TripConfirmedViewModel, router: any Routing) {
-        self.init(viewModel: viewModel, router: router, pasteboard: SystemPasteboard())
+    /// - Parameter sharer: 카카오톡 공유. App 이 카카오 SDK 어댑터를 넘긴다.
+    public init(viewModel: TripConfirmedViewModel, router: any Routing, sharer: any TripKakaoSharing) {
+        self.init(viewModel: viewModel, router: router, sharer: sharer, pasteboard: SystemPasteboard())
     }
 
-    init(viewModel: TripConfirmedViewModel, router: any Routing, pasteboard: any TripPasteboard) {
+    init(
+        viewModel: TripConfirmedViewModel,
+        router: any Routing,
+        sharer: any TripKakaoSharing,
+        pasteboard: any TripPasteboard
+    ) {
         _viewModel = State(initialValue: viewModel)
         self.router = router
         _clipboard = State(initialValue: TripClipboard(pasteboard: pasteboard))
+        _kakaoShare = State(initialValue: TripKakaoShare(sharer: sharer))
     }
 
     @State private var viewModel: TripConfirmedViewModel
     private let router: any Routing
     @State private var clipboard: TripClipboard
+    @State private var kakaoShare: TripKakaoShare
 
     @Environment(\.theme) private var theme
 
@@ -68,8 +76,14 @@ public struct TripScheduleSharePopup: View {
                 linkCard(trip: trip, link: invite.inviteLink)
                 // 친구 초대 팝업(33_7.6)과 같은 버튼 묶음이다.
                 VStack(spacing: theme.metrics.spacing.sm) {
-                    TripKakaoButton(title: String(localized: "카카오톡으로 공유하기", bundle: .module), size: .sheet)
+                    TripKakaoButton(
+                        title: String(localized: "카카오톡으로 공유하기", bundle: .module),
+                        size: .sheet,
+                        share: kakaoShare,
+                        message: .confirmedSchedule(trip: trip, invite: invite)
+                    )
                     TripPopupCopyLinkButton { clipboard.copy(invite.inviteLink, showsToast: false) }
+                    TripShareFailureText(share: kakaoShare)
                 }
             }
         }

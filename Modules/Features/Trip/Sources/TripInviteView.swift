@@ -16,18 +16,37 @@ import SwiftUI
 ///   카드와 딤은 띄우는 쪽(RootView)이 그리고, 이 뷰는 카드 내용만 그린다. 닫으면 팝업만 닫힌다.
 ///
 /// 서버 명세대로 초대 코드는 보이지 않고 링크만 보인다. 링크 복사는 `TripClipboard` 로 실제 클립보드에 쓴다.
-/// 카카오톡 초대는 SDK 가 없어 동작하지 않는다. 초대 링크·인원은 `viewModel` 이 서버의 여행 상세에서 만든다(결정 I9).
+/// 카카오톡 초대는 App 이 주입한 `sharer` 로 보낸다. 초대 링크·인원은 `viewModel` 이 서버의 여행 상세에서 만든다(결정 I9).
 public struct TripInviteView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
-    public init(viewModel: TripInviteViewModel, isNewlyCreated: Bool, router: any Routing) {
-        self.init(viewModel: viewModel, isNewlyCreated: isNewlyCreated, router: router, pasteboard: SystemPasteboard())
+    /// - Parameter sharer: 카카오톡 공유. App 이 카카오 SDK 어댑터를 넘긴다.
+    public init(
+        viewModel: TripInviteViewModel,
+        isNewlyCreated: Bool,
+        router: any Routing,
+        sharer: any TripKakaoSharing
+    ) {
+        self.init(
+            viewModel: viewModel,
+            isNewlyCreated: isNewlyCreated,
+            router: router,
+            sharer: sharer,
+            pasteboard: SystemPasteboard()
+        )
     }
 
-    init(viewModel: TripInviteViewModel, isNewlyCreated: Bool, router: any Routing, pasteboard: any TripPasteboard) {
+    init(
+        viewModel: TripInviteViewModel,
+        isNewlyCreated: Bool,
+        router: any Routing,
+        sharer: any TripKakaoSharing,
+        pasteboard: any TripPasteboard
+    ) {
         _viewModel = State(initialValue: viewModel)
         self.isNewlyCreated = isNewlyCreated
         self.router = router
         _clipboard = State(initialValue: TripClipboard(pasteboard: pasteboard))
+        _kakaoShare = State(initialValue: TripKakaoShare(sharer: sharer))
     }
 
     @State private var viewModel: TripInviteViewModel
@@ -35,6 +54,7 @@ public struct TripInviteView: View {
     private let router: any Routing
 
     @State private var clipboard: TripClipboard
+    @State private var kakaoShare: TripKakaoShare
     @Environment(\.theme) private var theme
 
     public var body: some View {
@@ -43,9 +63,11 @@ public struct TripInviteView: View {
                 screen
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationBarBackButtonHidden()
+                    .kakaoShareFailureToast(kakaoShare, clipboard: clipboard)
             } else {
                 TripInvitePopupContent(
                     state: viewModel.state,
+                    kakaoShare: kakaoShare,
                     onCopyLink: { clipboard.copy($0, showsToast: false) },
                     onRetry: { Task { await viewModel.load() } },
                     onClose: router.dismiss
@@ -81,7 +103,7 @@ public struct TripInviteView: View {
             },
             content: { inviteCard(state) },
             actions: {
-                TripKakaoButton()
+                TripKakaoButton(share: kakaoShare, message: .invitation(state))
                 Button(String(localized: "나중에 하기", bundle: .module), action: close)
                     .buttonStyle(.appTextButton)
             }
@@ -179,7 +201,8 @@ public struct TripInviteView: View {
                 inviteLinkScheme: "travelplanner"
             ),
             isNewlyCreated: true,
-            router: Router()
+            router: Router(),
+            sharer: UnavailableTripKakaoSharer()
         )
     }
     .theme(.standard)
@@ -195,7 +218,8 @@ public struct TripInviteView: View {
                     inviteLinkScheme: "travelplanner"
                 ),
                 isNewlyCreated: false,
-                router: Router()
+                router: Router(),
+                sharer: UnavailableTripKakaoSharer()
             )
         }
         .theme(.standard)

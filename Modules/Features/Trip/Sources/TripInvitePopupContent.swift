@@ -13,6 +13,7 @@ import SwiftUI
 /// 여행을 읽는 동안에는 같은 제목 아래 진행 표시를, 실패하면 안내와 다시 시도를 보인다.
 struct TripInvitePopupContent: View {
     let state: TripInviteLoadState
+    let kakaoShare: TripKakaoShare
     let onCopyLink: (String) -> Void
     let onRetry: () -> Void
     let onClose: () -> Void
@@ -29,8 +30,9 @@ struct TripInvitePopupContent: View {
             case let .loaded(invite):
                 tripCard(invite)
                 VStack(spacing: theme.metrics.spacing.sm) {
-                    TripKakaoButton(size: .sheet)
+                    TripKakaoButton(size: .sheet, share: kakaoShare, message: .invitation(invite))
                     TripPopupCopyLinkButton { onCopyLink(invite.inviteLink) }
+                    TripShareFailureText(share: kakaoShare)
                 }
             case let .failed(error):
                 failure(error)

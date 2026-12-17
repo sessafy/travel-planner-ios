@@ -40,6 +40,9 @@ let project = Project.app(
         // 소셜 로그인 SDK 도 App 의 어댑터(App/Sources/SocialLogin)만 쓴다.
         .external(name: "KakaoSDKAuth"),
         .external(name: "KakaoSDKCommon"),
+        // 카카오톡 공유(App/Sources/Sharing). Trip 은 `TripKakaoSharing` 만 안다.
+        .external(name: "KakaoSDKShare"),
+        .external(name: "KakaoSDKTemplate"),
         .external(name: "KakaoSDKUser"),
         .external(name: "NidThirdPartyLogin"),
     ],
@@ -50,6 +53,7 @@ let project = Project.app(
         .module(.featureFlags), // 플래그 제공자 선택 테스트
         .module(.featureInterface("Login")), // AppRoute 테스트의 LoginRoute
         .module(.feature("My")), // 탈퇴 뷰모델 배선 테스트의 MyWithdrawViewModel
+        .module(.feature("Trip")), // 카카오톡 공유 조립 테스트의 UnavailableTripKakaoSharer
         .module(.featureInterface("My")), // AppRoute 테스트의 MyRoute
         .module(.featureInterface("Trip")), // Route·라우터 테스트의 TripRoute
         .module(.navigation), // AppRoute 테스트
@@ -90,6 +94,7 @@ let project = Project.app(
         // 시안이 라이트뿐이라 앱을 라이트로 고정한다. 다크 시안이 오면 이 키를 지우고 색 토큰의 다크 값을 채운다.
         "UIUserInterfaceStyle": "Light",
         // 카카오톡·네이버 앱이 설치돼 있는지 확인해 앱으로 로그인한다. 없으면 SDK 가 웹 로그인으로 넘어간다.
+        // `kakaolink` 는 카카오톡 공유에도 쓴다. 없으면 공유는 웹 공유로 넘어간다.
         "LSApplicationQueriesSchemes": [
             "kakaokompassauth",
             "kakaolink",

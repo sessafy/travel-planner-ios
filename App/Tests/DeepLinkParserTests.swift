@@ -140,4 +140,22 @@ struct DeepLinkParserTests {
 
         #expect(parser.parse(url) == nil)
     }
+
+    // MARK: 카카오톡 공유 메시지
+
+    @Test("카카오톡 공유 URL 은 실어 보낸 초대 링크로 해석한다")
+    func parse_kakaoShareWithInviteLink_returnsHomeWithModal() throws {
+        let url = try #require(URL(string: "kakaoabc123://kakaolink?link=travelplanner%3A%2F%2Finvite%2FK7Q2MX"))
+
+        #expect(parser.parse(url) == invitationLink)
+    }
+
+    @Test("카카오톡 공유 URL 안에 다시 카카오톡 공유 URL 이 있으면 nil 이다")
+    func parse_nestedKakaoShare_returnsNil() throws {
+        let inner = "kakaoabc123://kakaolink?link=travelplanner%3A%2F%2Finvite%2FK7Q2MX"
+        let encoded = try #require(inner.addingPercentEncoding(withAllowedCharacters: .alphanumerics))
+        let url = try #require(URL(string: "kakaoabc123://kakaolink?link=\(encoded)"))
+
+        #expect(parser.parse(url) == nil)
+    }
 }

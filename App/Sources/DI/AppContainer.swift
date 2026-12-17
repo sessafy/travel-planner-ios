@@ -13,6 +13,7 @@ import Networking
 import os
 import Persistence
 import Tracking
+import Trip
 
 /// 앱의 조립 지점(composition root).
 ///
@@ -46,6 +47,8 @@ final class AppContainer {
     let socialCredentialProvider: any SocialCredentialProviding
     /// 소셜 SDK 의 콜백 URL 처리. 초기화한 SDK 만 들어 있다. 딥링크보다 먼저 묻는다.
     let socialLoginURLHandlers: [any SocialLoginURLHandling]
+    /// 여행 초대·확정 일정의 카카오톡 공유. 카카오 SDK 를 초기화하지 않았으면 항상 실패하는 대체물이다.
+    let kakaoSharer: any TripKakaoSharing
     /// 피처에 넘길 이벤트 기록기. 앱 전체에서 하나를 쓴다.
     let eventTracker: any EventTracking
     /// 피처에 넘길 플래그 제공자. 앱 전체에서 하나를 쓴다.
@@ -111,6 +114,7 @@ final class AppContainer {
         (tripRepository, invitationRepository, candidateRepository, scheduleRepository) = (trips, trips, trips, trips)
         settingsRepository = LocalSettingsRepository(store: UserDefaultsKeyValueStore(), reporter: diagnosticReporter)
         (socialCredentialProvider, socialLoginURLHandlers) = Self.makeSocialLogin(configuration, stub: stub?.social)
+        kakaoSharer = Self.makeKakaoSharer(configuration, isStubbed: stub != nil, reporter: diagnosticReporter)
     }
 
     /// 토큰을 Keychain 에 두고, 401 갱신은 인증 미들웨어를 타지 않는 별도 클라이언트로 하는 세션을 만든다.
@@ -161,6 +165,18 @@ final class AppContainer {
             urlHandlers.append(naver)
         }
         return (SocialCredentialRouter(providers: providers), urlHandlers)
+    }
+
+    /// 카카오톡 공유. `makeSocialLogin` 이 카카오 SDK 를 초기화하는 조건(앱 키가 있고 UI 테스트 스텁이 아님)과 같을 때만
+    /// SDK 어댑터를 쓴다. 초기화 전 SDK 호출은 멈추므로 조건을 어긋나게 바꾸지 않는다.
+    /// 분기는 `AppContainerKakaoShareTests` 가 고정한다.
+    static func makeKakaoSharer(
+        _ configuration: AppConfiguration,
+        isStubbed: Bool,
+        reporter: any DiagnosticReporting
+    ) -> any TripKakaoSharing {
+        guard !isStubbed, configuration.kakaoNativeAppKey != nil else { return UnavailableTripKakaoSharer() }
+        return KakaoTripSharer(reporter: reporter)
     }
 
     /// 세션 상태를 따라 시작 단계를 바꾼다. `statuses` 가 끝날 때까지 돈다(앱에서는 끝나지 않는다).

@@ -18,6 +18,7 @@ final class TripClipboard {
 
     /// 복사할 때마다 1씩 는다. 햅틱 트리거로 쓴다.
     private(set) var copyCount = 0
+    /// 화면의 토스트. 표시기를 하나로 두려고 카카오톡 공유 실패도 여기에 쓴다(`kakaoShareFailureToast(_:clipboard:)`).
     var toast: AppToast?
 
     private let pasteboard: any TripPasteboard

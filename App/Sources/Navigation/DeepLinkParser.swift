@@ -15,10 +15,22 @@ import TripInterface
 /// 첫 세그먼트가 탭이 아니면 최상위 링크로 본다. 지금은 초대 링크(`travelplanner://invite/K7Q2MX`)뿐이고,
 /// 홈 탭 루트 위에 전체 화면 모달로 띄운다. 형식(`invite/<코드>`)은 Trip 이 소유한다.
 ///
+/// 카카오톡 공유 메시지에서 돌아온 URL(`kakao<앱 키>://kakaolink?link=…`)은 실어 보낸 링크를 꺼내 같은 방식으로 해석한다
+/// (`KakaoShareLink`). 한 겹만 푼다.
+///
 /// URL 은 외부 입력이다. 해석할 수 없으면 `nil` 을 돌려주고 호출부는 무시한다.
 struct DeepLinkParser {
     func parse(_ url: URL) -> DeepLink? {
-        let segments = Self.segments(of: url)
+        guard let sharedLink = KakaoShareLink.appLink(from: url) else {
+            return Self.parseAppLink(url)
+        }
+        // 안의 링크가 다시 카카오 공유 URL 이면 형식이 틀린 링크다.
+        guard KakaoShareLink.appLink(from: sharedLink) == nil else { return nil }
+        return Self.parseAppLink(sharedLink)
+    }
+
+    private static func parseAppLink(_ url: URL) -> DeepLink? {
+        let segments = segments(of: url)
         guard let tabSegment = segments.first else { return nil }
         let rest = Array(segments.dropFirst())
 
@@ -32,7 +44,7 @@ struct DeepLinkParser {
             guard let route = TripRoute(pathComponents: rest) else { return nil }
             return DeepLink(tab: .home, path: [.trip(route)])
         default:
-            return Self.topLevelLink(segments)
+            return topLevelLink(segments)
         }
     }
 

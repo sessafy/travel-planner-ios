@@ -98,7 +98,12 @@ struct TripDemoApp: App {
                 )
             )
         case let .invite(id, isNewlyCreated):
-            TripInviteView(viewModel: inviteViewModel(id: id), isNewlyCreated: isNewlyCreated, router: router)
+            TripInviteView(
+                viewModel: inviteViewModel(id: id),
+                isNewlyCreated: isNewlyCreated,
+                router: router,
+                sharer: UnavailableTripKakaoSharer()
+            )
         case let .invitation(code):
             TripInvitationView(viewModel: invitationViewModel(code: code), router: router)
         case .deletedTripNotice:
@@ -196,9 +201,13 @@ struct TripDemoApp: App {
         case let .confirmUnavailable(id):
             TripConfirmUnavailablePopup(tripID: id, router: router)
         case let .confirmed(id):
-            TripConfirmedView(viewModel: confirmedViewModel(id: id), router: router)
+            TripConfirmedView(viewModel: confirmedViewModel(id: id), router: router, sharer: UnavailableTripKakaoSharer())
         case let .shareSchedule(id):
-            TripScheduleSharePopup(viewModel: confirmedViewModel(id: id), router: router)
+            TripScheduleSharePopup(
+                viewModel: confirmedViewModel(id: id),
+                router: router,
+                sharer: UnavailableTripKakaoSharer()
+            )
         case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions,
              .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:
             // `screen(for:router:)` 가 직접 그린다. 여기로 오지 않는다.
