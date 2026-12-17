@@ -55,8 +55,7 @@ public struct RemoteMemberRepository: MemberRepository {
 
     public func updateProfile(nickname: String, profile: MemberProfile) async throws(MemberError) -> Member {
         let body = Components.Schemas.ProfileUpdateRequest(
-            character: profile.character,
-            color: profile.color,
+            icon: profile.updateIcon,
             nickname: nickname
         )
         let output: Operations.UpdateProfile.Output

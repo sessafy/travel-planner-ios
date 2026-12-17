@@ -11,8 +11,7 @@ struct PreviewMemberRepository: MemberRepository {
     private let member = Member(
         id: PreviewSample.id,
         nickname: MyViewState.sample.nickname,
-        profile: MemberProfile(color: PreviewSample.color, character: nil),
-        provider: .kakao
+        profile: PreviewSample.profile
     )
 
     func fetchMe() async throws(MemberError) -> Member {
@@ -26,5 +25,5 @@ struct PreviewMemberRepository: MemberRepository {
 
 private enum PreviewSample {
     static let id: Int64 = 1
-    static let color = "PURPLE"
+    static let profile = MemberProfile.colorLavender
 }

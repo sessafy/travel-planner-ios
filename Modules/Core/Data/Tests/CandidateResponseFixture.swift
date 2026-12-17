@@ -70,14 +70,14 @@ enum CandidateResponseFixture {
                 .init(
                     memberId: CandidateSampleID.planner,
                     nickname: "여행가는구름",
-                    profile: .init(character: nil, color: "MINT"),
+                    profile: .init(icon: .colorMint),
                     reactedCount: CandidateSampleCount.plannerReacted,
                     responded: true
                 ),
                 .init(
                     memberId: CandidateSampleID.companion,
                     nickname: "바다좋아",
-                    profile: .init(character: nil, color: "MINT"),
+                    profile: .init(icon: .colorMint),
                     reactedCount: 1,
                     responded: false
                 ),

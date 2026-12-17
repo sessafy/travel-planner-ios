@@ -78,7 +78,7 @@ struct MyProfileEditViewModelTests {
 
         let expected = SpyMemberRepository.ProfileUpdate(
             nickname: Fixture.precomposedNickname,
-            profile: MemberProfile(color: "GREEN", character: nil)
+            profile: .colorMint
         )
         #expect(await repository.profileUpdates == [expected])
         #expect(await repository.profileUpdates.first?.nickname.unicodeScalars.count == Fixture.precomposedScalarCount)
@@ -86,7 +86,7 @@ struct MyProfileEditViewModelTests {
         #expect(!viewModel.isSaving)
     }
 
-    /// 대응표에 없는 서버 값(MINT)이어도 아바타를 바꾸지 않으면 그대로 보낸다.
+    /// 아바타를 바꾸지 않으면 서버의 지금 아이콘을 그대로 보낸다.
     @Test
     func save_avatarUnchanged_sendsCurrentProfileAsIs() async {
         let repository = SpyMemberRepository(fetchMeResult: .success(.sample))
@@ -135,7 +135,7 @@ struct MyProfileEditViewModelTests {
     }
 
     @Test
-    func save_characterAvatar_keepsCurrentColor() async {
+    func save_characterAvatar_sendsCharacterIcon() async {
         let repository = SpyMemberRepository(fetchMeResult: .success(Fixture.member))
         let viewModel = MyProfileEditViewModel(memberRepository: repository) {}
         await viewModel.load()
@@ -144,11 +144,11 @@ struct MyProfileEditViewModelTests {
         await viewModel.save()
 
         let profile = await repository.profileUpdates.first?.profile
-        #expect(profile == MemberProfile(color: Fixture.member.profile.color, character: "BOBA"))
+        #expect(profile == .charNono)
     }
 
     @Test
-    func save_colorAvatar_sendsNilCharacter() async {
+    func save_colorAvatar_sendsColorIcon() async {
         let repository = SpyMemberRepository(fetchMeResult: .success(Fixture.member))
         let viewModel = MyProfileEditViewModel(memberRepository: repository) {}
         await viewModel.load()
@@ -157,7 +157,7 @@ struct MyProfileEditViewModelTests {
         await viewModel.save()
 
         let profile = await repository.profileUpdates.first?.profile
-        #expect(profile == MemberProfile(color: "ORANGE", character: nil))
+        #expect(profile == .colorPeach)
     }
 
     @Test
@@ -211,8 +211,7 @@ private enum Fixture {
     static let member = Member(
         id: Member.sample.id,
         nickname: Member.sample.nickname,
-        profile: MemberProfile(color: "BLUE", character: "CAP"),
-        provider: .kakao
+        profile: .charMomo
     )
 
     /// 규칙 위반(1자).

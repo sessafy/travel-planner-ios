@@ -227,7 +227,7 @@ struct RemoteTripRepositoryInvitationTests {
             maxMemberCount: 4,
             memberCount: 2,
             plannerNickname: "여행가는구름",
-            plannerProfile: .init(character: "CAT", color: "MINT"),
+            plannerProfile: .init(icon: .charMomo),
             region: .init(code: "51150", fullName: "강원 강릉", name: "강릉"),
             startDate: "2026-12-27",
             status: .confirmed,
@@ -245,7 +245,7 @@ struct RemoteTripRepositoryInvitationTests {
             endDate: testDate(2026, 12, 29),
             phase: .confirmed,
             plannerNickname: "여행가는구름",
-            plannerProfile: MemberProfile(color: "MINT", character: "CAT"),
+            plannerProfile: .charMomo,
             memberCount: 2,
             maxMemberCount: 4,
             candidateCount: 5

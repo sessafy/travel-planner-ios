@@ -57,13 +57,13 @@ struct TripDetailViewStateDomainTests {
     }
 
     @Test
-    func avatarColor_서버이름표_단색으로고른다() {
-        #expect(TripAvatarColor(serverLabel: "BLUE") == .blue)
+    func avatarColor_단색아이콘_같은색으로고른다() {
+        #expect(TripAvatarColor(profile: .colorSky) == .blue)
     }
 
-    @Test
-    func avatarColor_모르는이름표_보라() {
-        #expect(TripAvatarColor(serverLabel: "MINT") == .purple)
+    @Test(arguments: [MemberProfile.charMomo, .charTiti])
+    func avatarColor_캐릭터아이콘_보라(profile: MemberProfile) {
+        #expect(TripAvatarColor(profile: profile) == .purple)
     }
 
     @Test

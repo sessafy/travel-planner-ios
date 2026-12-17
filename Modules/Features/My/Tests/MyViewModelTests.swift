@@ -23,7 +23,6 @@ struct MyViewModelTests {
         let state = try #require(Fixture.loadedState(viewModel))
         #expect(state.nickname == Fixture.naverMember.nickname)
         #expect(state.avatar == .character(.cap))
-        #expect(state.accountSummary == Fixture.naverSummary)
     }
 
     @Test
@@ -105,14 +104,11 @@ struct MyViewModelTests {
 
 private enum Fixture {
     static let naverNickname = "네이버여행자"
-    /// 번역이 없는 원문 언어(ko)라 키가 그대로 문구다.
-    static let naverSummary = "네이버 계정으로 로그인"
 
     static let naverMember = Member(
         id: Member.sample.id,
         nickname: naverNickname,
-        profile: MemberProfile(color: "BLUE", character: "CAP"),
-        provider: .naver
+        profile: .charMomo
     )
 
     @MainActor

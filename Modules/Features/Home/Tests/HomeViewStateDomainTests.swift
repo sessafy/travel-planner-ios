@@ -31,6 +31,16 @@ struct HomeViewStateDomainTests {
     }
 
     @Test
+    func init_인원_카드에멤버수와최대인원이담긴다() throws {
+        let trip = TripSummary.fixture(memberCount: Count.members, maxMemberCount: Count.max)
+        let state = HomeViewState(nickname: nil, trips: [trip])
+
+        let card = try #require(state.trips.first)
+        #expect(card.memberCount == Count.members)
+        #expect(card.maxMemberCount == Count.max)
+    }
+
+    @Test
     func init_섞인출발일_출발일빠른순으로놓는다() {
         let state = HomeViewState(nickname: nil, trips: [
             .fixture(id: TripID(1), startDate: .fixture(2027, 2, 3), endDate: .fixture(2027, 2, 6)),
@@ -83,4 +93,9 @@ struct HomeViewStateDomainTests {
     func init_닉네임_그대로담는다() {
         #expect(HomeViewState(nickname: "구름", trips: [TripSummary]()).nickname == "구름")
     }
+}
+
+private enum Count {
+    static let members = 3
+    static let max = 4
 }

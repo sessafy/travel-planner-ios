@@ -4,12 +4,12 @@
 //
 
 import DesignSystem
+import Domain
 import SwiftUI
 
-/// 멤버 아바타의 단색. 서버 프로필의 색 이름표에서 고른다(시안 4.1 반응 현황).
+/// 멤버 아바타의 단색. 서버 프로필 아이콘에서 고른다(시안 4.1 반응 현황).
 ///
-/// 서버 이름표 목록은 명세에서 아직 "[변경 가능]" 이라 마이 화면(`MyAvatar+MemberProfile`)과 같은 임시 표
-/// (case 이름의 대문자)를 쓴다. 캐릭터 이미지는 Trip 번들에 없어 캐릭터를 고른 멤버도 단색으로 그린다.
+/// 캐릭터 이미지는 Trip 번들에 없다. 캐릭터 아이콘에는 색이 없어(명세: 아이콘 12가지 중 하나) 기본 색(`.purple`)으로 그린다.
 public enum TripAvatarColor: CaseIterable, Hashable, Sendable {
     case purple
     case blue
@@ -18,19 +18,16 @@ public enum TripAvatarColor: CaseIterable, Hashable, Sendable {
     case orange
     case gray
 
-    /// 서버 색 이름표로 고른다. 모르는 이름표는 `.purple`.
-    init(serverLabel: String) {
-        self = Self.allCases.first { $0.serverLabel == serverLabel } ?? .purple
-    }
-
-    private var serverLabel: String {
-        switch self {
-        case .purple: "PURPLE"
-        case .blue: "BLUE"
-        case .yellow: "YELLOW"
-        case .green: "GREEN"
-        case .orange: "ORANGE"
-        case .gray: "GRAY"
+    /// 서버 프로필 아이콘으로 고른다. 단색은 같은 색, 캐릭터는 `.purple`.
+    init(profile: MemberProfile) {
+        switch profile {
+        case .colorLavender: self = .purple
+        case .colorSky: self = .blue
+        case .colorYellow: self = .yellow
+        case .colorMint: self = .green
+        case .colorPeach: self = .orange
+        case .colorGray: self = .gray
+        case .charMomo, .charCapcap, .charBobo, .charPupu, .charNono, .charTiti: self = .purple
         }
     }
 }

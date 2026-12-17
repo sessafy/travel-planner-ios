@@ -11,41 +11,17 @@ import Testing
 struct MyAvatarMemberProfileTests {
     @Test(arguments: MyAvatar.allChoices)
     func roundTrip_allChoices_sameAvatar(avatar: MyAvatar) {
-        let profile = avatar.memberProfile(keepingColorOf: Fixture.current)
-
-        #expect(MyAvatar(profile: profile) == avatar)
+        #expect(MyAvatar(profile: avatar.memberProfile) == avatar)
     }
 
-    @Test(arguments: MyAvatar.Character.allCases)
-    func memberProfile_character_keepsCurrentColor(character: MyAvatar.Character) {
-        let profile = MyAvatar.character(character).memberProfile(keepingColorOf: Fixture.current)
-
-        #expect(profile.color == Fixture.current.color)
-        #expect(profile.character != nil)
+    @Test(arguments: MemberProfile.allCases)
+    func roundTrip_allProfiles_sameProfile(profile: MemberProfile) {
+        #expect(MyAvatar(profile: profile).memberProfile == profile)
     }
 
-    @Test(arguments: MyAvatar.Palette.allCases)
-    func memberProfile_color_sendsNilCharacter(palette: MyAvatar.Palette) {
-        let profile = MyAvatar.color(palette).memberProfile(keepingColorOf: Fixture.currentWithCharacter)
-
-        #expect(profile.character == nil)
-    }
-
+    /// 시안 순서(단색 6가지 다음 캐릭터 6가지)가 서버 아이콘 순서와 같다.
     @Test
-    func init_unknownColor_isPurple() {
-        #expect(MyAvatar(profile: MemberProfile(color: Fixture.unknown, character: nil)) == .color(.purple))
+    func allChoices_order_matchesServerIcons() {
+        #expect(MyAvatar.allChoices.map(\.memberProfile) == MemberProfile.allCases)
     }
-
-    @Test
-    func init_unknownCharacter_isColorOfProfile() {
-        let profile = MemberProfile(color: Fixture.current.color, character: Fixture.unknown)
-
-        #expect(MyAvatar(profile: profile) == .color(.blue))
-    }
-}
-
-private enum Fixture {
-    static let current = MemberProfile(color: "BLUE", character: nil)
-    static let currentWithCharacter = MemberProfile(color: "BLUE", character: "CAP")
-    static let unknown = "UNKNOWN"
 }

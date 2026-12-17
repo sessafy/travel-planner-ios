@@ -18,14 +18,12 @@ struct RemoteMemberRepositoryTests {
     private let response = Components.Schemas.MemberResponse(
         memberId: 7,
         nickname: "여행자1234",
-        profile: .init(character: "CAT", color: "MINT"),
-        provider: .naver
+        profile: .init(icon: .charMomo)
     )
     private let member = Member(
         id: 7,
         nickname: "여행자1234",
-        profile: MemberProfile(color: "MINT", character: "CAT"),
-        provider: .naver
+        profile: .charMomo
     )
     private let errorBody = Components.Schemas.ErrorResponse(code: "CODE", message: "")
 
@@ -79,20 +77,20 @@ struct RemoteMemberRepositoryTests {
         #expect(reporter.reported.map(\.operationID) == ["getMe"])
     }
 
-    @Test("프로필 변경은 닉네임·색·캐릭터를 보내고 200 응답을 도메인 회원으로 변환한다")
+    @Test("프로필 변경은 닉네임·아이콘을 보내고 200 응답을 도메인 회원으로 변환한다")
     func updateProfile_ok_sendsProfileAndMapsToDomain() async throws {
         let client = StubAPI(updateProfile: .success(.ok(.init(body: .json(response)))))
         let repository = makeRepository(client)
 
         let updated = try await repository.updateProfile(
             nickname: "부산가자",
-            profile: MemberProfile(color: "CORAL", character: nil)
+            profile: .colorPeach
         )
 
         #expect(updated == member)
         let inputs = await client.recorder.updateProfileInputs
         if case let .json(body) = inputs.first?.body {
-            #expect(body == .init(character: nil, color: "CORAL", nickname: "부산가자"))
+            #expect(body == .init(icon: .colorPeach, nickname: "부산가자"))
         } else {
             Issue.record("프로필 변경 요청 본문이 없다")
         }
@@ -126,20 +124,40 @@ struct RemoteMemberRepositoryTests {
         }
     }
 
-    @Test("소셜 로그인 종류를 모두 도메인 값으로 바꾼다", arguments: [
-        (Components.Schemas.MemberResponse.ProviderPayload.kakao, SocialProvider.kakao),
-        (.naver, .naver),
-        (.apple, .apple),
-    ])
-    func providerPayload_toDomain_mapsEveryCase(
-        payload: Components.Schemas.MemberResponse.ProviderPayload,
-        expected: SocialProvider
+    @Test("프로필 아이콘 12가지를 모두 같은 도메인 값으로 바꾼다", arguments: zip(
+        Components.Schemas.ProfileResponse.IconPayload.allCases,
+        MemberProfile.allCases
+    ))
+    func iconPayload_toDomain_mapsEveryCase(
+        payload: Components.Schemas.ProfileResponse.IconPayload,
+        expected: MemberProfile
     ) async throws {
         var response = response
-        response.provider = payload
+        response.profile = .init(icon: payload)
         let repository = makeRepository(StubAPI(getMe: .success(.ok(.init(body: .json(response))))))
 
-        #expect(try await repository.fetchMe().provider == expected)
+        #expect(try await repository.fetchMe().profile == expected)
+    }
+
+    @Test("프로필 변경은 아이콘 12가지를 모두 같은 이름표로 보낸다", arguments: zip(
+        MemberProfile.allCases,
+        Components.Schemas.ProfileUpdateRequest.IconPayload.allCases
+    ))
+    func updateProfile_icon_sendsMatchingLabel(
+        profile: MemberProfile,
+        expected: Components.Schemas.ProfileUpdateRequest.IconPayload
+    ) async throws {
+        let client = StubAPI(updateProfile: .success(.ok(.init(body: .json(response)))))
+        let repository = makeRepository(client)
+
+        _ = try await repository.updateProfile(nickname: "부산가자", profile: profile)
+
+        let inputs = await client.recorder.updateProfileInputs
+        guard case let .json(body) = inputs.first?.body else {
+            Issue.record("프로필 변경 요청 본문이 없다")
+            return
+        }
+        #expect(body.icon == expected)
     }
 
     private func makeRepository(_ client: StubAPI) -> RemoteMemberRepository {

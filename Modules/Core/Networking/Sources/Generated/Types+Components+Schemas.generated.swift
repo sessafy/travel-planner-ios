@@ -376,7 +376,7 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/LoginRequest`.
         public struct LoginRequest: Codable, Hashable, Sendable {
-            /// Apple 로그인일 때만 보낸다. 회원 탈퇴 때 Apple 연결 해제에 필요하다. 처음 온 사람이면 서버가 가입이 끝날 때까지 임시로 들고 있으므로 가입 요청에 다시 보내지 않는다. 카카오·네이버는 null
+            /// Apple 로그인이면 항상 보낸다(Apple SDK가 로그인할 때마다 새로 준다). 5분 안에 한 번만 쓸 수 있으니 받은 즉시 보낸다. 처음 온 사람이면 서버가 이 값으로 Apple에서 열쇠를 받아 두고(회원 탈퇴 때 Apple 연결 해제에 필요), 가입 요청에는 다시 보내지 않는다. 이미 가입한 회원이면 서버가 쓰지 않는다. 처음 온 Apple 사용자인데 없으면 400 INVALID_INPUT. 카카오·네이버는 null
             ///
             /// - Remark: Generated from `#/components/schemas/LoginRequest/authorizationCode`.
             public var authorizationCode: Swift.String?
@@ -399,7 +399,7 @@ extension Components {
             /// Creates a new `LoginRequest`.
             ///
             /// - Parameters:
-            ///   - authorizationCode: Apple 로그인일 때만 보낸다. 회원 탈퇴 때 Apple 연결 해제에 필요하다. 처음 온 사람이면 서버가 가입이 끝날 때까지 임시로 들고 있으므로 가입 요청에 다시 보내지 않는다. 카카오·네이버는 null
+            ///   - authorizationCode: Apple 로그인이면 항상 보낸다(Apple SDK가 로그인할 때마다 새로 준다). 5분 안에 한 번만 쓸 수 있으니 받은 즉시 보낸다. 처음 온 사람이면 서버가 이 값으로 Apple에서 열쇠를 받아 두고(회원 탈퇴 때 Apple 연결 해제에 필요), 가입 요청에는 다시 보내지 않는다. 이미 가입한 회원이면 서버가 쓰지 않는다. 처음 온 Apple 사용자인데 없으면 400 INVALID_INPUT. 카카오·네이버는 null
             ///   - provider: 소셜 로그인 종류
             ///   - token: 소셜 로그인 SDK가 앱에 준 토큰. 카카오·네이버는 access token, Apple은 identity token
             public init(
@@ -584,41 +584,25 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/MemberResponse/profile`.
             public var profile: Components.Schemas.ProfileResponse
-            /// 가입한 소셜 로그인 종류. 본인에게만 보여 준다
-            ///
-            /// - Remark: Generated from `#/components/schemas/MemberResponse/provider`.
-            @frozen public enum ProviderPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case kakao = "KAKAO"
-                case naver = "NAVER"
-                case apple = "APPLE"
-            }
-            /// 가입한 소셜 로그인 종류. 본인에게만 보여 준다
-            ///
-            /// - Remark: Generated from `#/components/schemas/MemberResponse/provider`.
-            public var provider: Components.Schemas.MemberResponse.ProviderPayload
             /// Creates a new `MemberResponse`.
             ///
             /// - Parameters:
             ///   - memberId: 회원 ID. 여행 멤버 목록, 반응 등에서 '나'를 찾을 때 비교에 쓴다
             ///   - nickname: 닉네임. 가입할 때 서버가 자동으로 만들고, 프로필 변경에서 바꿀 수 있다
             ///   - profile: 프로필
-            ///   - provider: 가입한 소셜 로그인 종류. 본인에게만 보여 준다
             public init(
                 memberId: Swift.Int64,
                 nickname: Swift.String,
-                profile: Components.Schemas.ProfileResponse,
-                provider: Components.Schemas.MemberResponse.ProviderPayload
+                profile: Components.Schemas.ProfileResponse
             ) {
                 self.memberId = memberId
                 self.nickname = nickname
                 self.profile = profile
-                self.provider = provider
             }
             public enum CodingKeys: String, CodingKey {
                 case memberId
                 case nickname
                 case profile
-                case provider
             }
         }
         /// - Remark: Generated from `#/components/schemas/MyTripsResponse`.
@@ -640,41 +624,61 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/ProfileResponse`.
         public struct ProfileResponse: Codable, Hashable, Sendable {
-            /// [변경 가능] 캐릭터 이름표. 캐릭터를 고르지 않았으면 null이고, 이때는 단색만 보여 준다. 캐릭터 목록은 디자인이 정하면 확정한다
+            /// 프로필 아이콘 이름표. 12가지 중 하나이고 항상 값이 있다. 디자인의 이름을 그대로 쓴다. 가입할 때 서버가 단색 6가지 중 하나를 무작위로 고르고, 프로필 변경에서 12가지 중 하나로 바꿀 수 있다
             ///
-            /// - Remark: Generated from `#/components/schemas/ProfileResponse/character`.
-            public var character: Swift.String?
-            /// [변경 가능] 배경 색 이름표. 가입할 때 서버가 무작위로 고르고, 프로필 변경에서 바꿀 수 있다. 색 목록은 디자인이 정하면 확정한다
+            /// - Remark: Generated from `#/components/schemas/ProfileResponse/icon`.
+            @frozen public enum IconPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case colorLavender = "color_lavender"
+                case colorSky = "color_sky"
+                case colorYellow = "color_yellow"
+                case colorMint = "color_mint"
+                case colorPeach = "color_peach"
+                case colorGray = "color_gray"
+                case charMomo = "char_momo"
+                case charCapcap = "char_capcap"
+                case charBobo = "char_bobo"
+                case charPupu = "char_pupu"
+                case charNono = "char_nono"
+                case charTiti = "char_titi"
+            }
+            /// 프로필 아이콘 이름표. 12가지 중 하나이고 항상 값이 있다. 디자인의 이름을 그대로 쓴다. 가입할 때 서버가 단색 6가지 중 하나를 무작위로 고르고, 프로필 변경에서 12가지 중 하나로 바꿀 수 있다
             ///
-            /// - Remark: Generated from `#/components/schemas/ProfileResponse/color`.
-            public var color: Swift.String
+            /// - Remark: Generated from `#/components/schemas/ProfileResponse/icon`.
+            public var icon: Components.Schemas.ProfileResponse.IconPayload
             /// Creates a new `ProfileResponse`.
             ///
             /// - Parameters:
-            ///   - character: [변경 가능] 캐릭터 이름표. 캐릭터를 고르지 않았으면 null이고, 이때는 단색만 보여 준다. 캐릭터 목록은 디자인이 정하면 확정한다
-            ///   - color: [변경 가능] 배경 색 이름표. 가입할 때 서버가 무작위로 고르고, 프로필 변경에서 바꿀 수 있다. 색 목록은 디자인이 정하면 확정한다
-            public init(
-                character: Swift.String? = nil,
-                color: Swift.String
-            ) {
-                self.character = character
-                self.color = color
+            ///   - icon: 프로필 아이콘 이름표. 12가지 중 하나이고 항상 값이 있다. 디자인의 이름을 그대로 쓴다. 가입할 때 서버가 단색 6가지 중 하나를 무작위로 고르고, 프로필 변경에서 12가지 중 하나로 바꿀 수 있다
+            public init(icon: Components.Schemas.ProfileResponse.IconPayload) {
+                self.icon = icon
             }
             public enum CodingKeys: String, CodingKey {
-                case character
-                case color
+                case icon
             }
         }
         /// - Remark: Generated from `#/components/schemas/ProfileUpdateRequest`.
         public struct ProfileUpdateRequest: Codable, Hashable, Sendable {
-            /// [변경 가능] 캐릭터 이름표. null이면 캐릭터 없이 단색만 보여 준다. 캐릭터 목록은 디자인이 정하면 확정한다
+            /// 프로필 아이콘 이름표. 12가지 중 하나. 목록에 없는 이름표면 400
             ///
-            /// - Remark: Generated from `#/components/schemas/ProfileUpdateRequest/character`.
-            public var character: Swift.String?
-            /// [변경 가능] 배경 색 이름표. 색 목록은 디자인이 정하면 확정한다
+            /// - Remark: Generated from `#/components/schemas/ProfileUpdateRequest/icon`.
+            @frozen public enum IconPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case colorLavender = "color_lavender"
+                case colorSky = "color_sky"
+                case colorYellow = "color_yellow"
+                case colorMint = "color_mint"
+                case colorPeach = "color_peach"
+                case colorGray = "color_gray"
+                case charMomo = "char_momo"
+                case charCapcap = "char_capcap"
+                case charBobo = "char_bobo"
+                case charPupu = "char_pupu"
+                case charNono = "char_nono"
+                case charTiti = "char_titi"
+            }
+            /// 프로필 아이콘 이름표. 12가지 중 하나. 목록에 없는 이름표면 400
             ///
-            /// - Remark: Generated from `#/components/schemas/ProfileUpdateRequest/color`.
-            public var color: Swift.String
+            /// - Remark: Generated from `#/components/schemas/ProfileUpdateRequest/icon`.
+            public var icon: Components.Schemas.ProfileUpdateRequest.IconPayload
             /// 닉네임. 2~13자, 한글(완성된 글자)·영문·숫자만. 띄어쓰기, 특수문자, 이모지는 안 된다. 다른 회원과 겹칠 수 없다
             ///
             /// - Remark: Generated from `#/components/schemas/ProfileUpdateRequest/nickname`.
@@ -682,21 +686,17 @@ extension Components {
             /// Creates a new `ProfileUpdateRequest`.
             ///
             /// - Parameters:
-            ///   - character: [변경 가능] 캐릭터 이름표. null이면 캐릭터 없이 단색만 보여 준다. 캐릭터 목록은 디자인이 정하면 확정한다
-            ///   - color: [변경 가능] 배경 색 이름표. 색 목록은 디자인이 정하면 확정한다
+            ///   - icon: 프로필 아이콘 이름표. 12가지 중 하나. 목록에 없는 이름표면 400
             ///   - nickname: 닉네임. 2~13자, 한글(완성된 글자)·영문·숫자만. 띄어쓰기, 특수문자, 이모지는 안 된다. 다른 회원과 겹칠 수 없다
             public init(
-                character: Swift.String? = nil,
-                color: Swift.String,
+                icon: Components.Schemas.ProfileUpdateRequest.IconPayload,
                 nickname: Swift.String
             ) {
-                self.character = character
-                self.color = color
+                self.icon = icon
                 self.nickname = nickname
             }
             public enum CodingKeys: String, CodingKey {
-                case character
-                case color
+                case icon
                 case nickname
             }
         }
@@ -1348,6 +1348,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/ended`.
             public var ended: Swift.Bool
+            /// 최대 인원 (계획자 포함). 카드의 'n/4명'에서 4
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/maxMemberCount`.
+            public var maxMemberCount: Swift.Int32
+            /// 멤버 수 (계획자 포함). 카드의 'n/4명'에서 n
+            ///
+            /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/memberCount`.
+            public var memberCount: Swift.Int32
             /// 지역
             ///
             /// - Remark: Generated from `#/components/schemas/TripSummaryResponse/region`.
@@ -1380,6 +1388,8 @@ extension Components {
             /// - Parameters:
             ///   - endDate: 종료일
             ///   - ended: 끝난 여행이면 true (종료일이 오늘보다 앞, 한국 시간). true면 status와 상관없이 '끝남' 배지를 보여 준다. 목록 정렬과 같은 기준이다
+            ///   - maxMemberCount: 최대 인원 (계획자 포함). 카드의 'n/4명'에서 4
+            ///   - memberCount: 멤버 수 (계획자 포함). 카드의 'n/4명'에서 n
             ///   - region: 지역
             ///   - startDate: 시작일
             ///   - status: COLLECTING: 의견 받는 중, CONFIRMED: 확정
@@ -1388,6 +1398,8 @@ extension Components {
             public init(
                 endDate: Swift.String,
                 ended: Swift.Bool,
+                maxMemberCount: Swift.Int32,
+                memberCount: Swift.Int32,
                 region: Components.Schemas.RegionResponse,
                 startDate: Swift.String,
                 status: Components.Schemas.TripSummaryResponse.StatusPayload,
@@ -1396,6 +1408,8 @@ extension Components {
             ) {
                 self.endDate = endDate
                 self.ended = ended
+                self.maxMemberCount = maxMemberCount
+                self.memberCount = memberCount
                 self.region = region
                 self.startDate = startDate
                 self.status = status
@@ -1405,6 +1419,8 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case endDate
                 case ended
+                case maxMemberCount
+                case memberCount
                 case region
                 case startDate
                 case status
@@ -1449,14 +1465,14 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/WithdrawalRequest`.
         public struct WithdrawalRequest: Codable, Hashable, Sendable {
-            /// [변경 가능] 네이버로 가입한 회원만 보낸다. 네이버 로그인 SDK가 가진 현재 access token. 카카오·Apple은 null
+            /// [변경 가능] 네이버로 가입한 회원만 보낸다. 네이버 로그인 SDK가 가진 현재 access token. 카카오·Apple은 null. 네이버 회원이 안 보내도 탈퇴는 되지만, 네이버 연결은 끊기지 않고 남는다
             ///
             /// - Remark: Generated from `#/components/schemas/WithdrawalRequest/naverAccessToken`.
             public var naverAccessToken: Swift.String?
             /// Creates a new `WithdrawalRequest`.
             ///
             /// - Parameters:
-            ///   - naverAccessToken: [변경 가능] 네이버로 가입한 회원만 보낸다. 네이버 로그인 SDK가 가진 현재 access token. 카카오·Apple은 null
+            ///   - naverAccessToken: [변경 가능] 네이버로 가입한 회원만 보낸다. 네이버 로그인 SDK가 가진 현재 access token. 카카오·Apple은 null. 네이버 회원이 안 보내도 탈퇴는 되지만, 네이버 연결은 끊기지 않고 남는다
             public init(naverAccessToken: Swift.String? = nil) {
                 self.naverAccessToken = naverAccessToken
             }

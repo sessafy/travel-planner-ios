@@ -44,10 +44,6 @@ public final class MyProfileEditViewModel {
 
     @ObservationIgnored private let memberRepository: any MemberRepository
     @ObservationIgnored private let onSaved: () -> Void
-    /// 서버의 지금 프로필. 캐릭터를 고르면 이 색을 그대로 보낸다.
-    @ObservationIgnored private var currentProfile: MemberProfile?
-    /// 불러온 프로필을 화면 아바타로 바꾼 값. 사용자가 아바타를 바꿨는지 판단한다.
-    @ObservationIgnored private var loadedAvatar: MyAvatar?
 
     /// 닉네임 규칙 위반. 없으면 `nil`.
     var nicknameViolation: NicknameRule.Violation? {
@@ -74,24 +70,20 @@ public final class MyProfileEditViewModel {
         }
         nickname = member.nickname
         avatar = MyAvatar(profile: member.profile)
-        loadedAvatar = avatar
-        currentProfile = member.profile
         phase = .loaded
     }
 
     /// 닉네임(완성형으로 합친 값)과 아이콘을 저장한다. 성공하면 `onSaved` 를 부른다.
     func save() async {
-        guard canSave, let currentProfile else { return }
+        guard canSave else { return }
         isSaving = true
         defer { isSaving = false }
 
         // 서버 정규식은 완성형 한글만 받는다. 규칙 판정과 같은 NFC 로 합쳐 보낸다.
         let normalizedNickname = nickname.precomposedStringWithCanonicalMapping
-        // 아바타를 바꾸지 않았으면 서버 값을 그대로 보낸다(명세: 바꾸지 않은 값도 지금 값 그대로).
-        // 대응표에 없는 이름표도 임시 이름표로 바꾸지 않아, 닉네임만 바꾸는 저장이 대응표에 묶이지 않는다.
-        let profile = avatar == loadedAvatar ? currentProfile : avatar.memberProfile(keepingColorOf: currentProfile)
+        // 바꾸지 않은 아이콘도 지금 값 그대로 보낸다(명세). 서버 아이콘과 화면 아바타는 하나씩 맞아 그대로 돌아간다.
         do {
-            _ = try await memberRepository.updateProfile(nickname: normalizedNickname, profile: profile)
+            _ = try await memberRepository.updateProfile(nickname: normalizedNickname, profile: avatar.memberProfile)
         } catch {
             switch error {
             case .duplicateNickname:

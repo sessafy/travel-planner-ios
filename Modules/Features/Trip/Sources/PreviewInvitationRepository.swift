@@ -28,7 +28,7 @@ struct PreviewInvitationRepository: InvitationRepository {
             endDate: PreviewValue.endDate,
             phase: .collecting,
             plannerNickname: PreviewValue.plannerNickname,
-            plannerProfile: MemberProfile(color: PreviewValue.profileColor, character: nil),
+            plannerProfile: PreviewValue.plannerProfile,
             memberCount: PreviewValue.memberCount,
             maxMemberCount: PreviewValue.maxMemberCount,
             candidateCount: PreviewValue.candidateCount
@@ -47,7 +47,7 @@ private enum PreviewValue {
     static let regionName = "강릉"
     static let regionFullName = "강원 강릉"
     static let plannerNickname = "여행가는구름"
-    static let profileColor = "MINT"
+    static let plannerProfile = MemberProfile.colorMint
     static let memberCount = 2
     static let maxMemberCount = 4
     static let candidateCount = 5
