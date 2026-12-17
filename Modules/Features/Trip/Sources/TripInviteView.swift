@@ -15,7 +15,8 @@ import SwiftUI
 /// - 상세·확정 불가 안내에서 열면 가운데 팝업 "친구를 초대해요"다(33_7.6, `PresentationStyle.popup`).
 ///   카드와 딤은 띄우는 쪽(RootView)이 그리고, 이 뷰는 카드 내용만 그린다. 닫으면 팝업만 닫힌다.
 ///
-/// 서버 명세대로 초대 코드는 보이지 않고 링크만 보인다. 링크 복사는 `TripClipboard` 로 실제 클립보드에 쓴다.
+/// 서버 명세대로 초대 코드는 보이지 않고 링크만 보인다. 링크 복사는 팝업에만 있고 `TripClipboard` 로 실제 클립보드에 쓴다.
+/// 전체 화면에는 링크 카드가 없다. `clipboard` 는 거기서 카카오톡 공유 실패 토스트를 띄우는 자리로만 쓴다.
 /// 카카오톡 초대는 App 이 주입한 `sharer` 로 보낸다. 초대 링크·인원은 `viewModel` 이 서버의 여행 상세에서 만든다(결정 I9).
 public struct TripInviteView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
@@ -46,7 +47,8 @@ public struct TripInviteView: View {
         self.isNewlyCreated = isNewlyCreated
         self.router = router
         _clipboard = State(initialValue: TripClipboard(pasteboard: pasteboard))
-        _kakaoShare = State(initialValue: TripKakaoShare(sharer: sharer))
+        // 만든 직후 전체 화면에는 링크 복사가 없다(08_2.4). 팝업에는 있다.
+        _kakaoShare = State(initialValue: TripKakaoShare(sharer: sharer, offersLinkCopy: !isNewlyCreated))
     }
 
     @State private var viewModel: TripInviteViewModel
@@ -55,7 +57,6 @@ public struct TripInviteView: View {
 
     @State private var clipboard: TripClipboard
     @State private var kakaoShare: TripKakaoShare
-    @Environment(\.theme) private var theme
 
     public var body: some View {
         Group {
@@ -92,6 +93,7 @@ public struct TripInviteView: View {
         }
     }
 
+    /// 시안(08_2.4)은 초대 링크 카드 없이 카카오톡 초대만 둔다. 링크 복사는 추후에 붙인다.
     private func loadedScreen(_ state: TripInviteViewState) -> some View {
         AppCompletionLayout(
             title: String(localized: "여행을 만들었어요", bundle: .module),
@@ -101,11 +103,10 @@ public struct TripInviteView: View {
                 AppIllustrationImage(.flag)
                     .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
             },
-            content: { inviteCard(state) },
             actions: {
                 TripKakaoButton(share: kakaoShare, message: .invitation(state))
                 Button(String(localized: "나중에 하기", bundle: .module), action: close)
-                    .buttonStyle(.appTextButton)
+                    .buttonStyle(.appTextButton(role: .secondary))
             }
         )
     }
@@ -129,64 +130,13 @@ public struct TripInviteView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// "동행자 초대 · 1/4명 · 3자리 남음", 초대 링크와 복사 버튼, 안내.
-    private func inviteCard(_ state: TripInviteViewState) -> some View {
-        VStack(alignment: .leading, spacing: theme.metrics.spacing.md) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(String(localized: "동행자 초대", bundle: .module))
-                    .appText(\.bodyMediumStrong, color: \.textPrimary)
-                Spacer(minLength: theme.metrics.spacing.sm)
-                Text(state.memberSummary)
-                    .appText(\.caption, color: \.textSecondary)
-            }
-
-            VStack(alignment: .leading, spacing: theme.metrics.spacing.xs) {
-                Text(String(localized: "초대 링크", bundle: .module))
-                    .appText(\.caption, color: \.textSecondary)
-                HStack(spacing: theme.metrics.spacing.sm) {
-                    Text(state.inviteLink)
-                        .appText(\.bodyMediumStrong, color: \.accentText)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button(String(localized: "링크 복사", bundle: .module)) { clipboard.copy(state.inviteLink) }
-                        .buttonStyle(.appCapsule)
-                }
-                .padding(.horizontal, theme.metrics.spacing.md)
-                .padding(.vertical, theme.metrics.spacing.sm)
-                .background(
-                    theme.colors.accentSubtle,
-                    in: RoundedRectangle(cornerRadius: theme.metrics.radius.sm, style: .continuous)
-                )
-            }
-
-            Text(String(
-                localized: "받은 사람은 링크를 눌러 바로 참여할 수 있어요. 확정 후에도 자리가 남아 있으면 참여할 수 있어요.",
-                bundle: .module
-            ))
-            .appText(\.caption, color: \.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(theme.metrics.spacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            theme.colors.surface,
-            in: RoundedRectangle(cornerRadius: theme.metrics.radius.md, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: theme.metrics.radius.md, style: .continuous)
-                .strokeBorder(theme.colors.border, lineWidth: theme.metrics.border.regular)
-        }
-        .multilineTextAlignment(.leading)
-    }
-
     private func close() {
         router.popToRoot()
     }
 
     private enum Layout {
         static let illustrationWidth: CGFloat = 120
-        static let illustrationHeight: CGFloat = 97
+        static let illustrationHeight: CGFloat = 95
         static let failureSpacing: CGFloat = 16
         static let failureHorizontalPadding: CGFloat = 20
     }

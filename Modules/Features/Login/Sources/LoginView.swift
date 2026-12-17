@@ -40,15 +40,11 @@ public struct LoginView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(theme.colors.background.ignoresSafeArea())
-        .alert(
+        .appAlert(
             viewModel.failure?.title ?? "",
             isPresented: isShowingFailure,
-            presenting: viewModel.failure
-        ) { _ in
-            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
-        } message: { failure in
-            Text(failure.message)
-        }
+            message: viewModel.failure?.message
+        )
     }
 
     private var isShowingFailure: Binding<Bool> {

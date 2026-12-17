@@ -73,6 +73,24 @@ struct TripKakaoShareTests {
     }
 
     @Test
+    func share_링크복사없는화면_SDK없음_링크복사를권하지않음() async {
+        let share = TripKakaoShare(sharer: UnavailableTripKakaoSharer(), offersLinkCopy: false)
+
+        await share.share(message)
+
+        #expect(share.failureMessage == "카카오톡 공유를 준비 중이에요. 여행 상세의 동행자 초대에서 다시 시도해 주세요.")
+    }
+
+    @Test
+    func share_링크복사없는화면_실패_다시시도안내() async {
+        let share = TripKakaoShare(sharer: SpyKakaoSharer(error: .failed), offersLinkCopy: false)
+
+        await share.share(message)
+
+        #expect(share.failureMessage == "카카오톡으로 공유하지 못했어요. 잠시 후 다시 시도해 주세요.")
+    }
+
+    @Test
     func share_끝나면_다시누를수있음() async {
         let share = TripKakaoShare(sharer: SpyKakaoSharer(error: .failed))
 

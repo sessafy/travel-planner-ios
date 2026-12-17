@@ -77,7 +77,7 @@ public struct TripConfirmedView: View {
                 Button(String(localized: "링크 복사", bundle: .module)) { clipboard.copy(invite.inviteLink) }
                     .buttonStyle(.appSecondary(size: .large))
                 Button(String(localized: "확정 일정 보기", bundle: .module), action: router.pop)
-                    .buttonStyle(.appTextButton)
+                    .buttonStyle(.appTextButton(role: .secondary))
             }
         )
         .copyFeedback(clipboard)

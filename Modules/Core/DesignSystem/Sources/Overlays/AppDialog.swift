@@ -9,8 +9,8 @@ import SwiftUI
 
 /// 확인 다이얼로그 구성.
 ///
-/// `alert`와 `confirmationDialog`는 시스템이 직접 그리므로 외형을 바꿀 수 없다.
-/// 대신 문구 구성과 버튼 순서를 한 타입으로 묶어 앱 전체의 어조를 통일한다.
+/// 문구 구성과 버튼 순서를 한 타입으로 묶어 앱 전체의 어조를 통일한다.
+/// `appDialog(_:)` 가 시스템 alert 대신 앱 팝업으로 그린다.
 public struct AppDialog: Identifiable {
     public let id = UUID()
     public var title: String
@@ -81,90 +81,12 @@ public extension AppDialog {
     }
 }
 
-// MARK: - 표시 방식
-
-/// 확인 다이얼로그를 어떤 형태로 띄울지.
-public enum AppDialogPresentation {
-    /// `confirmationDialog`. iPhone에서는 하단 시트, iPad·Mac에서는 팝오버로 표시된다.
-    ///
-    /// 팝오버는 이 모디파이어가 붙은 뷰에 앵커되므로, **액션을 실행하는 버튼 가까이**
-    /// 붙여야 한다. 화면 루트에 붙이면 버튼과 동떨어진 위치에 뜬다.
-    case confirmation
-
-    /// `alert`. 기기와 무관하게 화면 중앙에 표시되어 앵커 문제가 없다.
-    ///
-    /// 여러 버튼이 하나의 다이얼로그 상태를 공유하거나, 모디파이어를 화면 루트에
-    /// 모아 두는 구조라면 이쪽이 안전하다.
-    case alert
-}
-
 // MARK: - 모디파이어
 
-private struct DialogModifier: ViewModifier {
-    @Binding var dialog: AppDialog?
-    let presentation: AppDialogPresentation
-
-    func body(content: Content) -> some View {
-        switch presentation {
-        case .confirmation:
-            content.confirmationDialog(
-                dialog?.title ?? "",
-                isPresented: isPresented,
-                titleVisibility: .visible,
-                presenting: dialog
-            ) { current in
-                actions(for: current)
-            } message: { current in
-                message(for: current)
-            }
-
-        case .alert:
-            content.alert(
-                dialog?.title ?? "",
-                isPresented: isPresented,
-                presenting: dialog
-            ) { current in
-                actions(for: current)
-            } message: { current in
-                message(for: current)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func actions(for current: AppDialog) -> some View {
-        Button(
-            current.confirmTitle,
-            role: current.isDestructive ? .destructive : nil
-        ) {
-            current.onConfirm()
-        }
-
-        Button(current.cancelTitle, role: .cancel) {}
-    }
-
-    @ViewBuilder
-    private func message(for current: AppDialog) -> some View {
-        if let message = current.message {
-            Text(message)
-        }
-    }
-
-    /// 표시 여부와 데이터가 어긋나지 않도록 옵셔널에서 파생시킨다.
-    private var isPresented: Binding<Bool> {
-        Binding(
-            get: { dialog != nil },
-            set: { newValue in
-                if !newValue {
-                    dialog = nil
-                }
-            }
-        )
-    }
-}
-
 public extension View {
-    /// 확인 다이얼로그를 표시한다.
+    /// 확인 다이얼로그를 화면 가운데 팝업(`appPopup` + `AppConfirmPopupLayout`)으로 띄운다.
+    /// 시스템 alert 대신 앱 팝업과 같은 카드·버튼을 쓴다. 딤으로는 닫히지 않고 버튼으로 닫는다.
+    /// VoiceOver 닫기 제스처는 취소 버튼과 같다.
     ///
     /// ```swift
     /// @State private var dialog: AppDialog?
@@ -174,16 +96,86 @@ public extension View {
     /// }
     /// .appDialog($dialog)
     /// ```
-    ///
-    /// - Parameter presentation: 기본값 `.confirmation`은 iPad·Mac에서 팝오버로 뜨며
-    ///   이 모디파이어가 붙은 뷰에 앵커된다. 트리거 버튼에서 먼 곳(화면 루트 등)에
-    ///   붙여야 하는 구조라면 `.alert`를 쓴다.
-    func appDialog(
-        _ dialog: Binding<AppDialog?>,
-        presentation: AppDialogPresentation = .confirmation
-    ) -> some View {
-        modifier(DialogModifier(dialog: dialog, presentation: presentation))
+    func appDialog(_ dialog: Binding<AppDialog?>) -> some View {
+        modifier(PopupModifier(
+            item: dialog,
+            key: { AnyHashable($0.id) },
+            dismissesOnBackgroundTap: false,
+            popupContent: { current in dialogContent(current, dialog: dialog) },
+            escape: { dialog.wrappedValue = nil }
+        ))
     }
+
+    private func dialogContent(_ current: AppDialog, dialog: Binding<AppDialog?>) -> some View {
+        AppConfirmPopupLayout(title: current.title, message: current.message) {
+            Button(current.cancelTitle) { dialog.wrappedValue = nil }
+                .buttonStyle(.appMuted)
+            if current.isDestructive {
+                Button(current.confirmTitle) {
+                    dialog.wrappedValue = nil
+                    current.onConfirm()
+                }
+                .buttonStyle(.appDestructive)
+            } else {
+                Button(current.confirmTitle) {
+                    dialog.wrappedValue = nil
+                    current.onConfirm()
+                }
+                .buttonStyle(.appPrimary(size: .sheet))
+            }
+        }
+    }
+
+    /// 버튼 하나("확인")로 닫는 안내 알럿을 화면 가운데 팝업으로 띄운다. 시스템 `alert` 대신 쓴다.
+    ///
+    /// 팝업 안에서 띄워도 된다(`AppPopupHost` 가 그 팝업 위에 쌓는다). 딤으로는 닫히지 않고 버튼으로 닫는다.
+    /// VoiceOver 닫기 제스처는 버튼을 누른 것과 같다. 떠 있는 동안 제목·설명이 바뀌면 새 내용으로 바꿔 띄운다.
+    ///
+    /// ```swift
+    /// .appAlert(
+    ///     String(localized: "저장하지 못했어요", bundle: .module),
+    ///     isPresented: isShowingFailure,
+    ///     message: viewModel.failure?.message
+    /// )
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - confirmTitle: `nil` 이면 "확인".
+    ///   - onConfirm: 버튼을 눌러 닫은 뒤 부른다. 바인딩에는 먼저 `false` 를 쓴다.
+    func appAlert(
+        _ title: String,
+        isPresented: Binding<Bool>,
+        message: String? = nil,
+        confirmTitle: String? = nil,
+        onConfirm: @escaping () -> Void = {}
+    ) -> some View {
+        let close = {
+            isPresented.wrappedValue = false
+            onConfirm()
+        }
+        // 문구를 항목으로 삼아, 떠 있는 동안 실패가 다른 실패로 바뀌면 새 문구로 다시 올린다.
+        return modifier(PopupModifier(
+            item: Binding(
+                get: { isPresented.wrappedValue ? AlertText(title: title, message: message) : nil },
+                set: { isPresented.wrappedValue = $0 != nil }
+            ),
+            key: { AnyHashable($0) },
+            dismissesOnBackgroundTap: false,
+            popupContent: { text in
+                AppConfirmPopupLayout(title: text.title, message: text.message) {
+                    Button(confirmTitle ?? DesignSystemStrings.confirm, action: close)
+                        .buttonStyle(.appPrimary(size: .sheet))
+                }
+            },
+            escape: close
+        ))
+    }
+}
+
+/// `appAlert` 가 띄운 문구. 바뀌면 다른 알럿으로 본다.
+private struct AlertText: Hashable {
+    let title: String
+    let message: String?
 }
 
 // MARK: - 오류 알럿
@@ -203,43 +195,33 @@ public struct AppAlertError: Identifiable {
     }
 }
 
-private struct ErrorAlertModifier: ViewModifier {
-    @Binding var error: AppAlertError?
+public extension View {
+    /// 오류 알럿을 화면 가운데 팝업으로 띄운다. 복구 가능한 오류라면 재시도 버튼이 함께 노출된다.
+    /// 딤으로는 닫히지 않는다. VoiceOver 닫기 제스처는 닫기(확인)와 같다.
+    func appErrorAlert(_ error: Binding<AppAlertError?>) -> some View {
+        modifier(PopupModifier(
+            item: error,
+            key: { AnyHashable($0.id) },
+            dismissesOnBackgroundTap: false,
+            popupContent: { current in errorContent(current, error: error) },
+            escape: { error.wrappedValue = nil }
+        ))
+    }
 
-    func body(content: Content) -> some View {
-        content.alert(
-            error?.title ?? "",
-            isPresented: isPresented,
-            presenting: error
-        ) { current in
+    private func errorContent(_ current: AppAlertError, error: Binding<AppAlertError?>) -> some View {
+        AppConfirmPopupLayout(title: current.title, message: current.message) {
             if let retry = current.retry {
-                Button(DesignSystemStrings.retry) { retry() }
-                Button(DesignSystemStrings.close, role: .cancel) {}
+                Button(DesignSystemStrings.close) { error.wrappedValue = nil }
+                    .buttonStyle(.appMuted)
+                Button(DesignSystemStrings.retry) {
+                    error.wrappedValue = nil
+                    retry()
+                }
+                .buttonStyle(.appPrimary(size: .sheet))
             } else {
-                Button(DesignSystemStrings.confirm, role: .cancel) {}
-            }
-        } message: { current in
-            if let message = current.message {
-                Text(message)
+                Button(DesignSystemStrings.confirm) { error.wrappedValue = nil }
+                    .buttonStyle(.appPrimary(size: .sheet))
             }
         }
-    }
-
-    private var isPresented: Binding<Bool> {
-        Binding(
-            get: { error != nil },
-            set: { newValue in
-                if !newValue {
-                    error = nil
-                }
-            }
-        )
-    }
-}
-
-public extension View {
-    /// 오류 알럿을 표시한다. 복구 가능한 오류라면 재시도 버튼이 함께 노출된다.
-    func appErrorAlert(_ error: Binding<AppAlertError?>) -> some View {
-        modifier(ErrorAlertModifier(error: error))
     }
 }

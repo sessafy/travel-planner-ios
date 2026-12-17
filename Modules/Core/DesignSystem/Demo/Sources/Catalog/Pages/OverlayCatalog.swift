@@ -24,6 +24,7 @@ struct OverlayCatalog: View {
     @State private var isSheetPresented = false
     @State private var isConfirmPopupPresented = false
     @State private var isInputPopupPresented = false
+    @State private var isNestedAlertPopupPresented = false
     @State private var isOffline = false
     @State private var isBannerVisible = true
 
@@ -116,8 +117,7 @@ struct OverlayCatalog: View {
 
             CatalogSection(title: "Dialog") {
                 VStack(spacing: theme.metrics.spacing.sm) {
-                    // 팝오버가 버튼에 앵커되도록 모디파이어를 트리거 옆에 붙인다.
-                    Button("삭제 확인 (팝오버)") {
+                    Button("삭제 확인") {
                         dialog = .delete(itemName: "샘플 항목") {
                             toast = .success("삭제했습니다")
                         }
@@ -125,12 +125,11 @@ struct OverlayCatalog: View {
                     .buttonStyle(.appSecondary)
                     .appDialog($dialog)
 
-                    // 앵커가 필요 없는 형태. 어디에 붙여도 화면 중앙에 뜬다.
-                    Button("변경 사항 취소 (알럿)") {
+                    Button("변경 사항 취소") {
                         centeredDialog = .discardChanges {}
                     }
                     .buttonStyle(.appSecondary)
-                    .appDialog($centeredDialog, presentation: .alert)
+                    .appDialog($centeredDialog)
 
                     Button("오류 알럿") {
                         error = AppAlertError(
@@ -139,6 +138,15 @@ struct OverlayCatalog: View {
                         )
                     }
                     .buttonStyle(.appSecondary)
+
+                    // 팝업 안에서 요청이 실패한 경우. 알럿이 팝업 위에 쌓이고, 닫으면 팝업이 남아 있어야 한다.
+                    Button("팝업 안에서 알럿") {
+                        isNestedAlertPopupPresented = true
+                    }
+                    .buttonStyle(.appSecondary)
+                    .appPopup(isPresented: $isNestedAlertPopupPresented) {
+                        NestedAlertPopupContent { isNestedAlertPopupPresented = false }
+                    }
                 }
             }
 
@@ -194,4 +202,21 @@ struct OverlayCatalog: View {
     OverlayCatalog()
         .theme(.standard)
         .preferredColorScheme(.dark)
+}
+
+/// 팝업 안에서 알럿을 띄우는 예. 호스트에 맡긴 팝업 내용은 띄우는 순간의 모습이라 알럿 상태를 스스로 든다.
+private struct NestedAlertPopupContent: View {
+    let onClose: () -> Void
+
+    @State private var isAlertPresented = false
+
+    var body: some View {
+        AppConfirmPopupLayout(title: "후보를 삭제할까요?", message: "삭제 요청이 실패하는 경우를 흉내 냅니다.") {
+            Button("닫기", action: onClose)
+                .buttonStyle(.appMuted)
+            Button("삭제") { isAlertPresented = true }
+                .buttonStyle(.appDestructive)
+        }
+        .appAlert("요청을 처리하지 못했어요", isPresented: $isAlertPresented, message: "잠시 후 다시 시도해주세요.")
+    }
 }

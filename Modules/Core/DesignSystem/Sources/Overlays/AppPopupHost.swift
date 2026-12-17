@@ -21,10 +21,15 @@ final class AppPopupHost {
         let presentationID: AnyHashable
         let content: AnyView
         let dismissesOnBackgroundTap: Bool
+        /// VoiceOver 닫기 제스처에 할 일. `nil` 이면 딤을 누른 것과 같다.
+        var escape: (() -> Void)?
         let dismiss: () -> Void
     }
 
-    /// 나중에 올린 팝업이 위다. 맨 위 하나만 그린다.
+    /// 나중에 올린 팝업이 위다. 모두 겹쳐 그리고 맨 위 하나만 터치와 VoiceOver 를 받는다.
+    ///
+    /// 아래 팝업도 그려 두는 건 팝업 안에서 띄운 팝업(요청 실패 알럿 등) 때문이다. 아래 팝업이 화면에서 빠지면
+    /// 그 안의 `appPopup` 이 사라진 것으로 보고 위 팝업을 내려 버린다.
     private(set) var entries: [Entry] = []
 
     var top: Entry? {
@@ -53,16 +58,41 @@ private struct PopupHostModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.appPopupHost, host)
             .overlay {
-                PopupOverlay(
-                    presentationID: host.top.map { AnyHashable([AnyHashable($0.id), $0.presentationID]) },
-                    dismissesOnBackgroundTap: host.top?.dismissesOnBackgroundTap ?? true,
-                    dismiss: { host.top?.dismiss() }
-                ) {
-                    host.top?.content
+                ZStack {
+                    ForEach(host.entries) { entry in
+                        PopupHostLayer(entry: entry, isTop: entry.id == host.top?.id)
+                            // 내릴 때는 층 전체가 흐려진다. 나타날 때의 카드 전환은 층 안의 `PopupOverlay` 가 맡는다.
+                            .transition(.opacity)
+                    }
                 }
+                .animation(.appSpring(), value: host.entries.map(\.id))
             }
+            // overlay 뒤에 넣어야 이 층이 그리는 팝업 안에도 닿는다. 앞에 두면 팝업 안에서 띄운 팝업(요청 실패 알럿)이
+            // 호스트를 못 찾아 카드 안에 갇혀 그려지거나, 바깥 호스트에 올라가 모달 아래로 숨는다.
+            .environment(\.appPopupHost, host)
+    }
+}
+
+/// 호스트에 올린 팝업 하나의 층(딤과 카드). 층마다 딤이 있어 위에 쌓인 팝업 뒤는 한 번 더 어두워진다.
+private struct PopupHostLayer: View {
+    let entry: AppPopupHost.Entry
+    let isTop: Bool
+
+    /// 층이 생기는 프레임에는 비워 두었다가 바로 채워, `PopupOverlay` 가 나타나는 전환을 그리게 한다.
+    @State private var isShown = false
+
+    var body: some View {
+        PopupOverlay(
+            presentationID: isShown ? AnyHashable([AnyHashable(entry.id), entry.presentationID]) : nil,
+            dismissesOnBackgroundTap: entry.dismissesOnBackgroundTap,
+            isActive: isTop,
+            escape: entry.escape,
+            dismiss: entry.dismiss
+        ) {
+            entry.content
+        }
+        .onAppear { isShown = true }
     }
 }
 

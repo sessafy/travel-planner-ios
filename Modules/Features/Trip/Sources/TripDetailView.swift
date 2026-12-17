@@ -61,15 +61,11 @@ public struct TripDetailView: View {
         .appPopup(item: $confirmation) { item in
             confirmationPopup(for: item)
         }
-        .alert(
+        .appAlert(
             String(localized: "요청을 처리하지 못했어요", bundle: .module),
             isPresented: isShowingFailure,
-            presenting: viewModel.failure
-        ) { _ in
-            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
-        } message: { failure in
-            Text(failure.message)
-        }
+            message: viewModel.failure?.message
+        )
     }
 
     private func failureBody(_ error: TripError) -> some View {

@@ -298,6 +298,34 @@ struct FlowComponentSnapshotTests {
         #expect(failure == nil, "\(failure ?? "")")
     }
 
+    /// 내용 카드 없이 만들면 일러스트·제목 묶음이 버튼 위 남는 높이의 40% 지점에 놓인다(08_2.4).
+    @Test("완료 화면 틀 - 내용 카드 없음", arguments: conditions)
+    func completionLayoutWithoutContent(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            AppCompletionLayout(
+                title: "여행을 만들었어요",
+                subtitle: "강릉 바다 보러 가자 · 강원 강릉 · 12.27 - 12.29",
+                onClose: {},
+                illustration: {
+                    AppIllustrationPlaceholder()
+                        .frame(width: 120, height: 95)
+                },
+                actions: {
+                    Button("카카오톡으로 초대하기") {}
+                        .buttonStyle(.appPrimary(size: .large))
+                    Button("나중에 하기") {}
+                        .buttonStyle(.appTextButton(role: .secondary))
+                }
+            ),
+            named: "AppCompletionLayout-noContent",
+            size: CGSize(width: 390, height: 700),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
     @Test("완료 화면 틀 - 제목 위 한 줄", arguments: conditions)
     func completionLayoutWithEyebrow(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
         let failure = Snapshot.compare(

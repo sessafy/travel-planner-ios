@@ -34,34 +34,22 @@ public struct TripInvitationView: View {
                     router.present(TripRoute.deletedTripNotice, style: .popup)
                 }
             }
-            .alert(
+            .appAlert(
                 String(localized: "참여하지 못했어요", bundle: .module),
                 isPresented: isShowingFailure,
-                presenting: viewModel.failure
-            ) { _ in
-                Button(String(localized: "확인", bundle: .module), role: .cancel) {}
-            } message: { failure in
-                Text(failure.message)
-            }
-            .alert(
+                message: viewModel.failure?.message
+            )
+            .appAlert(
                 String(localized: "일정을 불러오지 못했어요", bundle: .module),
                 isPresented: isShowingScheduleFailure,
-                presenting: viewModel.scheduleFailure
-            ) { _ in
-                Button(String(localized: "확인", bundle: .module), role: .cancel) {}
-            } message: { failure in
-                Text(failure.message)
-            }
+                message: viewModel.scheduleFailure?.message
+            )
             // 상세의 나가기 실패 알림과 같은 문구다.
-            .alert(
+            .appAlert(
                 String(localized: "요청을 처리하지 못했어요", bundle: .module),
                 isPresented: isShowingLeaveFailure,
-                presenting: viewModel.leaveFailure
-            ) { _ in
-                Button(String(localized: "확인", bundle: .module), role: .cancel) {}
-            } message: { failure in
-                Text(failure.message)
-            }
+                message: viewModel.leaveFailure?.message
+            )
     }
 
     private var isShowingLeaveFailure: Binding<Bool> {

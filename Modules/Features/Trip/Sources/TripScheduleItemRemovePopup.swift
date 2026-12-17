@@ -37,15 +37,11 @@ public struct TripScheduleItemRemovePopup: View {
             .buttonStyle(.appDestructive)
         }
         .disabled(viewModel.isRemoving)
-        .alert(
+        .appAlert(
             String(localized: "요청을 처리하지 못했어요", bundle: .module),
             isPresented: isShowingFailure,
-            presenting: viewModel.failure
-        ) { _ in
-            Button(String(localized: "확인", bundle: .module), role: .cancel) {}
-        } message: { failure in
-            Text(failure.message)
-        }
+            message: viewModel.failure?.message
+        )
         // 빼는 요청 중에 닫히면 결과(실패 안내)를 보일 곳이 사라진다.
         .popupDismissDisabled(viewModel.isRemoving)
     }
