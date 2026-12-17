@@ -6,7 +6,7 @@
 import Domain
 import Observation
 
-/// 계획자의 후보 추가 팝업이 쓰는 입력·추가 동작(결정 C8).
+/// 계획자의 후보 추가 팝업과 동행자의 장소 제안 화면이 함께 쓰는 입력·추가 동작(결정 C8).
 ///
 /// 열 때 기존 후보를 읽어 두고, 제출하면 같은 이름(`TripCandidateDuplicateFinder`)이 있는지 먼저 본다.
 /// 있으면 `.duplicate` 로 바꿔 화면이 안내를 띄우고, "추가하기"(`confirmDuplicate()`)를 누르면 입력값 그대로 더한다.
@@ -54,7 +54,7 @@ public final class TripCandidateFormViewModel {
         }
     }
 
-    /// "여행지 추가". 같은 이름이 있으면 묻고, 없으면 더한다.
+    /// "여행지 추가"·"제안하기". 같은 이름이 있으면 묻고, 없으면 더한다.
     public func submit() async {
         guard canSubmit else { return }
         if let duplicate = TripCandidateDuplicateFinder.match(name: name, in: existing ?? []) {

@@ -208,6 +208,8 @@ public struct TripCandidateReactionView: View {
                 }
             },
             actions: {
+                Button(String(localized: "가고 싶은 장소 제안하기", bundle: .module), action: suggestPlace)
+                    .buttonStyle(.appPrimary(size: .large))
                 // 후보가 없으면 돌아갈 카드가 없어 숨긴다.
                 if session.total > 0 {
                     Button(String(localized: "반응 수정하기", bundle: .module)) {
@@ -240,6 +242,10 @@ public struct TripCandidateReactionView: View {
                 isAdvancing = false
             }
         }
+    }
+
+    private func suggestPlace() {
+        router.push(TripRoute.suggestPlace(tripID: viewModel.tripID))
     }
 
     private var isShowingFailure: Binding<Bool> {

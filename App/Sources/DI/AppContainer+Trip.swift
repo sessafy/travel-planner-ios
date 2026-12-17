@@ -67,6 +67,8 @@ extension AppContainer {
             TripDeletedNoticePopup(router: router)
         case let .candidateReactions(tripID):
             TripCandidateReactionView(viewModel: reactionViewModel(tripID: tripID), router: router)
+        case let .suggestPlace(tripID):
+            TripPlaceSuggestView(viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.pop() }))
         case .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:
             makeCandidateView(for: route, router: router)
         case .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule,
@@ -110,7 +112,7 @@ extension AppContainer {
                 }),
                 router: router
             )
-        case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions,
+        case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions, .suggestPlace,
              .cancelConfirmation, .pickCandidates, .confirmSchedule, .confirmUnavailable, .confirmed, .shareSchedule,
              .removeScheduleItem:
             // `makeView(for:router:)` 가 직접 그리거나 일정 쪽으로 넘긴다. 여기로 오지 않는다.
@@ -155,7 +157,7 @@ extension AppContainer {
             TripConfirmedView(viewModel: confirmedViewModel(id: id), router: router, sharer: kakaoSharer)
         case let .shareSchedule(id):
             TripScheduleSharePopup(viewModel: confirmedViewModel(id: id), router: router, sharer: kakaoSharer)
-        case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions,
+        case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions, .suggestPlace,
              .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:
             // `makeView(for:router:)` 가 직접 그린다. 여기로 오지 않는다.
             EmptyView()
@@ -201,7 +203,7 @@ extension AppContainer {
         )
     }
 
-    /// 계획자의 후보 추가 팝업이 쓴다.
+    /// 계획자의 후보 추가 팝업과 동행자의 장소 제안이 함께 쓴다.
     private func candidateFormViewModel(tripID: TripID, onAdded: @escaping () -> Void) -> TripCandidateFormViewModel {
         TripCandidateFormViewModel(tripID: tripID, candidateRepository: candidateRepository, onAdded: onAdded)
     }
