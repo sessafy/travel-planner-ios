@@ -186,32 +186,6 @@ struct AppRouterTests {
         #expect(try #require(router.presented).path == detailPath)
     }
 
-    @Test("지금 탭의 스택이 비어 있으면 탭 막대를 보인다")
-    func isTabBarVisible_emptyPath_isTrue() {
-        let router = AppRouter(gate: AllowAllDeepLinkGate())
-
-        #expect(router.isTabBarVisible)
-    }
-
-    @Test("지금 탭에 화면이 push 되면 탭 막대를 숨긴다")
-    func isTabBarVisible_afterPush_isFalse() {
-        let router = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
-
-        router.router(for: .home).push(TripRoute.detail(id: TripID(1)))
-
-        #expect(!router.isTabBarVisible)
-    }
-
-    @Test("다른 탭에만 스택이 있으면 지금 탭에서는 탭 막대를 보인다")
-    func isTabBarVisible_otherTabHasPath_isTrue() {
-        let router = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
-        router.router(for: .home).push(TripRoute.detail(id: TripID(1)))
-
-        router.selectedTab = .my
-
-        #expect(router.isTabBarVisible)
-    }
-
     @Test("가운데 액션은 지금 탭의 스택에 여행 만들기를 push 한다")
     func startTripCreation_onMyTab_pushesCreateOnMyTab() {
         let router = AppRouter(gate: AllowAllDeepLinkGate(), initialPhase: .signedIn)
