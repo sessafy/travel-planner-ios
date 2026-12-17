@@ -69,8 +69,7 @@ public struct TripCandidateEditPopup: View {
                 name: $viewModel.name,
                 address: $viewModel.address,
                 memo: $viewModel.memo,
-                memoPlaceholder: String(localized: "같이 보고 싶은 이유를 적어주세요", bundle: .module),
-                style: .boxed
+                memoPlaceholder: String(localized: "같이 보고 싶은 이유를 적어주세요", bundle: .module)
             )
             .disabled(viewModel.isSaving)
             Button(String(localized: "저장", bundle: .module)) {

@@ -286,9 +286,10 @@ public extension ColorTokens {
         separator: fixed(ColorPalette.neutral100),
 
         accent: fixed(ColorPalette.brand300),
-        // 시안에 눌림·비활성 상태가 없다. 눌림은 한 단계 짙게, 비활성은 한 단계 옅게 정했다.
+        // 시안에 눌림 상태가 없어 한 단계 짙게 정했다.
         accentPressed: fixed(ColorPalette.brand400),
-        accentDisabled: fixed(ColorPalette.brand100),
+        // 디자인 최종(17_5.2)의 비활성 "일정 확정하기"는 회색 채움에 Gray 400 글자다.
+        accentDisabled: fixed(ColorPalette.neutral150),
         accentSubtle: fixed(ColorPalette.brand50),
         onAccent: fixed(ColorPalette.brand900),
         accentText: fixed(ColorPalette.brand600),

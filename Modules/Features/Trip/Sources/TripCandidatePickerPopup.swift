@@ -10,7 +10,7 @@ import SwiftUI
 /// 일정에 넣을 후보를 고르는 팝업(디자인 최종 5.3). 반응 좋은 순으로 늘어놓고 여러 곳을 고른다.
 ///
 /// 후보와 일정은 `TripCandidatePickerViewModel` 이 읽는다. 그날 일정에 이미 있는 후보는 고를 수 없고
-/// 오른쪽에 "이 날 일정에 넣었어요"를 붙인다. "n곳 추가"는 일정에 넣은 뒤 팝업을 닫는다(`onAdded`).
+/// 오른쪽에 "이 날 일정에 있어요"를 붙인다. "n곳 추가"는 일정에 넣은 뒤 팝업을 닫는다(`onAdded`).
 /// 실패하면 알림을 띄운다. 넣는 중에는 닫기와 버튼을 막는다.
 public struct TripCandidatePickerPopup: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
@@ -114,7 +114,7 @@ public struct TripCandidatePickerPopup: View {
             .toggleStyle(.appCheckbox(alignment: .leading))
             .disabled(isScheduled || viewModel.isAdding)
             if isScheduled {
-                Text(String(localized: "이 날 일정에 넣었어요", bundle: .module))
+                Text(String(localized: "이 날 일정에 있어요", bundle: .module))
                     .appText(\.caption, color: \.accentText)
                     .fixedSize()
             }

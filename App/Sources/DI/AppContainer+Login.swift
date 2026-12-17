@@ -51,6 +51,8 @@ extension AppContainer {
             ))
         case .withdrawnAccount:
             WithdrawnAccountPopup(router: router)
+        case .serviceTerms:
+            ServiceTermsView(viewModel: ServiceTermsViewModel(termsRepository: termsRepository), router: router)
         }
     }
 }

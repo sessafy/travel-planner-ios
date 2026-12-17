@@ -15,6 +15,8 @@ let project = Project.feature(
         .module(.designSystem),
         // 내 정보·프로필 Repository, 탈퇴용 인증 Repository 와 소셜 자격 증명 프로토콜. SDK 는 App 의 어댑터만 안다.
         .module(.domain),
+        // "약관 및 정책"은 Login 의 서비스 이용약관 시트를 Route 로만 연다. Login 구현은 import 하지 않는다.
+        .module(.featureInterface("Login")),
         .module(.navigation),
     ],
     testDependencies: [

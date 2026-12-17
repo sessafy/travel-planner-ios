@@ -8,7 +8,7 @@ import Domain
 import Navigation
 import SwiftUI
 
-/// 확정 완료 화면(시안 86:1970). 확정 확인 시트에서 전체 화면 모달로 뜬다.
+/// 확정 완료 화면(시안 86:1970). 확정 팝업을 닫고 상세 위에 push 된다. 닫기·"확정 일정 보기"는 상세로 돌아간다.
 ///
 /// 요약과 초대 링크는 `TripConfirmedViewModel` 이 서버의 여행·일정에서 만든다(결정 S9).
 /// 카카오톡 공유는 SDK 가 없어 동작하지 않는다. 링크 복사는 초대 화면과 같은 `TripClipboard` 로 초대 링크를 쓴다.
@@ -32,6 +32,7 @@ public struct TripConfirmedView: View {
     public var body: some View {
         content
             .toolbar(.hidden, for: .navigationBar)
+            .navigationBarBackButtonHidden()
             .task { await viewModel.load() }
     }
 
@@ -39,7 +40,7 @@ public struct TripConfirmedView: View {
     private var content: some View {
         switch viewModel.state {
         case .loading:
-            TripModalLoadingView(onClose: router.dismiss)
+            TripModalLoadingView(onClose: router.pop)
         case .loaded:
             if let trip = viewModel.trip, let invite = viewModel.invite {
                 loadedBody(trip: trip, invite: invite)
@@ -53,7 +54,7 @@ public struct TripConfirmedView: View {
         AppCompletionLayout(
             title: String(localized: "여행 계획을 확정했어요", bundle: .module),
             subtitle: String(localized: "동행자는 같은 초대 링크로\n확정된 일정을 볼 수 있어요", bundle: .module),
-            onClose: router.dismiss,
+            onClose: router.pop,
             illustration: {
                 AppIllustrationImage(.boba)
                     .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
@@ -71,14 +72,14 @@ public struct TripConfirmedView: View {
                 .buttonStyle(.appPrimary(size: .large))
                 Button(String(localized: "링크 복사", bundle: .module)) { clipboard.copy(invite.inviteLink) }
                     .buttonStyle(.appSecondary(size: .large))
-                Button(String(localized: "확정 일정 보기", bundle: .module), action: router.dismiss)
+                Button(String(localized: "확정 일정 보기", bundle: .module), action: router.pop)
                     .buttonStyle(.appTextButton)
             }
         )
         .copyFeedback(clipboard)
     }
 
-    /// 읽기 실패. 없는 여행이 아니면 다시 시도할 수 있다. 확정은 이미 끝났으므로 닫아도 된다.
+    /// 읽기 실패. 없는 여행이 아니면 다시 시도할 수 있다. 확정은 이미 끝났으므로 상세로 돌아가도 된다.
     private func failureBody(_ error: TripError) -> some View {
         VStack(spacing: Layout.failureSpacing) {
             Text(error.message)
@@ -90,7 +91,7 @@ public struct TripConfirmedView: View {
                 }
                 .buttonStyle(.appPrimary(size: .large))
             }
-            Button(String(localized: "닫기", bundle: .module), action: router.dismiss)
+            Button(String(localized: "닫기", bundle: .module), action: router.pop)
                 .buttonStyle(.appSecondary(size: .large))
         }
         .padding(.horizontal, Layout.failureHorizontalPadding)

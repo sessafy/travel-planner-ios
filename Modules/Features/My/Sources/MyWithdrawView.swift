@@ -111,7 +111,8 @@ public struct MyWithdrawView: View {
         .buttonStyle(.appPrimary(size: .large))
         .disabled(!isConfirmed || viewModel.isWithdrawing)
         .padding(.horizontal, Layout.footerHorizontalPadding)
-        .padding(.vertical, Layout.footerVerticalPadding)
+        .padding(.top, Layout.footerTopPadding)
+        .padding(.bottom, Layout.footerBottomPadding)
         .background(theme.colors.background)
     }
 
@@ -131,7 +132,9 @@ public struct MyWithdrawView: View {
         static let bulletSpacing: CGFloat = 8
         static let confirmTopSpacing: CGFloat = 42
         static let footerHorizontalPadding: CGFloat = 20
-        static let footerVerticalPadding: CGFloat = 8
+        static let footerTopPadding: CGFloat = 8
+        /// 안전 영역 위 여백. 디자인 최종보다 조금 넉넉하게 둔다.
+        static let footerBottomPadding: CGFloat = 16
     }
 }
 

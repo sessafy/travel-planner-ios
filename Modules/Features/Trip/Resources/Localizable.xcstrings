@@ -126,12 +126,6 @@
     "DAY %lld": {
       "extractionState": "manual"
     },
-    "가고 싶은 곳을\n제안해주세요": {
-      "extractionState": "manual"
-    },
-    "가고 싶은 장소 제안하기": {
-      "extractionState": "manual"
-    },
     "강릉 바다 보러 가자": {
       "extractionState": "manual"
     },
@@ -160,9 +154,6 @@
       "extractionState": "manual"
     },
     "같은 이름의 후보가 이미 있어요": {
-      "extractionState": "manual"
-    },
-    "같이 가고 싶은 이유를 적어주세요": {
       "extractionState": "manual"
     },
     "같이 보고 싶은 이유를 적어주세요": {
@@ -492,7 +483,7 @@
     "의견 받는 중": {
       "extractionState": "manual"
     },
-    "이 날 일정에 넣었어요": {
+    "이 날 일정에 있어요": {
       "extractionState": "manual"
     },
     "이 여행이 내 목록에서 사라져요. 다시 참여하려면 초대를 다시 받아야 해요.": {
@@ -561,9 +552,6 @@
     "장소 정보를 직접 입력해주세요.": {
       "extractionState": "manual"
     },
-    "장소 제안": {
-      "extractionState": "manual"
-    },
     "장소명 *": {
       "extractionState": "manual"
     },
@@ -577,15 +565,6 @@
       "extractionState": "manual"
     },
     "점심은 여기서 회": {
-      "extractionState": "manual"
-    },
-    "제안하기": {
-      "extractionState": "manual"
-    },
-    "제안한 장소도 모두의 반응을 받아요": {
-      "extractionState": "manual"
-    },
-    "제안한 후보는 계획자만 수정·삭제할 수 있어요": {
       "extractionState": "manual"
     },
     "종료일": {
@@ -604,9 +583,6 @@
       "extractionState": "manual"
     },
     "주소": {
-      "extractionState": "manual"
-    },
-    "주소를 입력해주세요": {
       "extractionState": "manual"
     },
     "지역": {
@@ -633,7 +609,7 @@
     "참여하기": {
       "extractionState": "manual"
     },
-    "참여하면 후보에 좋아요·별로를 남기고\n가고 싶은 장소를 제안할 수 있어요": {
+    "참여하면 후보에 좋아요·별로를 남길 수 있어요": {
       "extractionState": "manual"
     },
     "참여하지 못했어요": {

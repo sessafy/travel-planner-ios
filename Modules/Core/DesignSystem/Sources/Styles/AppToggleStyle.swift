@@ -102,8 +102,8 @@ public struct AppCheckboxToggleStyle: ToggleStyle {
 private struct AppCheckboxContent: View {
     private enum Layout {
         static let boxSize: CGFloat = 22
-        /// 상자 안 체크 표시가 차지하는 비율.
-        static let checkmarkRatio: CGFloat = 0.55
+        /// 원 안 체크 표시가 차지하는 비율.
+        static let checkmarkRatio: CGFloat = 0.5
     }
 
     let configuration: ToggleStyleConfiguration
@@ -135,13 +135,16 @@ private struct AppCheckboxContent: View {
         }
     }
 
+    /// 디자인 최종(03_1.3, 18_5.3, 38_8.3)의 원형 체크. 켜지면 Lilac 400 채움에 흰 체크, 꺼지면 회색 테두리만 있다.
     private var box: some View {
-        RoundedRectangle(cornerRadius: theme.metrics.radius.xs, style: .continuous)
-            .fill(configuration.isOn ? theme.colors.accent : Color.clear)
+        Circle()
+            .fill(configuration.isOn ? theme.colors.accentBorder : Color.clear)
             .frame(width: Layout.boxSize, height: Layout.boxSize)
             .overlay {
-                RoundedRectangle(cornerRadius: theme.metrics.radius.xs, style: .continuous)
-                    .strokeBorder(borderColor, lineWidth: theme.metrics.border.thick)
+                if !configuration.isOn {
+                    Circle()
+                        .strokeBorder(theme.colors.borderStrong, lineWidth: theme.metrics.border.regular)
+                }
             }
             .overlay {
                 if configuration.isOn {
@@ -149,16 +152,13 @@ private struct AppCheckboxContent: View {
                         .font(.system(size: Layout.boxSize * Layout.checkmarkRatio, weight: .bold))
                         // 켜짐 여부는 Toggle 이 값으로 읽어 주므로 표시 자체는 장식이다.
                         .accessibilityHidden(true)
-                        .foregroundStyle(theme.colors.onAccent)
+                        // 채움 위 흰 체크. 라이트·다크 모두 흰색인 `controlKnob` 을 쓴다.
+                        .foregroundStyle(theme.colors.controlKnob)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
-            .opacity(isEnabled ? 1 : StateOpacity.disabled)
-    }
-
-    private var borderColor: Color {
-        guard isEnabled else { return theme.colors.border }
-        return configuration.isOn ? theme.colors.accent : theme.colors.borderStrong
+            // 꺼진 원은 비활성이어도 시안(18_5.3 "이 날 일정에 있어요")처럼 테두리를 그대로 보인다.
+            .opacity(isEnabled || !configuration.isOn ? 1 : StateOpacity.disabled)
     }
 }
 

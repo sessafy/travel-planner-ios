@@ -6,37 +6,20 @@
 import DesignSystem
 import SwiftUI
 
-/// 장소명·주소·메모 입력 3개. 계획자의 후보 추가·수정 팝업과 동행자의 장소 제안이 함께 쓴다(계획 D12).
-///
-/// 팝업(3.2 추가, 3.5 수정)은 테두리 상자 입력칸(`.boxed`), 장소 제안(7.5)은 밑줄 입력칸(`.underline`)이다.
+/// 장소명·주소·메모 입력 3개. 계획자의 후보 추가·수정 팝업(3.2·3.5)이 함께 쓴다(계획 D12).
 /// 플레이스홀더는 화면마다 문구가 달라 받는다.
 struct TripPlaceFormFields: View {
-    enum Style {
-        case underline
-        case boxed
-    }
-
     @Binding var name: String
     @Binding var address: String
     @Binding var memo: String
     var addressPlaceholder = ""
     let memoPlaceholder: String
-    var style = Style.underline
 
     var body: some View {
-        switch style {
-        case .underline:
-            VStack(alignment: .leading, spacing: Layout.underlineFieldSpacing) {
-                AppUnderlineTextField(label: Self.nameLabel, text: $name)
-                AppUnderlineTextField(label: Self.addressLabel, text: $address, placeholder: addressPlaceholder)
-                AppUnderlineTextField(label: Self.memoLabel, text: $memo, placeholder: memoPlaceholder)
-            }
-        case .boxed:
-            VStack(alignment: .leading, spacing: Layout.boxedFieldSpacing) {
-                AppTextField(title: Self.nameLabel, placeholder: "", text: $name)
-                AppTextField(title: Self.addressLabel, placeholder: addressPlaceholder, text: $address)
-                TripMemoField(title: Self.memoLabel, placeholder: memoPlaceholder, text: $memo)
-            }
+        VStack(alignment: .leading, spacing: Layout.fieldSpacing) {
+            AppTextField(title: Self.nameLabel, placeholder: "", text: $name)
+            AppTextField(title: Self.addressLabel, placeholder: addressPlaceholder, text: $address)
+            TripMemoField(title: Self.memoLabel, placeholder: memoPlaceholder, text: $memo)
         }
     }
 
@@ -58,9 +41,7 @@ struct TripPlaceFormFields: View {
     }
 
     private enum Layout {
-        /// 장소 제안 화면의 섹션 간격과 같다.
-        static let underlineFieldSpacing: CGFloat = 24
         /// 팝업 시안(3.2·3.5): 입력칸 사이 16.
-        static let boxedFieldSpacing: CGFloat = 16
+        static let fieldSpacing: CGFloat = 16
     }
 }

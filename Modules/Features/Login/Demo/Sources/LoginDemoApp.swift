@@ -42,6 +42,7 @@ struct LoginDemoApp: App {
                     }
                     Button("약관 동의(재동의)") { router.push(LoginRoute.termsAgreement(.reagreement)) }
                     Button("탈퇴 계정 차단 팝업") { router.present(LoginRoute.withdrawnAccount, style: .popup) }
+                    Button("서비스 이용약관 시트") { router.present(LoginRoute.serviceTerms, style: .sheet) }
                 }
                 .navigationTitle("Login Demo")
                 .navigationDestination(for: LoginRoute.self) { route in
@@ -88,6 +89,8 @@ struct LoginDemoApp: App {
             ))
         case .withdrawnAccount:
             WithdrawnAccountPopup(router: router)
+        case .serviceTerms:
+            ServiceTermsView(viewModel: ServiceTermsViewModel(termsRepository: StubTermsRepository()), router: router)
         }
     }
 

@@ -6,7 +6,7 @@
 import Testing
 @testable import Trip
 
-/// 후보 추가 시트와 장소 제안이 함께 쓰는 장소명 빈 값 판정.
+/// 후보 추가·수정 팝업이 함께 쓰는 장소명 빈 값 판정.
 @Suite("장소 입력 폼")
 struct TripPlaceFormFieldsTests {
     @Test(arguments: ["", "   ", "\n\t "])

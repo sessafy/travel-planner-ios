@@ -104,7 +104,7 @@ private struct PrimaryButtonContent: View {
 
         configuration.label
             .appText(size.fontKeyPath)
-            .foregroundStyle(theme.colors.onAccent)
+            .foregroundStyle(isEnabled ? theme.colors.onAccent : theme.colors.textDisabled)
             .padding(.horizontal, size.horizontalPadding(metrics))
             .frame(maxWidth: isFullWidth ? .infinity : nil)
             // 글자가 커져 두 줄이 되어도 위아래가 붙지 않도록 최소 여백을 둔다.

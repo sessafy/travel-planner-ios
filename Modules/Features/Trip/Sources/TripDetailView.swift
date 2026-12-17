@@ -387,7 +387,8 @@ private struct TripDetailContent: View {
                 }
             }
             .padding(.horizontal, Layout.ctaHorizontalPadding)
-            .padding(.vertical, Layout.ctaVerticalPadding)
+            .padding(.top, Layout.ctaTopPadding)
+            .padding(.bottom, Layout.ctaBottomPadding)
             .background(theme.colors.background)
         }
     }
@@ -413,7 +414,8 @@ private struct TripDetailContent: View {
                     .disabled(isScheduleEmpty)
             }
             .padding(.horizontal, Layout.ctaHorizontalPadding)
-            .padding(.vertical, Layout.ctaVerticalPadding)
+            .padding(.top, Layout.ctaTopPadding)
+            .padding(.bottom, Layout.ctaBottomPadding)
             .background(theme.colors.background)
         }
     }
@@ -441,7 +443,9 @@ private struct TripDetailContent: View {
         static let contentTopPadding: CGFloat = 18
         static let bottomPadding: CGFloat = 16
         static let ctaHorizontalPadding: CGFloat = 20
-        static let ctaVerticalPadding: CGFloat = 8
+        static let ctaTopPadding: CGFloat = 8
+        /// 안전 영역 위 여백. 디자인 최종보다 조금 넉넉하게 둔다.
+        static let ctaBottomPadding: CGFloat = 16
         static let noticeSpacing: CGFloat = 16
         /// 시안 5.2: 확정 안내와 버튼 사이.
         static let ctaHintSpacing: CGFloat = 12

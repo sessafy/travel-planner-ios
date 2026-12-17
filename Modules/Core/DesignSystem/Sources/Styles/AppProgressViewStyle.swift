@@ -10,14 +10,15 @@ import SwiftUI
 /// `fractionCompleted`가 `nil`이면 불확정 상태이므로 좌우로 움직이는 인디케이터를 보여준다.
 public struct AppLinearProgressViewStyle: ProgressViewStyle {
     public init(
-        tint: KeyPath<ColorTokens, Color> = \.accentText,
+        tint: KeyPath<ColorTokens, Color> = \.accentBorder,
         showsPercentage: Bool = false
     ) {
         self.tint = tint
         self.showsPercentage = showsPercentage
     }
 
-    public var tint: KeyPath<ColorTokens, Color> = \.accentText
+    /// 채움 색. 디자인 최종(30_7.3)의 진행 막대는 Lilac 400 채움에 Lilac 100 트랙이다.
+    public var tint: KeyPath<ColorTokens, Color> = \.accentBorder
     public var showsPercentage: Bool = false
 
     public func makeBody(configuration: Configuration) -> some View {
@@ -85,7 +86,7 @@ private struct AppLinearProgressContent: View {
             let fillWidth = fillWidth(in: totalWidth)
 
             ZStack(alignment: .leading) {
-                trackShape.fill(theme.colors.surfaceMuted)
+                trackShape.fill(theme.colors.accentBadge)
 
                 trackShape
                     .fill(theme.colors[keyPath: tint])
@@ -136,7 +137,7 @@ public extension ProgressViewStyle where Self == AppLinearProgressViewStyle {
     }
 
     static func appLinear(
-        tint: KeyPath<ColorTokens, Color> = \.accentText,
+        tint: KeyPath<ColorTokens, Color> = \.accentBorder,
         showsPercentage: Bool = false
     ) -> AppLinearProgressViewStyle {
         AppLinearProgressViewStyle(tint: tint, showsPercentage: showsPercentage)
