@@ -8,7 +8,7 @@ import Domain
 import Navigation
 import SwiftUI
 
-/// 확정 완료 화면(시안 86:1970). 확정 팝업을 닫고 상세 위에 push 된다. 닫기·"확정 일정 보기"는 상세로 돌아간다.
+/// 확정 완료 화면(시안 86:1970). 확정 팝업을 닫고 상세 위에 push 된다. X 는 홈으로, "확정 일정 보기"는 상세로 돌아간다.
 ///
 /// 요약과 초대 링크는 `TripConfirmedViewModel` 이 서버의 여행·일정에서 만든다(결정 S9).
 /// 카카오톡 공유는 App 이 주입한 `sharer` 로 보낸다. 링크 복사는 초대 화면과 같은 `TripClipboard` 로 초대 링크를 쓴다.
@@ -48,7 +48,7 @@ public struct TripConfirmedView: View {
     private var content: some View {
         switch viewModel.state {
         case .loading:
-            TripModalLoadingView(onClose: router.pop)
+            TripModalLoadingView(onClose: close)
         case .loaded:
             if let trip = viewModel.trip, let invite = viewModel.invite {
                 loadedBody(trip: trip, invite: invite)
@@ -62,7 +62,7 @@ public struct TripConfirmedView: View {
         AppCompletionLayout(
             title: String(localized: "여행 계획을 확정했어요", bundle: .module),
             subtitle: String(localized: "동행자는 같은 초대 링크로\n확정된 일정을 볼 수 있어요", bundle: .module),
-            onClose: router.pop,
+            onClose: close,
             illustration: {
                 AppIllustrationImage(.boba)
                     .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
@@ -113,6 +113,11 @@ public struct TripConfirmedView: View {
                 .appText(\.bodySmall, color: \.textBody)
         }
         .multilineTextAlignment(.leading)
+    }
+
+    /// X 는 홈(탭 루트)으로 돌아간다. 초대 화면(`TripInviteView`)의 X 와 같다.
+    private func close() {
+        router.popToRoot()
     }
 
     private enum Layout {
