@@ -25,6 +25,8 @@ struct HomeEmptyContent: View {
             Text(String(localized: "여행을 만들고 친구를 초대해\n함께 갈 곳을 정해보세요", bundle: .module))
                 .appText(\.bodySmall, color: \.textSecondary)
                 .multilineTextAlignment(.center)
+                // 아래 안내 문구와 같은 이유로, 말줄임 대신 줄바꿈해 높이를 늘린다.
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Layout.subtitleTopSpacing)
             Button(String(localized: "새 여행 만들기", bundle: .module)) {
                 router.push(TripRoute.create)
@@ -35,6 +37,8 @@ struct HomeEmptyContent: View {
             Text(String(localized: "초대 링크를 받았다면, 앱 설치 후\n받은 링크를 한 번 더 눌러주세요", bundle: .module))
                 .appText(\.caption, color: \.textSecondary)
                 .multilineTextAlignment(.center)
+                // 스크롤 안 Spacer 사이에서 높이가 눌려 말줄임되지 않도록, 넘치는 줄은 줄바꿈해 높이를 늘린다.
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Layout.noticeTopSpacing)
         }
         .frame(maxWidth: .infinity)
