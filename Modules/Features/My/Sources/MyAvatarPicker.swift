@@ -8,7 +8,7 @@ import SwiftUI
 
 /// "단색" 6칸과 "캐릭터" 6칸으로 아바타를 고르는 행 묶음(시안 37_8.2).
 ///
-/// 시안에는 칸 위의 선택 표시가 없다. 고른 아바타는 화면 위 큰 아바타로 보이고, VoiceOver 에는 선택됨으로 알린다.
+/// 고른 칸은 강조 테두리로 구분하고(시안 37_8.2), VoiceOver 에는 선택됨으로 알린다.
 struct MyAvatarPicker: View {
     @Binding var selection: MyAvatar
 
@@ -52,12 +52,17 @@ struct MyAvatarPicker: View {
         } label: {
             MyAvatarView(avatar: avatar, diameter: Layout.diameter)
                 .overlay {
-                    // 캐릭터는 흰 바탕 그림이라 옅은 테두리로 칸을 구분한다. 단색은 테두리가 없다(시안).
-                    if case .character = avatar {
+                    if isSelected {
+                        // 고른 칸은 단색·캐릭터 모두 강조 테두리로 구분한다. 안쪽에 그려 칸 크기는 그대로다.
+                        Circle()
+                            .strokeBorder(theme.colors.accentBorder, lineWidth: theme.metrics.border.thick)
+                    } else if case .character = avatar {
+                        // 캐릭터는 흰 바탕 그림이라 옅은 테두리로 칸을 구분한다. 단색은 테두리가 없다(시안).
                         Circle()
                             .strokeBorder(theme.colors.borderStrong, lineWidth: theme.metrics.border.regular)
                     }
                 }
+                .animation(.easeOut(duration: Layout.selectionAnimationSeconds), value: isSelected)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(avatar.accessibilityName)
@@ -69,6 +74,7 @@ struct MyAvatarPicker: View {
         static let minimumSpacing: CGFloat = 4
         static let titleSpacing: CGFloat = 10
         static let groupSpacing: CGFloat = 16
+        static let selectionAnimationSeconds: Double = 0.15
     }
 }
 
