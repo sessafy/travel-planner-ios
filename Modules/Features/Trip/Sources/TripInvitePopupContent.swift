@@ -9,12 +9,11 @@ import SwiftUI
 
 /// 친구 초대 팝업의 카드 내용(Figma「디자인 최종」33_7.6). 카드와 딤은 띄우는 쪽이 `appPopup` 으로 그린다.
 ///
-/// 제목·닫기, 남은 자리 안내, 여행 카드(이름·지역·기간·멤버·링크), 카카오톡 초대·링크 복사 버튼 순이다.
+/// 제목·닫기, 남은 자리 안내, 여행 카드(이름·지역·기간·멤버), 카카오톡 초대 버튼 순이다.
 /// 여행을 읽는 동안에는 같은 제목 아래 진행 표시를, 실패하면 안내와 다시 시도를 보인다.
 struct TripInvitePopupContent: View {
     let state: TripInviteLoadState
     let kakaoShare: TripKakaoShare
-    let onCopyLink: (String) -> Void
     let onRetry: () -> Void
     let onClose: () -> Void
 
@@ -31,7 +30,6 @@ struct TripInvitePopupContent: View {
                 tripCard(invite)
                 VStack(spacing: theme.metrics.spacing.sm) {
                     TripKakaoButton(size: .sheet, share: kakaoShare, message: .invitation(invite))
-                    TripPopupCopyLinkButton { onCopyLink(invite.inviteLink) }
                     TripShareFailureText(share: kakaoShare)
                 }
             case let .failed(error):
@@ -81,11 +79,6 @@ struct TripInvitePopupContent: View {
                 .appText(\.bodyMediumStrong, color: \.textPrimary)
             Text(invite.cardSummary)
                 .appText(\.caption, color: \.textSecondary)
-            Text(invite.inviteLink)
-                .appText(\.bodyMediumStrong, color: \.accentText)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .padding(.top, theme.metrics.spacing.xs)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(theme.metrics.spacing.lg)
