@@ -85,6 +85,8 @@ public extension InfoPlist {
             "API_BASE_URL": "$(API_BASE_URL)",
             "LOG_LEVEL": "$(LOG_LEVEL)",
             "UILaunchScreen": [:],
+            // Tuist 기본값은 `armv7` 이다. iOS 11 이후 바이너리는 arm64 뿐이라 그대로 두면 업로드 검증에 걸린다.
+            "UIRequiredDeviceCapabilities": ["arm64"],
         ]
         for key in AppConstants.clientKeys {
             plist[key] = .string("$(\(key))")

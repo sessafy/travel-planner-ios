@@ -21,7 +21,10 @@ public enum AppConstants {
     public static let bundleIDPrefix = "com.kyh"
     public static let organizationName = "kyh"
     public static let deploymentTargets: DeploymentTargets = .iOS("17.0")
-    public static let destinations: Destinations = .iOS
+    /// iPhone 전용이다. `.iOS` 는 iPad·Mac(Designed for iPad)·Vision Pro 까지 포함하므로 쓰지 않는다.
+    ///
+    /// iPad 를 넣으면 iPad 아이콘·전 방향 지원·멀티태스킹 요건이 업로드 검증에 함께 걸린다.
+    public static let destinations: Destinations = [.iPhone]
     /// 앱의 커스텀 URL 스킴(`travelplanner://home/items/42`). `Scripts/rename.sh` 가 앱 이름 소문자로 바꾼다.
     ///
     /// 앱 타깃의 Info.plist(`CFBundleURLTypes`)에만 등록한다. 데모 앱은 등록하지 않는다.
