@@ -5,9 +5,9 @@
 // 공통 값은 Tuist/ProjectDescriptionHelpers 쪽 Swift 코드에 있다.
 
 // MARK: - App identity
-// APP_NAME 은 Tuist 설정(AppConstants.appName)에서 온다.
+// APP_NAME(AppConstants.appName)은 타깃·번들 ID 용 영문 이름이다. 홈 화면 이름은 서비스명 "위디"를 따로 쓴다.
 
-APP_DISPLAY_NAME = $(APP_NAME)
+APP_DISPLAY_NAME = 위디
 BUNDLE_ID_SUFFIX =
 
 // MARK: - Versioning
