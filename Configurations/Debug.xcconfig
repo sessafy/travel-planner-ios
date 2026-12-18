@@ -9,9 +9,9 @@
 // MARK: - App identity
 // [임시: 출시 후 되돌림] 출시 전까지 개발 빌드도 Release 와 같은 번들 ID 를 쓴다.
 // 그래서 정식 앱과 나란히 설치되지 않는다. 출시 후 BUNDLE_ID_SUFFIX = .dev 로 되돌린다(README '번들 ID 접미사').
-// APP_NAME 은 Tuist 설정(AppConstants.appName)에서 온다.
+// APP_NAME(AppConstants.appName)은 타깃·번들 ID 용 영문 이름이다. 홈 화면 이름은 서비스명 "위디"를 따로 쓴다.
 
-APP_DISPLAY_NAME = $(APP_NAME) Dev
+APP_DISPLAY_NAME = 위디 Dev
 BUNDLE_ID_SUFFIX =
 
 // MARK: - Versioning

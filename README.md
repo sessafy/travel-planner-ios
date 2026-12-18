@@ -198,7 +198,7 @@ Home 피처를 통째로 지우는 것보다 첫 피처로 교체하는 편이 �
 
 - `.github/workflows/*.yml`, `.github/actions/setup/`, `.github/pull_request_template.md`
 - `Scripts/release.sh`(스킴·워크스페이스 이름을 `AppConstants.appName` 에서 정한다), `Scripts/coverage-summary.sh`
-- 앱 표시 이름(`APP_DISPLAY_NAME`). xcconfig 가 `$(APP_NAME)` 으로 `appName` 을 따라간다.
+- 앱 표시 이름(`APP_DISPLAY_NAME`). xcconfig 에 서비스명("위디")을 직접 쓰므로 `appName` 과 따로 간다.
 
 ## 처음 실행
 
