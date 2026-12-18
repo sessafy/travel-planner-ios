@@ -10,6 +10,6 @@
 // Signing.local.xcconfig(.gitignore 대상)를 만들어 같은 키를 적는다. 이 파일 끝에서 덮어쓴다.
 
 CODE_SIGN_STYLE = Automatic
-DEVELOPMENT_TEAM =
+DEVELOPMENT_TEAM = 4QUWH828P3
 
 #include? "Signing.local.xcconfig"
