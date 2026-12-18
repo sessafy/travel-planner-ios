@@ -11,7 +11,7 @@ import SwiftUI
 /// 확정 완료 화면(시안 86:1970). 확정 팝업을 닫고 상세 위에 push 된다. X 는 홈으로, "확정 일정 보기"는 상세로 돌아간다.
 ///
 /// 요약과 초대 링크는 `TripConfirmedViewModel` 이 서버의 여행·일정에서 만든다(결정 S9).
-/// 카카오톡 공유는 App 이 주입한 `sharer` 로 보낸다. 링크 복사는 초대 화면과 같은 `TripClipboard` 로 초대 링크를 쓴다.
+/// 카카오톡 공유는 App 이 주입한 `sharer` 로 보낸다. 링크 복사는 아직 두지 않는다(카카오톡 공유만 연다).
 public struct TripConfirmedView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
     /// - Parameter sharer: 카카오톡 공유. App 이 카카오 SDK 어댑터를 넘긴다.
@@ -74,8 +74,6 @@ public struct TripConfirmedView: View {
                     share: kakaoShare,
                     message: .confirmedSchedule(trip: trip, invite: invite)
                 )
-                Button(String(localized: "링크 복사", bundle: .module)) { clipboard.copy(invite.inviteLink) }
-                    .buttonStyle(.appSecondary(size: .large))
                 Button(String(localized: "확정 일정 보기", bundle: .module), action: router.pop)
                     .buttonStyle(.appTextButton(role: .secondary))
             }

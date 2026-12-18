@@ -23,8 +23,8 @@ final class TripClipboard {
 
     private let pasteboard: any TripPasteboard
 
-    /// - Parameter showsToast: 팝업 안처럼 토스트가 잘리는 곳은 `false` 를 넘기고 버튼 문구로 알린다
-    ///   (`TripPopupCopyLinkButton`). 햅틱은 그대로 낸다.
+    /// - Parameter showsToast: 팝업 안처럼 토스트가 잘리는 곳은 `false` 를 넘기고 다른 방법으로 알린다.
+    ///   햅틱은 그대로 낸다.
     func copy(_ text: String, showsToast: Bool = true) {
         pasteboard.copy(text)
         copyCount += 1

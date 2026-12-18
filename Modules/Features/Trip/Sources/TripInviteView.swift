@@ -15,8 +15,8 @@ import SwiftUI
 /// - 상세·확정 불가 안내에서 열면 가운데 팝업 "친구를 초대해요"다(33_7.6, `PresentationStyle.popup`).
 ///   카드와 딤은 띄우는 쪽(RootView)이 그리고, 이 뷰는 카드 내용만 그린다. 닫으면 팝업만 닫힌다.
 ///
-/// 서버 명세대로 초대 코드는 보이지 않고 링크만 보인다. 링크 복사는 팝업에만 있고 `TripClipboard` 로 실제 클립보드에 쓴다.
-/// 전체 화면에는 링크 카드가 없다. `clipboard` 는 거기서 카카오톡 공유 실패 토스트를 띄우는 자리로만 쓴다.
+/// 서버 명세대로 초대 코드는 보이지 않는다. 링크 복사는 아직 두지 않고 카카오톡 초대만 연다.
+/// `clipboard` 는 전체 화면에서 카카오톡 공유 실패 토스트를 띄우는 자리로만 쓴다.
 /// 카카오톡 초대는 App 이 주입한 `sharer` 로 보낸다. 초대 링크·인원은 `viewModel` 이 서버의 여행 상세에서 만든다(결정 I9).
 public struct TripInviteView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
@@ -69,7 +69,6 @@ public struct TripInviteView: View {
                 TripInvitePopupContent(
                     state: viewModel.state,
                     kakaoShare: kakaoShare,
-                    onCopyLink: { clipboard.copy($0, showsToast: false) },
                     onRetry: { Task { await viewModel.load() } },
                     onClose: router.dismiss
                 )
