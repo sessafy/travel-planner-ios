@@ -72,13 +72,6 @@ struct TripReactionSummaryView: View {
             if member.hasResponded {
                 Text(String(localized: "응답 완료", bundle: .module))
                     .appText(\.micro, color: \.accentText)
-            } else {
-                // 다시 알림을 보내는 API 가 아직 없어 모양만 그린다.
-                Text(String(localized: "다시 보내기", bundle: .module))
-                    .appText(\.micro, color: \.textBody)
-                    .padding(.horizontal, Layout.resendHorizontalPadding)
-                    .padding(.vertical, Layout.resendVerticalPadding)
-                    .background(theme.colors.surfacePressed, in: Capsule())
             }
         }
         .frame(minWidth: Layout.memberAvatar)
@@ -194,8 +187,6 @@ struct TripReactionSummaryView: View {
         static let memberSpacing: CGFloat = 16
         /// 시안 4.1: 응답 진행 아바타 지름.
         static let memberAvatar: CGFloat = 44
-        static let resendHorizontalPadding: CGFloat = 8
-        static let resendVerticalPadding: CGFloat = 3
         static let dividerHeight: CGFloat = 8
         static let legendDot: CGFloat = 10
         static let legendRing: CGFloat = 1.5
