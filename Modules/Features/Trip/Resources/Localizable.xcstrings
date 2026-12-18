@@ -326,9 +326,6 @@
     "뒤로" : {
       "extractionState" : "manual"
     },
-    "링크 복사" : {
-      "extractionState" : "manual"
-    },
     "링크가 맞는지 계획자에게 확인해주세요" : {
       "extractionState" : "manual"
     },
@@ -385,9 +382,6 @@
     },
     "받은 반응" : {
       "extractionState" : "manual"
-    },
-    "받은 사람은 링크를 눌러 바로 참여할 수 있어요. 확정 후에도 자리가 남아 있으면 참여할 수 있어요." : {
-
     },
     "받은 사람은 참여하면 확정된 일정을 볼 수 있어요." : {
       "extractionState" : "manual"
@@ -752,9 +746,6 @@
     },
     "첫째 날" : {
       "extractionState" : "manual"
-    },
-    "초대 링크" : {
-
     },
     "초대코드" : {
       "extractionState" : "manual"
