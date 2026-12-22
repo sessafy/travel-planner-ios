@@ -1,14 +1,15 @@
 //
-//  MyAvatar+MemberProfile.swift
+//  AppAvatar+MemberProfile.swift
 //  My
 //
 
+import DesignSystem
 import Domain
 
 /// 서버 프로필 아이콘과 화면 아바타 사이의 대응표. 12가지가 하나씩 맞는다.
 ///
-/// 캐릭터는 시안 캐릭터 표의 순서(모모·캡캡·보보·푸푸·노노·티티)로 `MyAvatar.Character` 의 case 순서와 맞춘다.
-extension MyAvatar {
+/// 캐릭터는 시안 캐릭터 표의 순서(모모·캡캡·보보·푸푸·노노·티티)로 `AppAvatar.Character` 의 case 순서와 맞춘다.
+extension AppAvatar {
     /// 서버 프로필을 화면 아바타로 바꾼다.
     init(profile: MemberProfile) {
         switch profile {

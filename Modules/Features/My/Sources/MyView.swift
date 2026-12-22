@@ -96,7 +96,7 @@ public struct MyView: View {
             .buttonStyle(.appCapsule)
         case let .loaded(state):
             HStack(spacing: Layout.profileSpacing) {
-                MyAvatarView(avatar: state.avatar, diameter: Layout.avatarDiameter)
+                AppAvatarView(avatar: state.avatar, diameter: Layout.avatarDiameter)
                 Text(state.nickname)
                     .appText(\.headline, color: \.textPrimary)
             }

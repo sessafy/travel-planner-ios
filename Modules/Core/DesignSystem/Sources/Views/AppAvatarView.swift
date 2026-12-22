@@ -1,21 +1,25 @@
 //
-//  MyAvatarView.swift
-//  My
+//  AppAvatarView.swift
+//  DesignSystem
 //
 
-import DesignSystem
 import SwiftUI
 
-/// 원형 아바타. 지름은 호출부가 정한다.
+/// 원형 프로필 아바타. 지름은 호출부가 정한다.
 ///
-/// 장식이므로 VoiceOver 에서 숨긴다. 무엇을 골랐는지는 선택 행(`MyAvatarPicker`)이 라벨로 알린다.
-struct MyAvatarView: View {
-    let avatar: MyAvatar
-    let diameter: CGFloat
+/// 장식이므로 VoiceOver 에서 숨긴다. 누구의 아바타인지, 무엇을 골랐는지는 호출부가 알린다.
+public struct AppAvatarView: View {
+    private let avatar: AppAvatar
+    private let diameter: CGFloat
 
     @Environment(\.theme) private var theme
 
-    var body: some View {
+    public init(avatar: AppAvatar, diameter: CGFloat) {
+        self.avatar = avatar
+        self.diameter = diameter
+    }
+
+    public var body: some View {
         content
             .frame(width: diameter, height: diameter)
             .clipShape(Circle())
@@ -29,7 +33,6 @@ struct MyAvatarView: View {
             Circle()
                 .fill(theme.colors[keyPath: palette.colorToken])
         case let .character(character):
-            // 에셋은 My 리소스 번들에 있어 Tuist 접근자로 읽는다(`Image(.avatarCap)`은 메인 번들을 찾는다).
             // 시안 캐릭터 표에서 원 안쪽만 잘라 넣어 배경이 흰색이다.
             character.asset.swiftUIImage
                 .resizable()
@@ -38,23 +41,23 @@ struct MyAvatarView: View {
     }
 }
 
-extension MyAvatar.Character {
+private extension AppAvatar.Character {
     /// 이 캐릭터의 이미지 에셋.
-    var asset: MyImages {
+    var asset: DesignSystemImages {
         switch self {
-        case .cap: MyAsset.avatarCap
-        case .sun: MyAsset.avatarSun
-        case .yhat: MyAsset.avatarYhat
-        case .camera: MyAsset.avatarCamera
-        case .boba: MyAsset.avatarBoba
-        case .wink: MyAsset.avatarWink
+        case .cap: DesignSystemAsset.avatarCap
+        case .sun: DesignSystemAsset.avatarSun
+        case .yhat: DesignSystemAsset.avatarYhat
+        case .camera: DesignSystemAsset.avatarCamera
+        case .boba: DesignSystemAsset.avatarBoba
+        case .wink: DesignSystemAsset.avatarWink
         }
     }
 }
 
 @MainActor
-extension MyAvatar.Palette {
-    /// 이 색의 DS 토큰. `ColorTokens` 가 메인 액터에 격리돼 있어 키 경로도 메인 액터에서 만든다.
+private extension AppAvatar.Palette {
+    /// 이 색의 토큰. `ColorTokens` 가 메인 액터에 격리돼 있어 키 경로도 메인 액터에서 만든다.
     var colorToken: KeyPath<ColorTokens, Color> {
         switch self {
         case .purple: \.avatarPurple

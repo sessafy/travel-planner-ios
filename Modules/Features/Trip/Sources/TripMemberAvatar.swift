@@ -6,20 +6,20 @@
 import DesignSystem
 import SwiftUI
 
-/// 반응 현황의 원형 멤버 아바타(디자인 최종 4.1). 프로필 단색 원에 반응을 테두리 색으로 얹는다.
+/// 반응 현황의 원형 멤버 아바타(디자인 최종 4.1). 프로필(단색·캐릭터) 원에 반응을 테두리 색으로 얹는다.
 ///
 /// 좋아요는 보라 테두리, 별로는 빨강 테두리, 반응하지 않았으면 색 없이 회색 점선 원이다.
 /// 응답 진행 줄의 큰 아바타는 반응 없이(`.plain`) 그린다. 장식이라 VoiceOver 에서 숨긴다.
 struct TripMemberAvatar: View {
     enum Ring: Equatable {
-        /// 테두리 없이 단색만.
+        /// 테두리 없이 프로필만.
         case plain
         case reaction(TripReaction)
         /// 아직 반응하지 않았다. 점선 원.
         case pending
     }
 
-    let color: TripAvatarColor
+    let avatar: AppAvatar
     var ring = Ring.plain
     let diameter: CGFloat
 
@@ -35,11 +35,9 @@ struct TripMemberAvatar: View {
     private var content: some View {
         switch ring {
         case .plain:
-            Circle()
-                .fill(theme.colors[keyPath: color.colorToken])
+            AppAvatarView(avatar: avatar, diameter: diameter)
         case let .reaction(reaction):
-            Circle()
-                .fill(theme.colors[keyPath: color.colorToken])
+            AppAvatarView(avatar: avatar, diameter: diameter)
                 .overlay {
                     Circle()
                         .strokeBorder(theme.colors[keyPath: Self.ringColor(for: reaction)], lineWidth: Layout.ringWidth)

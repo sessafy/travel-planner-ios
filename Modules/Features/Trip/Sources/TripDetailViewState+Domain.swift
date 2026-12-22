@@ -3,6 +3,7 @@
 //  Trip
 //
 
+import DesignSystem
 import Domain
 import Foundation
 
@@ -64,7 +65,7 @@ private extension TripDetailViewState {
                 id: String($0.memberID),
                 nickname: $0.nickname,
                 hasResponded: responded.contains($0.memberID),
-                avatarColor: TripAvatarColor(profile: $0.profile)
+                avatar: AppAvatar(profile: $0.profile)
             )
         }
     }

@@ -50,7 +50,7 @@ struct TripReactionRow: View {
     private var avatars: some View {
         HStack(spacing: Layout.avatarSpacing) {
             ForEach(members) { member in
-                TripMemberAvatar(color: member.avatarColor, ring: ring(for: member), diameter: Layout.avatarDiameter)
+                TripMemberAvatar(avatar: member.avatar, ring: ring(for: member), diameter: Layout.avatarDiameter)
             }
         }
     }
