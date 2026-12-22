@@ -178,6 +178,10 @@ final class AppRouter {
 
     // MARK: 시작 단계
 
+    var isReagreeingToTerms: Bool {
+        phase == .signedOut && storedAuthPath.contains(.login(.termsAgreement(.reagreement)))
+    }
+
     func finishSplash(isSignedIn: Bool) {
         guard phase == .splash else { return }
         phase = isSignedIn ? .signedIn : .signedOut

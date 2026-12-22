@@ -164,9 +164,14 @@ public struct RemoteTripRepository: TripRepository {
         case .noContent:
             break
         case let .forbidden(forbidden):
-            throw Self.forbiddenError(code: try? forbidden.body.json.code)
-        case .notFound:
-            throw .notFound
+            let code = try? forbidden.body.json.code
+            guard Self.isAlreadyGone(code: code) else {
+                throw Self.forbiddenError(code: code)
+            }
+        case let .notFound(notFound):
+            guard Self.isAlreadyGone(code: try? notFound.body.json.code) else {
+                throw .notFound
+            }
         case .unauthorized, .undocumented:
             throw .unavailable
         }
@@ -187,9 +192,14 @@ public struct RemoteTripRepository: TripRepository {
         case .noContent:
             break
         case let .forbidden(forbidden):
-            throw Self.forbiddenError(code: try? forbidden.body.json.code)
-        case .notFound:
-            throw .notFound
+            let code = try? forbidden.body.json.code
+            guard Self.isAlreadyGone(code: code) else {
+                throw Self.forbiddenError(code: code)
+            }
+        case let .notFound(notFound):
+            guard Self.isAlreadyGone(code: try? notFound.body.json.code) else {
+                throw .notFound
+            }
         case .unauthorized, .undocumented:
             throw .unavailable
         }
@@ -219,6 +229,13 @@ public struct RemoteTripRepository: TripRepository {
 
     public func tripChanges() async -> AsyncStream<TripChange> {
         await hub.changes()
+    }
+
+    /// 삭제·나가기가 바라던 결과가 이미 이뤄졌는지. 여행이 없거나 내가 멤버가 아니면 성공으로 본다.
+    ///
+    /// 첫 요청의 응답을 못 받고 다시 누른 경우다. 변경 알림을 보내야 옛 목록을 든 화면에서 여행이 사라진다.
+    private static func isAlreadyGone(code: String?) -> Bool {
+        code == TripErrorCode.tripNotFound || code == TripErrorCode.notTripMember
     }
 
     /// 공백뿐인 이름은 보내지 않는다(`nil`). 서버가 "시도 시군구 N박 M일" 로 짓는다.

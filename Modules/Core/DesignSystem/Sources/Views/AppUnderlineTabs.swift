@@ -9,6 +9,7 @@ import SwiftUI
 ///
 /// - `fill`: 폭을 균등하게 나눠 밑줄이 한 줄로 이어진다. 여행 상세의 "후보 / 반응 현황 / 일정".
 /// - `inline`: 글자 폭만큼만 차지하고 선택 글자를 강조색으로 칠한다. 일정의 "첫째 날 / 둘째 날".
+///   화면 폭을 넘으면 가로로 스크롤하고, 고른 탭이 보이도록 옮긴다.
 public struct AppUnderlineTabs<Value: Hashable>: View {
     public enum Style {
         case fill
@@ -41,9 +42,33 @@ public struct AppUnderlineTabs<Value: Hashable>: View {
                 }
             }
         case .inline:
-            HStack(spacing: Layout.inlineSpacing) {
-                ForEach(tabs) { tab in
-                    tabButton(tab)
+            ViewThatFits(in: .horizontal) {
+                inlineTabs
+                scrollingInlineTabs
+            }
+        }
+    }
+
+    private var inlineTabs: some View {
+        HStack(spacing: Layout.inlineSpacing) {
+            ForEach(tabs) { tab in
+                tabButton(tab)
+            }
+        }
+    }
+
+    /// 여행이 길어 탭이 화면 폭을 넘을 때. 화면 여백에서 잘려 보이지 않게 클립을 끈다.
+    private var scrollingInlineTabs: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                inlineTabs
+            }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+            .onAppear { proxy.scrollTo(selection, anchor: .center) }
+            .onChange(of: selection) { _, newValue in
+                withAnimation(.app(theme.metrics.duration.fast)) {
+                    proxy.scrollTo(newValue, anchor: .center)
                 }
             }
         }

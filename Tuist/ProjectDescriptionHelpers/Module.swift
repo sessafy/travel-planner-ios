@@ -28,7 +28,7 @@ import ProjectDescription
 ///      │      ├───→ Persistence  (설정값. Persistence 는 Domain 을 모른다)
 ///      │      └───→ Networking ──→ OpenAPIRuntime, OpenAPIURLSession, HTTPTypes (외부)
 ///      │                  └──────→ Auth   (헤더 주입과 401 갱신. Auth 는 명세를 모른다)
-///      ├──→ Domain, DesignSystem, Navigation, Networking, Auth, Diagnostics, Persistence
+///      ├──→ Domain, DesignSystem, Navigation, Networking, Auth, Diagnostics
 ///      ├──→ Tracking, FeatureFlags   (전송·값 출처 구현을 꽂기 위해)
 ///      └──→ Push                     (payload 규약. 앱 익스텐션도 같은 규칙으로 의존한다)
 ///

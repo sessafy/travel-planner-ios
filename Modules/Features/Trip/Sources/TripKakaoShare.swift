@@ -11,11 +11,8 @@ import Observation
 /// 팝업은 `TripShareFailureText` 로 버튼 아래에 쓴다. 팝업 안에서는 토스트가 카드 안쪽에서 잘리기 때문이다.
 @MainActor @Observable
 final class TripKakaoShare {
-    /// - Parameter offersLinkCopy: 같은 화면에 링크 복사가 있는지. 없으면(여행 만든 직후 화면) 실패 안내가
-    ///   링크 복사를 권하지 않는다.
-    init(sharer: any TripKakaoSharing, offersLinkCopy: Bool = true) {
+    init(sharer: any TripKakaoSharing) {
         self.sharer = sharer
-        self.offersLinkCopy = offersLinkCopy
     }
 
     /// 메시지를 검증하고 카카오톡을 여는 동안 `true`. 버튼을 막아 두 번 보내지 않게 한다.
@@ -26,7 +23,6 @@ final class TripKakaoShare {
     private(set) var failureCount = 0
 
     @ObservationIgnored private let sharer: any TripKakaoSharing
-    @ObservationIgnored private let offersLinkCopy: Bool
 
     func share(_ message: TripShareMessage) async {
         guard !isSharing else { return }
@@ -36,20 +32,16 @@ final class TripKakaoShare {
         do {
             try await sharer.share(message)
         } catch {
-            failureMessage = Self.message(for: error, offersLinkCopy: offersLinkCopy)
+            failureMessage = Self.message(for: error)
             failureCount += 1
         }
     }
 
-    private static func message(for error: TripShareError, offersLinkCopy: Bool) -> String {
-        switch (error, offersLinkCopy) {
-        case (.unavailable, true):
-            String(localized: "카카오톡 공유를 준비 중이에요. 링크 복사를 이용해 주세요.", bundle: .module)
-        case (.unavailable, false):
-            String(localized: "카카오톡 공유를 준비 중이에요. 여행 상세의 동행자 초대에서 다시 시도해 주세요.", bundle: .module)
-        case (.failed, true):
-            String(localized: "카카오톡으로 공유하지 못했어요. 링크 복사를 이용해 주세요.", bundle: .module)
-        case (.failed, false):
+    private static func message(for error: TripShareError) -> String {
+        switch error {
+        case .unavailable:
+            String(localized: "카카오톡 공유를 준비 중이에요. 잠시 후 다시 시도해 주세요.", bundle: .module)
+        case .failed:
             String(localized: "카카오톡으로 공유하지 못했어요. 잠시 후 다시 시도해 주세요.", bundle: .module)
         }
     }

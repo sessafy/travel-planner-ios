@@ -11,6 +11,8 @@ struct TripMemoField: View {
     let title: String
     let placeholder: String
     @Binding var text: String
+    /// 입력이 잘못됐을 때 칸 아래에 보일 안내. `nil` 이면 정상이다.
+    var errorMessage: String?
 
     @FocusState private var isFocused: Bool
     @Environment(\.theme) private var theme
@@ -22,9 +24,13 @@ struct TripMemoField: View {
             TextField(placeholder, text: $text, axis: .vertical)
                 .lineLimit(Layout.minimumLines, reservesSpace: true)
                 .padding(.vertical, Layout.verticalPadding)
-                .appFieldContainer(isFocused: isFocused)
+                .appFieldContainer(state: errorMessage.map(AppFieldState.error) ?? .normal, isFocused: isFocused)
                 .focused($isFocused)
                 .accessibilityLabel(title)
+            if let errorMessage {
+                Text(errorMessage)
+                    .appText(\.caption, color: \.danger)
+            }
         }
     }
 

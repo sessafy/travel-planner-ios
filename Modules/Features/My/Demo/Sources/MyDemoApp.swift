@@ -56,7 +56,7 @@ struct MyDemoApp: App {
             })
         case .withdraw:
             MyWithdrawView(
-                state: .sample,
+                state: .standard,
                 viewModel: MyWithdrawViewModel(
                     authRepository: DemoAuthRepository { didSignOut = true },
                     credentialProvider: StubSocialCredentialProvider()

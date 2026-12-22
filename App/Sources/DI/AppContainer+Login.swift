@@ -50,7 +50,7 @@ extension AppContainer {
                 onRestartSignIn: { router.popToRoot() }
             ))
         case .withdrawnAccount:
-            WithdrawnAccountPopup(router: router)
+            WithdrawnAccountPopup(router: router, supportMailURL: AppConfiguration.supportMailURL)
         case .serviceTerms:
             ServiceTermsView(viewModel: ServiceTermsViewModel(termsRepository: termsRepository), router: router)
         }

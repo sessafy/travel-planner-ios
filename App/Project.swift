@@ -30,7 +30,6 @@ let project = Project.app(
         .module(.tracking),
         .module(.featureFlags),
         .module(.core("Push")),
-        .module(.core("Persistence")),
         // Firebase 는 App 의 어댑터(App/Sources/Diagnostics, Tracking, FeatureFlags)만 쓴다. 모듈은 Firebase 를 모른다.
         .external(name: "FirebaseCrashlytics"),
         .external(name: "FirebaseCore"),

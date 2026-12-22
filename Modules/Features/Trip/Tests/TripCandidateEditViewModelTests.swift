@@ -98,6 +98,16 @@ struct TripCandidateEditViewModelTests {
     }
 
     @Test
+    func canSave_주소가최대길이초과_false() async {
+        let viewModel = makeViewModel(StubCandidateRepository())
+        await viewModel.load()
+
+        viewModel.address = String(repeating: "가", count: TripPlaceRule.maximumAddressLength + 1)
+
+        #expect(!viewModel.canSave)
+    }
+
+    @Test
     func canSave_장소명공백_false() async {
         let viewModel = makeViewModel(StubCandidateRepository())
         await viewModel.load()

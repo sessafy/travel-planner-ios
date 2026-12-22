@@ -128,6 +128,30 @@ struct AppContainerSessionPhaseTests {
         #expect(notices.toast == nil)
     }
 
+    /// 재동의 화면에 남기면 끝난 세션으로 "다시 시도"만 되풀이하게 된다.
+    @Test("재동의 중 만료되면 로그인 화면으로 돌아가고 토스트를 보인다")
+    func follow_expiredDuringReagreement_signsOutWithToast() async {
+        let session = SpySessionControlling(phase: .signedOut)
+        session.isReagreeingToTerms = true
+        let notices = SessionNotices()
+
+        await follow([.signedOut, .signedIn, .expired], session: session, notices: notices)
+
+        #expect(session.signOutCount == 1)
+        #expect(notices.toast != nil)
+    }
+
+    /// 재동의 화면을 떠나며 스스로 끝낸 세션이다.
+    @Test("재동의 중 로그아웃은 무시한다")
+    func follow_signedOutDuringReagreement_doesNothing() async {
+        let session = SpySessionControlling(phase: .signedOut)
+        session.isReagreeingToTerms = true
+
+        await follow([.signedOut, .signedIn, .signedOut], session: session)
+
+        #expect(session.signOutCount == 0)
+    }
+
     /// 로그아웃 표시가 남으면 다음 만료 안내를 삼킨다.
     @Test("로그아웃 표시를 소비한 뒤 다시 로그인해 만료되면 토스트를 보인다")
     func follow_expiredAfterConsumedSignOut_showsToast() async {

@@ -40,9 +40,12 @@ public final class TripCandidateEditViewModel {
     @ObservationIgnored private let candidateRepository: any CandidateRepository
     @ObservationIgnored private let onSaved: () -> Void
 
-    /// 후보를 읽어 채웠고, 장소명이 있고, 저장 중이 아니면 저장할 수 있다.
+    /// 후보를 읽어 채웠고, 장소명이 있고, 최대 길이 안이고, 저장 중이 아니면 저장할 수 있다.
     public var canSave: Bool {
-        state == .loaded && !TripPlaceFormFields.isNameEmpty(name) && !isSaving
+        state == .loaded
+            && !TripPlaceFormFields.isNameEmpty(name)
+            && TripPlaceRule.isWithinLimits(name: name, address: address, memo: memo)
+            && !isSaving
     }
 
     /// 화면이 나타날 때와 "다시 시도" 에서 부른다. 후보가 목록에 없으면(이미 지워짐) `.candidateNotFound` 로 실패한다.

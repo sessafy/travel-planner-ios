@@ -11,6 +11,7 @@
 @MainActor
 final class SpySessionControlling: SessionControlling {
     var phase: LaunchPhase
+    var isReagreeingToTerms = false
     private(set) var finishSplashCalls: [Bool] = []
     private(set) var completeSignInCount = 0
     private(set) var signOutCount = 0

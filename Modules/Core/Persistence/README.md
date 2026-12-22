@@ -4,8 +4,8 @@
 Foundation 외에는 import 하지 않는다(Testing 타깃은 락 때문에 `os` 도 쓴다).
 Domain 을 모르므로 엔티티와의 변환은 Data 가 맡는다.
 
-의존 방향: Data → Persistence. App 이 조립한다. Feature 는 이 모듈을 모르고 Domain 의
-`SettingsRepository` 만 쓴다. 비밀값(토큰 등)은 여기 두지 않고 Auth 의 `KeychainTokenStore` 에 둔다.
+의존 방향: Data → Persistence. Feature 는 이 모듈을 모르고 Domain 의 Repository 프로토콜만 쓴다.
+지금 앱이 저장하는 설정은 없다. 설정이 생기면 Domain 에 프로토콜을, Data 에 구현을 두고 App 이 조립한다. 비밀값(토큰 등)은 여기 두지 않고 Auth 의 `KeychainTokenStore` 에 둔다.
 
 > 템플릿에 있던 SwiftData 오프라인 캐시(`LocalDatabase`, `ItemEntity`, `ItemCache`)는 앱이 쓰지 않아 걷어냈다.
 > 구조화 데이터 캐시가 필요해지면 git 이력의 그 틀(버전 스키마, 저장소 파일 이름 고정, actor 안의 lazy `ModelContext`,

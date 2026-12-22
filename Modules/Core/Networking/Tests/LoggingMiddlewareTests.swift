@@ -75,17 +75,20 @@ struct LoggingMiddlewareTests {
         #expect(try !#require(observer.records.only).isCancellation)
     }
 
-    @Test("요약의 path 에는 쿼리가 없다")
-    func intercept_pathWithQuery_reportsPathWithoutQuery() async throws {
+    /// 초대 코드는 path 에 들어간다. 로그와 Crashlytics 로 새면 누구나 여행에 참여할 수 있다.
+    @Test("요약에는 path 대신 operation ID 를 담는다")
+    func intercept_pathWithSecret_reportsOperationIDOnly() async throws {
         let observer = RecordingNetworkActivityObserver()
         let middleware = LoggingMiddleware(subsystem: "test", observer: observer)
 
         _ = try await middleware.intercept(
-            request(path: "/items?cursor=abc", requestID: nil), body: nil, baseURL: baseURL,
+            request(path: "/invitations/K7Q2MX?cursor=abc", requestID: nil), body: nil, baseURL: baseURL,
             operationID: operationID, next: { _, _, _ in (HTTPResponse(status: .ok), nil) }
         )
 
-        #expect(observer.records.map(\.path) == ["/items"])
+        let record = try #require(observer.records.only)
+        #expect(record.operationID == operationID)
+        #expect(!String(describing: record).contains("K7Q2MX"))
     }
 
     private func request(path: String, requestID: String?) -> HTTPRequest {

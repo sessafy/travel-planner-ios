@@ -20,7 +20,7 @@ struct NetworkBreadcrumbAdapter: NetworkActivityObserving {
         recorder.record(Self.breadcrumb(from: record))
     }
 
-    /// `"GET /items 200 123ms rid=…"` 형태로 바꾼다. 실패면 status 자리에 실패 요약이 오고 level 이 `.error` 다.
+    /// `"GET listItems 200 123ms rid=…"` 형태로 바꾼다. 실패면 status 자리에 실패 요약이 오고 level 이 `.error` 다.
     ///
     /// 취소는 실패가 아니므로 `.info` 로 남긴다. Crashlytics 로그(세션당 64KB)를 에러로 채우지 않는다.
     static func breadcrumb(from record: NetworkRequestRecord) -> Breadcrumb {
@@ -28,7 +28,7 @@ struct NetworkBreadcrumbAdapter: NetworkActivityObserving {
         let requestID = record.requestID ?? Format.missing
         return Breadcrumb(
             category: Format.category,
-            message: "\(record.method) \(record.path) \(outcome) \(record.elapsedMilliseconds)ms rid=\(requestID)",
+            message: "\(record.method) \(record.operationID) \(outcome) \(record.elapsedMilliseconds)ms rid=\(requestID)",
             level: record.failureSummary == nil || record.isCancellation ? .info : .error
         )
     }

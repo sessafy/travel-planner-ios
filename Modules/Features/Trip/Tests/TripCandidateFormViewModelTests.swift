@@ -72,6 +72,16 @@ struct TripCandidateFormViewModelTests {
     }
 
     @Test
+    func canSubmit_메모가최대길이초과_제출불가() async {
+        let viewModel = makeViewModel(StubCandidateRepository())
+        await viewModel.load()
+        viewModel.name = "경포해변"
+        viewModel.memo = String(repeating: "가", count: TripPlaceRule.maximumMemoLength + 1)
+
+        #expect(!viewModel.canSubmit)
+    }
+
+    @Test
     func canSubmit_이름공백뿐_제출불가() async {
         let viewModel = makeViewModel(StubCandidateRepository())
         await viewModel.load()

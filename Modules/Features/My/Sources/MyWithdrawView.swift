@@ -137,7 +137,7 @@ public struct MyWithdrawView: View {
 #Preview {
     NavigationStack {
         MyWithdrawView(
-            state: .sample,
+            state: .standard,
             viewModel: MyWithdrawViewModel(
                 authRepository: PreviewAuthRepository(),
                 credentialProvider: PreviewCredentialProvider()
