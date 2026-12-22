@@ -5,18 +5,21 @@
 
 #if DEBUG
     import Domain
+    import os
 
     /// UI 테스트가 서버 없이 홈·여행 화면을 확인하도록 고정 여행을 돌려주는
     /// `TripRepository`·`InvitationRepository`·`CandidateRepository`·`ScheduleRepository`.
     ///
     /// Release 에는 들어가지 않는다. 스텁 인증으로 실행할 때만 쓴다(UI 테스트에는 실제 토큰이 없다).
-    /// 상태를 두지 않는다. 변경은 성공한 척만 하고 `tripChanges()` 는 값 없이 바로 끝난다.
+    /// 초대로 참여한 여행 말고는 상태를 두지 않는다. 변경은 성공한 척만 하고 `tripChanges()` 는 값 없이 바로 끝난다.
     /// 초대는 코드마다 정해진 결과를 준다(`InvitationCode`). UI 테스트가 같은 코드를 쓴다.
     /// 후보는 여행마다 같은 고정 후보(`StubCandidate`)다. 반응·추가·삭제는 저장하지 않고 성공한 척만 한다.
     /// 일정은 여행마다 같은 3일(1일차에 고정 후보 둘)이다. 장소 추가·확정·확정 취소도 성공한 척만 한다.
     struct UITestTripRepository: TripRepository, InvitationRepository, CandidateRepository, ScheduleRepository {
         /// `true` 면 내 여행 목록이 비어 빈 홈이 보인다(`UITestLaunchArgument.sampleEmptyHome`).
         let isEmpty: Bool
+        /// 초대로 참여한 여행. 실제 서버처럼 참여하기 전에는 여행을 읽을 수 없다.
+        private let joinedTripIDs = OSAllocatedUnfairLock(initialState: Set<TripID>())
 
         func fetchMyTrips() async throws(TripError) -> [TripSummary] {
             guard !isEmpty else {
@@ -49,7 +52,10 @@
         }
 
         func fetchTrip(id: TripID) async throws(TripError) -> TripDetail {
-            detail(id: id)
+            guard !StubTrip.invitedIDs.contains(id.rawValue) || joinedTripIDs.withLock({ $0.contains(id) }) else {
+                throw .notFound
+            }
+            return detail(id: id)
         }
 
         func createTrip(_: TripDraft) async throws(TripError) -> TripDetail {
@@ -79,9 +85,11 @@
             let tripID: TripID
             switch code {
             case InvitationCode.open, InvitationCode.full:
-                tripID = TripID(StubTrip.plannedID)
+                tripID = TripID(StubTrip.invitedID)
             case InvitationCode.confirmed:
-                tripID = TripID(StubTrip.confirmedID)
+                tripID = TripID(StubTrip.invitedConfirmedID)
+            case InvitationCode.joined:
+                tripID = TripID(StubTrip.companionID)
             case InvitationCode.deleted:
                 throw .tripDeleted
             case InvitationCode.slow:
@@ -109,11 +117,14 @@
 
         /// 인원 초과 코드는 참여할 때 실패한다. 나머지는 미리보기와 같은 결과다.
         func joinTrip(code: String) async throws(InvitationError) -> TripDetail {
+            let tripID: TripID
             switch code {
             case InvitationCode.open:
-                detail(id: TripID(StubTrip.plannedID), myRole: .companion)
+                tripID = TripID(StubTrip.invitedID)
             case InvitationCode.confirmed:
-                detail(id: TripID(StubTrip.confirmedID), myRole: .companion)
+                tripID = TripID(StubTrip.invitedConfirmedID)
+            case InvitationCode.joined:
+                tripID = TripID(StubTrip.companionID)
             case InvitationCode.full:
                 throw .tripFull
             case InvitationCode.deleted:
@@ -121,6 +132,8 @@
             default:
                 throw .notFound
             }
+            joinedTripIDs.withLock { _ = $0.insert(tripID) }
+            return detail(id: tripID)
         }
 
         // MARK: CandidateRepository
@@ -238,16 +251,16 @@
             detail(id: tripID, phase: .collecting)
         }
 
-        /// 목록·상세는 내가 만든 여행(계획자)이고, 초대로 참여한 여행은 동행자다.
+        /// 초대 코드의 여행은 동행자, 나머지는 내가 만든 여행(계획자)이다.
         /// 단계를 주지 않으면 확정된 여행 id 만 확정 상태다.
-        private func detail(id: TripID, myRole: TripRole = .planner, phase: TripPhase? = nil) -> TripDetail {
+        private func detail(id: TripID, phase: TripPhase? = nil) -> TripDetail {
             TripDetail(
                 id: id,
                 title: StubTrip.plannedTitle,
                 region: StubTrip.region,
                 startDate: StubTrip.startDate,
                 endDate: StubTrip.endDate,
-                phase: phase ?? (id.rawValue == StubTrip.confirmedID ? .confirmed : .collecting),
+                phase: phase ?? (StubTrip.confirmedIDs.contains(id.rawValue) ? .confirmed : .collecting),
                 inviteCode: StubTrip.inviteCode,
                 maxMemberCount: StubTrip.maxMemberCount,
                 participants: [
@@ -258,7 +271,7 @@
                         role: .planner
                     ),
                 ],
-                myRole: myRole
+                myRole: StubTrip.companionIDs.contains(id.rawValue) ? .companion : .planner
             )
         }
     }
@@ -270,6 +283,8 @@
         static let confirmed = "D0NE27"
         static let full = "FULL44"
         static let deleted = "GONE00"
+        /// 이미 동행자로 참여한, 의견 받는 중인 여행.
+        static let joined = "J01NED"
         /// 미리보기가 오래 걸린다(로딩 화면이 남는다).
         static let slow = "SL0W00"
     }
@@ -322,6 +337,14 @@
         static let plannedID: Int64 = 1
         static let confirmedID: Int64 = 2
         static let createdID: Int64 = 3
+        /// 아직 참여하지 않은 초대 여행.
+        static let invitedID: Int64 = 4
+        static let invitedConfirmedID: Int64 = 5
+        /// 이미 동행자로 참여한 여행.
+        static let companionID: Int64 = 6
+        static let invitedIDs: Set<Int64> = [invitedID, invitedConfirmedID]
+        static let companionIDs: Set<Int64> = [invitedID, invitedConfirmedID, companionID]
+        static let confirmedIDs: Set<Int64> = [confirmedID, invitedConfirmedID]
         static let plannerID: Int64 = 1
         static let plannerNickname = "UI 테스트 계획자"
         static let profile = MemberProfile.colorMint

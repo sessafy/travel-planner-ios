@@ -113,7 +113,11 @@ struct TripDemoApp: App {
         case .deletedTripNotice:
             TripDeletedNoticePopup(router: router)
         case let .candidateReactions(tripID):
-            TripCandidateReactionView(viewModel: reactionViewModel(tripID: tripID), router: router)
+            TripCandidateReactionView(
+                viewModel: reactionViewModel(tripID: tripID),
+                router: router,
+                onClose: { router.dismiss() }
+            )
         case let .suggestPlace(tripID):
             TripPlaceSuggestView(viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.pop() }))
         case .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:
@@ -287,7 +291,8 @@ struct TripDemoApp: App {
         TripInvitationViewModel(
             code: code,
             invitationRepository: DemoInvitation(code: code).repository,
-            tripRepository: tripRepository,
+            // 아직 참여하지 않은 여행이라 읽을 수 없다. 읽히면 참여 화면 없이 상세로 간다.
+            tripRepository: StubTripRepository(fetchTripResult: .failure(.notFound)),
             scheduleRepository: scheduleRepository
         )
     }
@@ -437,5 +442,9 @@ private final class DemoModalRouter: Routing {
 
     func dismiss() {
         parent.dismiss()
+    }
+
+    func dismiss(thenPush route: some Route) {
+        parent.dismiss(thenPush: route)
     }
 }

@@ -12,6 +12,7 @@ import TripInterface
 /// 여행 상세 화면. 헤더, 상단 탭(후보·반응 현황·일정), 탭별 내용과 하단 CTA.
 ///
 /// 여행은 `TripDetailViewModel` 이 읽는다. 처음 읽는 동안은 진행 표시를, 실패하면 다시 시도 버튼을 그린다.
+/// 동행자가 반응하지 않은 후보가 있으면 후보 반응 화면을 먼저 보이고, 다 남긴 뒤 닫으면 상세를 보인다.
 /// "더보기" 는 내 역할에 맞는 항목(수정·삭제·나가기)을 보인다. 삭제·나가기 확인은 라우터 모달이 아니라
 /// 이 화면이 직접 팝업으로 띄운다(계획 D7). 팝업은 루트 팝업 층에 그려져 내비게이션 바까지 덮는다. 그 밖의 시트와 완료 화면은 `router` 로 띄운다.
 public struct TripDetailView: View {
@@ -35,20 +36,30 @@ public struct TripDetailView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             case let .failed(error):
-                failureBody(error)
+                TripDetailFailureView(error: error) {
+                    Task { await viewModel.load() }
+                }
             case let .loaded(state, _):
-                TripDetailContent(
-                    state: state,
-                    router: router,
-                    menuItems: viewModel.menuItems,
-                    isMenuDisabled: viewModel.isClosing,
-                    reactingCandidateIDs: viewModel.reactingCandidateIDs,
-                    reactionRollbackCount: viewModel.reactionRollbackCount,
-                    onSelectMenuItem: select,
-                    onReact: react,
-                    scheduleReorder: scheduleReorder,
-                    refresh: { await viewModel.refresh() }
-                )
+                if let pendingReaction = viewModel.pendingReaction {
+                    TripCandidateReactionView(
+                        viewModel: pendingReaction,
+                        router: router,
+                        onClose: closeReactions
+                    )
+                } else {
+                    TripDetailContent(
+                        state: state,
+                        router: router,
+                        menuItems: viewModel.menuItems,
+                        isMenuDisabled: viewModel.isClosing,
+                        reactingCandidateIDs: viewModel.reactingCandidateIDs,
+                        reactionRollbackCount: viewModel.reactionRollbackCount,
+                        onSelectMenuItem: select,
+                        onReact: react,
+                        scheduleReorder: scheduleReorder,
+                        refresh: { await viewModel.refresh() }
+                    )
+                }
             }
         }
         .background(theme.colors.background.ignoresSafeArea())
@@ -66,22 +77,6 @@ public struct TripDetailView: View {
             isPresented: isShowingFailure,
             message: viewModel.failure?.message
         )
-    }
-
-    private func failureBody(_ error: TripError) -> some View {
-        VStack(spacing: Layout.failureSpacing) {
-            Text(error.message)
-                .appText(\.bodyMedium, color: \.textPrimary)
-                .multilineTextAlignment(.center)
-            if error != .notFound {
-                Button(String(localized: "다시 시도", bundle: .module)) {
-                    Task { await viewModel.load() }
-                }
-                .buttonStyle(.appPrimary(size: .large))
-            }
-        }
-        .padding(.horizontal, Layout.failureHorizontalPadding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder
@@ -109,6 +104,18 @@ public struct TripDetailView: View {
     static func deleteCounts(_ state: TripDetailLoadState) -> TripDeleteConfirmationPopup.Counts {
         guard case let .loaded(loaded, _) = state else { return .init(candidates: 0, members: 0) }
         return .init(candidates: loaded.candidates.count, members: loaded.members.count)
+    }
+
+    /// 먼저 보인 후보 반응의 닫기. 모두 반응했거나 그사이 확정됐으면 상세를 보이고, 반응할 후보가 남았으면 이전 화면으로 돌아간다.
+    private func closeReactions() {
+        guard let pendingReaction = viewModel.pendingReaction else { return }
+        guard pendingReaction.canShowTrip else {
+            router.pop()
+            return
+        }
+        withAnimation(.app(theme.metrics.duration.normal)) {
+            _ = viewModel.finishReactions()
+        }
     }
 
     private func select(_ item: TripDetailMenuItem) {
@@ -167,11 +174,6 @@ public struct TripDetailView: View {
                 viewModel.failure = nil
             }
         }
-    }
-
-    private enum Layout {
-        static let failureSpacing: CGFloat = 16
-        static let failureHorizontalPadding: CGFloat = 20
     }
 }
 

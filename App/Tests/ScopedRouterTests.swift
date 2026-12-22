@@ -98,6 +98,34 @@ struct ScopedRouterTests {
         #expect(appRouter[path: .my] == [.trip(.confirmed(id: TripID(1)))])
     }
 
+    @Test("모달을 닫고 이동하면 아래 탭 스택에 쌓인다", arguments: [PresentationStyle.fullScreenCover, .sheet, .popup])
+    func dismissThenPush_presentedScope_closesModalAndPushesBeneath(style: PresentationStyle) {
+        let modal = presentModal(style: style)
+
+        appRouter.router(forPresented: modal.id).dismiss(thenPush: TripRoute.detail(id: TripID(1)))
+
+        #expect(appRouter.presented == nil)
+        #expect(appRouter[path: .home] == [.trip(.detail(id: TripID(1)))])
+    }
+
+    @Test("탭 문맥에서 닫고 이동하면 그 탭에 push 한다")
+    func dismissThenPush_tabScope_pushes() {
+        appRouter.router(for: .my).dismiss(thenPush: TripRoute.detail(id: TripID(1)))
+
+        #expect(appRouter[path: .my] == [.trip(.detail(id: TripID(1)))])
+    }
+
+    @Test("닫힌 모달의 라우터로 늦게 닫고 이동해도 무시한다")
+    func dismissThenPush_closedModalRouter_isIgnored() {
+        let modal = presentModal()
+        let lateRouter = appRouter.router(forPresented: modal.id)
+        appRouter.presented = nil
+
+        lateRouter.dismiss(thenPush: TripRoute.detail(id: TripID(1)))
+
+        #expect(appRouter[path: .home].isEmpty)
+    }
+
     @Test("모달이 없을 때 모달 문맥에서 push 하면 무시한다")
     func push_presentedScopeWithoutModal_isIgnored() {
         let modal = presentModal()

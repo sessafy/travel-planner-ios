@@ -31,8 +31,8 @@ struct TripReactionTallyTests {
         var session = TripReactionSession(candidates: TripDetailViewState.sample.candidates)
         session.react(.like)
         let tally = TripReactionTally(reactions: session.reactions, status: nil)
-        // 방금 반응이 안목의 기존 좋아요를 덮어쓰고 경포의 기존 별로는 그대로라, 5곳 중 2개만 센다.
-        #expect(tally.likeCount + tally.dislikeCount == 2)
+        // 안목의 기존 좋아요, 경포의 기존 별로, 방금 셋째 후보에 남긴 좋아요로 5곳 중 3개만 센다.
+        #expect(tally.likeCount + tally.dislikeCount == 3)
     }
 
     @Test

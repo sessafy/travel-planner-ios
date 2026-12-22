@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// "…"는 계획자가 확정 전에만 보인다(`onMore`). 누르면 상세가 수정·삭제 팝업(3.4)을 띄운다.
 ///
-/// 칩은 선택만 먼저 바꿔 보인다. 저장은 바인딩을 넘긴 쪽(`TripCandidateList`)이 맡고, 수는 다시 읽은 서버 값이다.
+/// 칩은 선택과 수를 먼저 바꿔 보인다(`TripCandidate.count(of:showing:)`). 저장은 바인딩을 넘긴 쪽(`TripCandidateList`)이 맡는다.
 /// 탭을 오가도 선택이 남도록 반응은 `TripDetailView` 가 들고 바인딩으로 넘긴다.
 struct TripCandidateRow: View {
     let candidate: TripCandidate
@@ -65,11 +65,11 @@ struct TripCandidateRow: View {
 
             HStack(spacing: theme.metrics.spacing.sm) {
                 AppChip(
-                    text: String(localized: "좋아요 \(candidate.likeCount)", bundle: .module),
+                    text: String(localized: "좋아요 \(candidate.count(of: .like, showing: myReaction))", bundle: .module),
                     isSelected: myReaction == .like
                 ) { toggle(.like) }
                 AppChip(
-                    text: String(localized: "별로 \(candidate.dislikeCount)", bundle: .module),
+                    text: String(localized: "별로 \(candidate.count(of: .dislike, showing: myReaction))", bundle: .module),
                     isSelected: myReaction == .dislike
                 ) { toggle(.dislike) }
             }

@@ -36,31 +36,25 @@ final class TravelPlannerInvitationUITests: XCTestCase {
         XCTAssertTrue(join.waitForExistence(timeout: Timeout.element))
         join.tap()
 
-        // 카드가 바뀌는 동안 반응 버튼은 탭을 받지 않고(무시된 탭은 버려진다) 위치도 움직인다.
-        // 그래서 횟수를 정하지 않고 완료 화면이 뜰 때까지 누를 수 있으면 누른다.
-        // 마감은 탭할 때마다 다시 잡아 카드 한 장당 `Timeout.element` 를 준다.
-        let like = app.buttons[InvitationLabel.like]
-        let done = app.staticTexts[InvitationLabel.done]
-        var taps = 0
-        var deadline = Date().addingTimeInterval(Timeout.element)
-        // 넘어가지 않는 회귀에서도 탭마다 마감이 늘어 끝나지 않으므로 루프 전체 상한을 따로 둔다.
-        let hardStop = Date().addingTimeInterval(Timeout.element * InvitationTiming.maxCards)
-        while !done.exists, Date() < deadline, Date() < hardStop {
-            if like.isHittable {
-                like.tap()
-                taps += 1
-                deadline = Date().addingTimeInterval(Timeout.element)
-            } else {
-                RunLoop.current.run(until: Date().addingTimeInterval(InvitationTiming.poll))
-            }
-        }
-        XCTAssertTrue(
-            done.waitForExistence(timeout: Timeout.element),
-            "좋아요 \(taps)회 탭 후에도 완료 화면이 없음"
-        )
+        likeAllCandidates()
         app.buttons[InvitationLabel.close].tap()
 
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
+    }
+
+    /// 이미 참여한 여행의 링크는 "참여하기" 없이 남은 후보 반응으로 가고, 다 남기고 닫으면 여행 상세가 보인다.
+    func testJoinedInvitationLink_skipsJoin_reactsThenShowsTripDetail() throws {
+        launch()
+        try app.open(invitationURL(code: InvitationCode.joined))
+        signIn()
+
+        XCTAssertTrue(app.buttons[InvitationLabel.like].waitForExistence(timeout: Timeout.element))
+        XCTAssertFalse(app.buttons[InvitationLabel.join].exists)
+        likeAllCandidates()
+        app.buttons[InvitationLabel.close].tap()
+
+        let reactionsTab = app.descendants(matching: .any)[Label.reactionsTab]
+        XCTAssertTrue(reactionsTab.waitForExistence(timeout: Timeout.element))
     }
 
     /// 인원 초과는 참여할 때 알 수 있어 진입 화면에서 "참여하기" 를 누른 뒤 오류가 뜬다.
@@ -127,6 +121,32 @@ final class TravelPlannerInvitationUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
     }
 
+    /// 완료 화면이 뜰 때까지 후보마다 좋아요를 누른다.
+    private func likeAllCandidates() {
+        // 카드가 바뀌는 동안 반응 버튼은 탭을 받지 않고(무시된 탭은 버려진다) 위치도 움직인다.
+        // 그래서 횟수를 정하지 않고 완료 화면이 뜰 때까지 누를 수 있으면 누른다.
+        // 마감은 탭할 때마다 다시 잡아 카드 한 장당 `Timeout.element` 를 준다.
+        let like = app.buttons[InvitationLabel.like]
+        let done = app.staticTexts[InvitationLabel.done]
+        var taps = 0
+        var deadline = Date().addingTimeInterval(Timeout.element)
+        // 넘어가지 않는 회귀에서도 탭마다 마감이 늘어 끝나지 않으므로 루프 전체 상한을 따로 둔다.
+        let hardStop = Date().addingTimeInterval(Timeout.element * InvitationTiming.maxCards)
+        while !done.exists, Date() < deadline, Date() < hardStop {
+            if like.isHittable {
+                like.tap()
+                taps += 1
+                deadline = Date().addingTimeInterval(Timeout.element)
+            } else {
+                RunLoop.current.run(until: Date().addingTimeInterval(InvitationTiming.poll))
+            }
+        }
+        XCTAssertTrue(
+            done.waitForExistence(timeout: Timeout.element),
+            "좋아요 \(taps)회 탭 후에도 완료 화면이 없음"
+        )
+    }
+
     /// 실행 인자를 정해 앱을 띄운다. 테스트마다 인자가 달라 `setUp` 에서 띄우지 않는다.
     private func launch(extraArguments: [String] = []) {
         app.launchArguments = Language.korean + [UITestLaunchArgument.skipOnboarding] + extraArguments
@@ -164,6 +184,8 @@ private enum InvitationCode {
     static let full = "FULL44"
     static let confirmed = "D0NE27"
     static let deleted = "GONE00"
+    /// 이미 동행자로 참여한 여행.
+    static let joined = "J01NED"
     /// 조회가 오래 걸려 로딩 화면이 남는다.
     static let slow = "SL0W00"
 }

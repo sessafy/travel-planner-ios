@@ -27,4 +27,6 @@ public protocol Routing: AnyObject {
     func present(_ route: some Route, style: PresentationStyle)
     /// 라우터가 띄운 모달을 닫는다.
     func dismiss()
+    /// 라우터가 띄운 모달을 닫고 그 아래 스택에 쌓는다. 모달 안이 아니면 `push(_:)` 와 같다.
+    func dismiss(thenPush route: some Route)
 }

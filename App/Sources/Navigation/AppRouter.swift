@@ -98,7 +98,8 @@ final class AppRouter {
     }
 
     /// 모달 아래에 보이는 스택에 쌓는다. 탭이면 지금 탭, 로그인 흐름이면 로그인 스택이다.
-    /// 자기 스택이 없는 팝업에서 화면을 이어 열 때 쓴다(`ScopedRouter.push(_:)`).
+    /// 자기 스택이 없는 팝업에서 화면을 이어 열 때(`ScopedRouter.push(_:)`)와 모달을 닫고 이동할 때
+    /// (`ScopedRouter.dismiss(thenPush:)`) 쓴다.
     func pushBeneathModal(_ route: AppRoute) {
         switch phase {
         case .signedIn:
