@@ -65,12 +65,12 @@ public final class TripInvitationViewModel {
 
     /// 화면이 나타날 때와 "다시 시도" 에서 부른다.
     ///
-    /// 참여 화면(`.joinedConfirmed`)이면 다시 읽지 않는다. 진입 화면이면 화면을 둔 채 다시 읽어 성공할 때만 값을 바꾼다
+    /// 참여 화면(`.joinedConfirmed`)이거나 이미 참여한 여행(`.alreadyJoined`)이면 다시 읽지 않는다. 진입 화면이면 화면을 둔 채 다시 읽어 성공할 때만 값을 바꾼다
     /// (후보 반응 화면에서 돌아왔을 때 인원 등을 최신으로). 그사이 연결이 끊겨도 오류 화면으로 바꾸지 않는다.
     /// 처음 읽기와 실패 화면의 "다시 시도" 는 진행 표시부터 그린다.
     public func load() async {
         switch state {
-        case .joinedConfirmed:
+        case .joinedConfirmed, .alreadyJoined:
             return
         case .entry:
             await refreshEntry()
@@ -79,22 +79,34 @@ public final class TripInvitationViewModel {
             break
         }
         state = .loading
-        let result: Result<InvitationPreview, InvitationError>
-        do {
-            result = try await .success(invitationRepository.previewInvitation(code: code))
-        } catch {
-            result = .failure(error)
-        }
+        let result = await fetchInitialState()
         // 화면이 사라져 취소됐으면 결과를 버린다. 취소도 `.unavailable` 로 오므로 오류 화면을 그리면 안 된다.
         guard !Task.isCancelled else { return }
-        switch result {
-        case let .success(preview):
-            state = .entry(TripInvitationViewState(preview: preview, calendar: calendar))
-        case let .failure(error):
-            state = .failed(TripInvitationError(error))
+        state = result
+    }
+
+    /// 초대를 조회하고 이미 참여한 여행인지 본다.
+    ///
+    /// 미리보기에는 내가 멤버인지가 없어 여행을 읽어 본다. 멤버가 아니면 `.notFound` 다.
+    private func fetchInitialState() async -> TripInvitationLoadState {
+        let preview: InvitationPreview
+        do {
+            preview = try await invitationRepository.previewInvitation(code: code)
+        } catch {
+            return .failed(TripInvitationError(error))
+        }
+        do {
+            _ = try await tripRepository.fetchTrip(id: preview.tripID)
+            return .alreadyJoined(preview.tripID)
+        } catch .notFound {
+            return .entry(TripInvitationViewState(preview: preview, calendar: calendar))
+        } catch {
+            // 멤버인지 모르는 채 참여 화면을 보이지 않는다. 다시 시도하면 된다.
+            return .failed(.network)
         }
     }
 
+    /// 참여 여부는 다시 보지 않는다. 그사이 참여했더라도 "참여하기" 는 실패 없이 같은 여행으로 이어진다.
     /// 진입 화면을 둔 채 다시 읽는다. 그사이 참여로 화면이 바뀌었으면(오류·확정 일정) 결과를 버린다.
     private func refreshEntry() async {
         let preview: InvitationPreview

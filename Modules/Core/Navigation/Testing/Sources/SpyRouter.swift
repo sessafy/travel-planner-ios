@@ -29,6 +29,7 @@ public final class SpyRouter: Routing {
     public private(set) var popToRootCount = 0
     public private(set) var presentedRoutes: [Presentation] = []
     public private(set) var dismissCount = 0
+    public private(set) var dismissedThenPushedRoutes: [AnyHashable] = []
 
     public init() {}
 
@@ -50,5 +51,9 @@ public final class SpyRouter: Routing {
 
     public func dismiss() {
         dismissCount += 1
+    }
+
+    public func dismiss(thenPush route: some Route) {
+        dismissedThenPushedRoutes.append(route)
     }
 }

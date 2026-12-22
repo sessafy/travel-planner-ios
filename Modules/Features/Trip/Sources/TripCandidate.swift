@@ -58,6 +58,15 @@ public struct TripCandidate: Identifiable, Hashable, Sendable {
         proposer ?? String(localized: "탈퇴한 회원", bundle: .module)
     }
 
+    /// 화면이 먼저 바꿔 보이는 내 반응(`shown`)을 넣어 센 수. 서버 수에서 저장된 내 반응을 빼고 더한다.
+    func count(of reaction: TripReaction, showing shown: TripReaction?) -> Int {
+        let serverCount = switch reaction {
+        case .like: likeCount
+        case .dislike: dislikeCount
+        }
+        return serverCount - (myReaction == reaction ? 1 : 0) + (shown == reaction ? 1 : 0)
+    }
+
     /// "주소 · 제안자 제안". 주소가 없으면 "제안자 제안".
     var addressAndProposer: String {
         let proposed = String(localized: "\(displayProposer) 제안", bundle: .module)

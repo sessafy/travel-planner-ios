@@ -66,7 +66,11 @@ extension AppContainer {
         case .deletedTripNotice:
             TripDeletedNoticePopup(router: router)
         case let .candidateReactions(tripID):
-            TripCandidateReactionView(viewModel: reactionViewModel(tripID: tripID), router: router)
+            TripCandidateReactionView(
+                viewModel: reactionViewModel(tripID: tripID),
+                router: router,
+                onClose: { router.dismiss() }
+            )
         case let .suggestPlace(tripID):
             TripPlaceSuggestView(viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.pop() }))
         case .addCandidate, .candidateMenu, .editCandidate, .deleteCandidate:

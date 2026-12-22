@@ -10,6 +10,7 @@ import TripInterface
 
 /// 초대 링크로 들어온 동행자가 처음 보는 화면. 초대를 조회해 진입(29_7.2)이나 오류(9.x)를 보이고, 참여한다.
 ///
+/// 이미 참여한 여행이면 진입을 보이지 않고 모달을 닫은 뒤 여행 상세로 간다.
 /// 삭제된 여행이면 이 모달을 닫고 홈 위에 삭제 안내 팝업(40_9.2, `TripRoute.deletedTripNotice`)을 띄운다.
 ///
 /// 앱은 이 화면을 홈 탭 위 전체 화면 모달의 루트로 띄운다. 의견 받는 중인 여행에 참여하면 같은 모달 스택에
@@ -30,8 +31,13 @@ public struct TripInvitationView: View {
             .task { await viewModel.load() }
             .onChange(of: viewModel.state) { _, state in
                 // 라우터의 모달 자리는 하나라 팝업을 띄우면 이 모달은 닫힌다.
-                if case .failed(.tripDeleted) = state {
+                switch state {
+                case .failed(.tripDeleted):
                     router.present(TripRoute.deletedTripNotice, style: .popup)
+                case let .alreadyJoined(tripID):
+                    router.dismiss(thenPush: TripRoute.detail(id: tripID))
+                case .loading, .entry, .failed, .joinedConfirmed:
+                    break
                 }
             }
             .appAlert(
@@ -75,7 +81,8 @@ public struct TripInvitationView: View {
     @ViewBuilder
     private var content: some View {
         switch viewModel.state {
-        case .loading:
+        case .loading, .alreadyJoined:
+            // 이미 참여한 여행이면 곧 모달이 닫힌다(`onChange`). 그 사이에는 읽는 중 화면을 둔다.
             TripModalLoadingView(onClose: router.dismiss)
                 .toolbar(.hidden, for: .navigationBar)
         case let .entry(state):

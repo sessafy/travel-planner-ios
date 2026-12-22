@@ -35,8 +35,7 @@ final class ScopedRouter: Routing {
         }
         // 가운데 팝업은 자기 스택이 없다(`RootView.popup`). 팝업을 닫고 그 아래 스택에 쌓는다(예: 확정 → 확정 완료 화면).
         if case .presented = scope, let appRouter, isActive(in: appRouter), appRouter.presented?.style == .popup {
-            appRouter.presented = nil
-            appRouter.pushBeneathModal(appRoute)
+            replaceModal(with: appRoute, in: appRouter)
             return
         }
         updatePath { $0.append(appRoute) }
@@ -66,6 +65,25 @@ final class ScopedRouter: Routing {
     func dismiss() {
         guard let appRouter, isActive(in: appRouter) else { return }
         appRouter.presented = nil
+    }
+
+    func dismiss(thenPush route: some Route) {
+        guard case .presented = scope else {
+            push(route)
+            return
+        }
+        guard let appRoute = AppRoute(route) else {
+            assertionFailure("\(type(of: route)) 가 AppRoute 에 없습니다. AppRoute.init?(_:) 에 분기를 추가하세요.")
+            return
+        }
+        guard let appRouter, isActive(in: appRouter) else { return }
+        replaceModal(with: appRoute, in: appRouter)
+    }
+
+    /// 떠 있는 모달을 닫고 그 아래 스택에 쌓는다.
+    private func replaceModal(with route: AppRoute, in appRouter: AppRouter) {
+        appRouter.presented = nil
+        appRouter.pushBeneathModal(route)
     }
 
     private func updatePath(_ body: (inout [AppRoute]) -> Void) {

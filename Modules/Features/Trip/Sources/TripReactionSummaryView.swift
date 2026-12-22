@@ -17,6 +17,8 @@ struct TripReactionSummaryView: View {
 
     /// `nil` 이면 전체.
     @State private var filter: TripReactionCategory?
+    /// 응답 진행 한 칸의 너비. 닉네임 길이와 상관없이 같고 글자 크기를 따라 커진다.
+    @ScaledMetric(relativeTo: .caption2) private var memberCellWidth = Layout.memberCellWidth
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -72,9 +74,10 @@ struct TripReactionSummaryView: View {
             if member.hasResponded {
                 Text(String(localized: "응답 완료", bundle: .module))
                     .appText(\.micro, color: \.accentText)
+                    .lineLimit(1)
             }
         }
-        .frame(minWidth: Layout.memberAvatar)
+        .frame(width: memberCellWidth)
         .accessibilityElement(children: .combine)
     }
 
@@ -91,7 +94,9 @@ struct TripReactionSummaryView: View {
                     }
                 Text(String(localized: "초대하기", bundle: .module))
                     .appText(\.micro, color: \.textSecondary)
+                    .lineLimit(1)
             }
+            .frame(width: memberCellWidth)
         }
         .buttonStyle(.plain)
     }
@@ -184,9 +189,11 @@ struct TripReactionSummaryView: View {
 
     private enum Layout {
         static let sectionSpacing: CGFloat = 20
-        static let memberSpacing: CGFloat = 16
+        static let memberSpacing: CGFloat = 8
         /// 시안 4.1: 응답 진행 아바타 지름.
         static let memberAvatar: CGFloat = 44
+        /// 한글 닉네임 다섯 자쯤 들어간다. 더 길면 말줄임한다.
+        static let memberCellWidth: CGFloat = 56
         static let dividerHeight: CGFloat = 8
         static let legendDot: CGFloat = 10
         static let legendRing: CGFloat = 1.5

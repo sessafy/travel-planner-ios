@@ -22,11 +22,13 @@ public struct AppCompletionLayout<Illustration: View, Content: View, Actions: Vi
     /// - Parameters:
     ///   - eyebrow: 제목 바로 위에 보라 작은 글씨로 놓는 한 줄(예: 초대자). `nil`이면 그리지 않는다.
     ///   - titleSize: 제목 크기. 완료·초대 화면은 `.large`(22), 오류 화면(39_9.1)은 `.medium`(20).
+    ///   - isClosing: 닫기 전에 할 일이 남아 기다리는 중이면 `true`. 닫기 버튼 자리에 진행 표시를 그린다.
     public init(
         eyebrow: String? = nil,
         title: String,
         titleSize: AppCompletionTitleSize = .large,
         subtitle: String? = nil,
+        isClosing: Bool = false,
         onClose: @escaping () -> Void,
         @ViewBuilder illustration: () -> Illustration,
         @ViewBuilder content: () -> Content,
@@ -36,6 +38,7 @@ public struct AppCompletionLayout<Illustration: View, Content: View, Actions: Vi
         self.title = title
         self.titleSize = titleSize
         self.subtitle = subtitle
+        self.isClosing = isClosing
         self.onClose = onClose
         self.illustration = illustration()
         self.content = content()
@@ -46,6 +49,7 @@ public struct AppCompletionLayout<Illustration: View, Content: View, Actions: Vi
     public let title: String
     public var titleSize: AppCompletionTitleSize
     public var subtitle: String?
+    public var isClosing: Bool
     public let onClose: () -> Void
     private let illustration: Illustration
     private let content: Content
@@ -76,11 +80,18 @@ public struct AppCompletionLayout<Illustration: View, Content: View, Actions: Vi
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .topTrailing) {
-            AppIconButton(
-                icon: .close,
-                accessibilityLabel: DesignSystemStrings.close,
-                action: onClose
-            )
+            Group {
+                if isClosing {
+                    ProgressView()
+                        .appMinimumHitTarget()
+                } else {
+                    AppIconButton(
+                        icon: .close,
+                        accessibilityLabel: DesignSystemStrings.close,
+                        action: onClose
+                    )
+                }
+            }
             .padding(.trailing, spacing.sm)
         }
         .safeAreaInset(edge: .bottom) {
@@ -134,7 +145,6 @@ public struct AppCompletionLayout<Illustration: View, Content: View, Actions: Vi
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
     }
-
 }
 
 public extension AppCompletionLayout where Content == EmptyView {

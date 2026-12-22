@@ -13,8 +13,9 @@ struct PreviewTripRepository: TripRepository, CandidateRepository, ScheduleRepos
         throw .unavailable
     }
 
+    /// 참여하지 않은 여행으로 답한다. 초대 프리뷰가 진입 화면을 보인다.
     func fetchTrip(id _: TripID) async throws(TripError) -> TripDetail {
-        throw .unavailable
+        throw .notFound
     }
 
     func createTrip(_: TripDraft) async throws(TripError) -> TripDetail {

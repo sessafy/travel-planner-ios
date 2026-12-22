@@ -99,7 +99,7 @@ struct TripInvitationViewModelConfirmedJoinTests {
         TripInvitationViewModel(
             code: code,
             invitationRepository: repository,
-            tripRepository: StubTripRepository(),
+            tripRepository: StubTripRepository(fetchTripResult: .failure(.notFound)),
             scheduleRepository: schedules,
             calendar: TripCalendar.seoul
         )

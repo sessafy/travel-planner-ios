@@ -41,4 +41,9 @@ public final class Router: Routing {
     public func dismiss() {
         presented = nil
     }
+
+    public func dismiss(thenPush route: some Route) {
+        dismiss()
+        push(route)
+    }
 }

@@ -56,6 +56,9 @@ public final class TripDetailViewModel {
 
     public let id: TripID
     public private(set) var state: TripDetailLoadState = .loading
+    /// 상세보다 먼저 보일 후보 반응. 동행자가 의견 받는 중인 여행을 열 때 반응하지 않은 후보가 있으면 있다.
+    /// 처음 읽을 때 한 번만 정한다. 상세를 보는 동안 후보가 늘어도 화면을 바꾸지 않는다.
+    private(set) var pendingReaction: TripCandidateReactionViewModel?
     /// 보이는 "더보기" 항목. 읽기 전에는 비어 있다.
     public private(set) var menuItems: [TripDetailMenuItem] = []
     /// 삭제·나가기 중이다. 진행 중에는 다시 부르지 않는다.
@@ -96,6 +99,7 @@ public final class TripDetailViewModel {
         switch result {
         case let .success(loaded):
             apply(loaded)
+            pendingReaction = makePendingReaction(for: loaded.detail)
         case let .failure(error):
             state = .failed(error)
         }
@@ -288,6 +292,36 @@ public final class TripDetailViewModel {
         case .companion:
             [.leave]
         }
+    }
+}
+
+// MARK: - 먼저 보일 후보 반응
+
+extension TripDetailViewModel {
+    /// 후보 반응 화면을 닫고 상세를 보인다. 방금 남긴 반응을 먼저 넣어 보이고 서버 값으로 다시 읽는다.
+    /// 저장은 이미 끝났다(`TripCandidateReactionViewModel.prepareToClose()`).
+    /// 돌려주는 Task 는 테스트가 다시 읽기 끝을 기다리는 데 쓴다.
+    @discardableResult
+    func finishReactions() -> Task<Void, Never>? {
+        guard let reaction = pendingReaction, case let .loaded(current, isRefreshing) = state else { return nil }
+        state = .loaded(current.applyingMyReactions(reaction.session.reactions), isRefreshing: isRefreshing)
+        pendingReaction = nil
+        return Task { await reload(showsFailure: false) }
+    }
+
+    /// 계획자와 확정된 여행은 바로 상세다. 확정되면 반응을 바꿀 수 없다.
+    private func makePendingReaction(for detail: TripDetail) -> TripCandidateReactionViewModel? {
+        guard detail.myRole == .companion, detail.phase == .collecting,
+              case let .loaded(loaded, _) = state,
+              loaded.candidates.contains(where: { $0.myReaction == nil })
+        else { return nil }
+        return TripCandidateReactionViewModel(
+            tripID: id,
+            title: loaded.title,
+            candidates: loaded.candidates,
+            tripRepository: tripRepository,
+            candidateRepository: candidateRepository
+        )
     }
 }
 

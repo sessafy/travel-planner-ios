@@ -13,7 +13,7 @@ import Navigation
 public enum TripRoute: Route {
     /// 여행 만들기.
     case create
-    /// 여행 상세(후보·반응 현황·일정).
+    /// 여행 상세(후보·반응 현황·일정). 동행자가 반응하지 않은 후보가 있으면 후보 반응을 먼저 보인다.
     case detail(id: TripID)
     /// 동행자 초대. 여행 만들기 2/2 단계로 push 되면 `isNewlyCreated` 가 `true` 이고 전체 화면이다.
     /// 상세 등에서 가운데 팝업(`PresentationStyle.popup`, 친구 초대)으로 띄우면 `false` 다.
@@ -21,7 +21,7 @@ public enum TripRoute: Route {
     /// 초대 링크로 들어온 동행자의 진입 화면. 계획자가 동행자를 부르는 `invite(id:isNewlyCreated:)` 와 다르다.
     ///
     /// 딥링크 대상이다(`init?(invitationPathComponents:)`). 코드는 외부 입력이라 화면이 조회 결과로
-    /// 초대 진입·확정 일정·오류 중 하나를 고른다.
+    /// 초대 진입·확정 일정·오류 중 하나를 고른다. 이미 참여한 여행이면 모달을 닫고 `detail(id:)` 로 간다.
     case invitation(code: String)
     /// 초대 링크의 여행이 삭제됐다는 가운데 팝업(`PresentationStyle.popup`). 확인을 누르면 닫힌다.
     case deletedTripNotice

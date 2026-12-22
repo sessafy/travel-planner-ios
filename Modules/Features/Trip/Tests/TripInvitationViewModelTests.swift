@@ -160,6 +160,39 @@ struct TripInvitationViewModelTests {
         #expect(viewModel.state == .loading)
     }
 
+    // MARK: 이미 참여한 여행
+
+    @Test
+    func load_이미참여한여행_진입없이alreadyJoined() async {
+        let viewModel = makeViewModel(StubInvitationRepository(), trips: StubTripRepository())
+
+        await viewModel.load()
+
+        #expect(viewModel.state == .alreadyJoined(TripID(TripFixtureValue.trip)))
+    }
+
+    @Test
+    func load_이미참여한여행뒤다시부름_조회하지않음() async {
+        let repository = StubInvitationRepository()
+        let viewModel = makeViewModel(repository, trips: StubTripRepository())
+        await viewModel.load()
+
+        await viewModel.load()
+
+        #expect(await repository.previewedCodes == [code])
+        #expect(viewModel.state == .alreadyJoined(TripID(TripFixtureValue.trip)))
+    }
+
+    @Test
+    func load_참여여부확인실패_연결오류() async {
+        let trips = StubTripRepository(fetchTripResult: .failure(.unavailable))
+        let viewModel = makeViewModel(StubInvitationRepository(), trips: trips)
+
+        await viewModel.load()
+
+        #expect(viewModel.state == .failed(.network))
+    }
+
     // MARK: 참여
 
     @Test
@@ -250,13 +283,13 @@ struct TripInvitationViewModelTests {
 
     private func makeViewModel(
         _ repository: StubInvitationRepository,
-        schedules: StubScheduleRepository = StubScheduleRepository()
+        trips: StubTripRepository = StubTripRepository(fetchTripResult: .failure(.notFound))
     ) -> TripInvitationViewModel {
         TripInvitationViewModel(
             code: code,
             invitationRepository: repository,
-            tripRepository: StubTripRepository(),
-            scheduleRepository: schedules,
+            tripRepository: trips,
+            scheduleRepository: StubScheduleRepository(),
             calendar: TripCalendar.seoul
         )
     }
