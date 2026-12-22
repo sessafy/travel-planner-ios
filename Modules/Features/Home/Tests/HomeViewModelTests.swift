@@ -121,6 +121,7 @@ struct HomeViewModelTests {
         await trips.waitForSubscribers(count: 1)
 
         await trips.send(.candidatesChanged(TripID(TripFixtureValue.trip)))
+        await trips.send(.reactionChanged(TripID(TripFixtureValue.trip)))
         // 뒤따르는 변경 하나로, 두 번째 조회가 이 변경 때문인지로 무시를 확인한다.
         await trips.send(.updated(TripID(TripFixtureValue.trip)))
         await trips.waitForCalls(count: 2)

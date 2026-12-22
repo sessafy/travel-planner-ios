@@ -9,7 +9,7 @@ import Navigation
 /// Trip 이 제공하는 화면들.
 ///
 /// 다른 피처(Home 등)는 이 값을 `Routing.push` 해 여행 화면으로 간다. 값을 화면으로 바꾸는 것은 App 이다.
-/// 연관값에는 식별자만 담는다. 딥링크로도 만들 수 있고, 이동한 화면이 최신 데이터를 다시 읽게 된다.
+/// 연관값에는 식별자만 담는다(상세가 띄우는 팝업의 제목용 `placeName` 은 예외). 딥링크로도 만들 수 있고, 이동한 화면이 최신 데이터를 다시 읽게 된다.
 public enum TripRoute: Route {
     /// 여행 만들기.
     case create
@@ -40,7 +40,8 @@ public enum TripRoute: Route {
     /// 후보 직접 추가 팝업.
     case addCandidate(tripID: TripID)
     /// 후보 행 "…" 팝업(수정·삭제 고르기). 계획자만, 확정 전에만 보인다.
-    case candidateMenu(tripID: TripID, candidateID: PlaceCandidateID)
+    /// `placeName` 은 제목에 쓴다(이름 하나를 보이려고 후보 목록을 다시 읽지 않는다).
+    case candidateMenu(tripID: TripID, candidateID: PlaceCandidateID, placeName: String)
     /// 후보 수정 팝업.
     case editCandidate(tripID: TripID, candidateID: PlaceCandidateID)
     /// 후보 삭제 확인 팝업.

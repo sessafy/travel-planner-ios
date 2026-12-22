@@ -8,7 +8,7 @@ import Domain
 /// 정해진 결과를 돌려주고 호출을 기록하는 `CandidateRepository`.
 ///
 /// 테스트와 데모 앱이 함께 쓴다. `StubTripRepository` 와 모양을 맞췄다.
-/// 변경 알림(`.candidatesChanged`)은 `TripRepository.tripChanges()` 쪽이라 여기서는 보내지 않는다.
+/// 변경 알림(`.candidatesChanged`·`.reactionChanged`)은 `TripRepository.tripChanges()` 쪽이라 여기서는 보내지 않는다.
 /// 알림이 필요한 테스트는 `StubTripRepository.send(_:)` 로 흘린다.
 /// 테스트는 `waitForCalls(count:)` 로 호출이 쌓이기를 기다리고(`sleep` 대신),
 /// `holdNextReaction()`·`releaseHeldReactions()` 로 반응 저장 하나를, `holdNextAdd()`·`releaseHeldAdds()` 로

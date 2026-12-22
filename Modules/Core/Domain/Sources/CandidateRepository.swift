@@ -21,7 +21,7 @@ public protocol CandidateRepository: Sendable {
     ) async throws(TripError) -> PlaceCandidate
     /// 후보를 지운다(계획자만). 이미 지워진 후보도 성공으로 본다. 성공하면 `.candidatesChanged` 가 온다.
     func deleteCandidate(tripID: TripID, candidateID: PlaceCandidateID) async throws(TripError)
-    /// `reaction` 이 nil 이면 내 반응을 지운다. 바뀐 후보를 돌려준다. 성공하면 `.candidatesChanged` 가 온다.
+    /// `reaction` 이 nil 이면 내 반응을 지운다. 바뀐 후보를 돌려준다. 성공하면 `.reactionChanged` 가 온다.
     func setReaction(
         tripID: TripID,
         candidateID: PlaceCandidateID,

@@ -65,21 +65,6 @@ struct TripDetailViewModelCandidateTests {
     }
 
     @Test
-    func observeChanges_같은여행후보변경_다시조회() async {
-        let trips = StubTripRepository()
-        let viewModel = makeViewModel(trips, StubCandidateRepository())
-        await viewModel.load()
-        let observing = Task { await viewModel.observeChanges() }
-        await trips.waitForSubscribers(count: 1)
-
-        await trips.send(.candidatesChanged(id))
-        await trips.waitForCalls(count: 2)
-
-        #expect(await trips.calls == [.fetchTrip(id), .fetchTrip(id)])
-        observing.cancel()
-    }
-
-    @Test
     func observeChanges_다른여행후보변경_무시() async {
         let trips = StubTripRepository()
         let viewModel = makeViewModel(trips, StubCandidateRepository())

@@ -90,13 +90,11 @@ extension AppContainer {
                 viewModel: candidateFormViewModel(tripID: tripID, onAdded: { router.dismiss() }),
                 onClose: { router.dismiss() }
             )
-        case let .candidateMenu(tripID, candidateID):
+        case let .candidateMenu(tripID, candidateID, placeName):
             TripCandidateMenuPopup(
-                viewModel: TripCandidateMenuViewModel(
-                    tripID: tripID,
-                    candidateID: candidateID,
-                    candidateRepository: candidateRepository
-                ),
+                tripID: tripID,
+                candidateID: candidateID,
+                placeName: placeName,
                 router: router
             )
         case let .editCandidate(tripID, candidateID):

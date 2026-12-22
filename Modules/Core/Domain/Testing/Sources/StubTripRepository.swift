@@ -98,6 +98,13 @@ public actor StubTripRepository: TripRepository {
         }
     }
 
+    /// 변경 스트림을 모두 끝낸다. 구독하던 쪽이 이미 보낸 변경을 다 처리하고 돌아오기를 기다릴 때 쓴다.
+    public func finishChanges() {
+        for continuation in subscribers.values {
+            continuation.finish()
+        }
+    }
+
     /// 다음 `fetchMyTrips()`·`fetchTrip(id:)` 하나를 호출만 기록하고 붙잡아 둔다. 그 뒤의 읽기는 붙잡지 않는다.
     /// 붙잡은 읽기의 결과는 놓을 때의 값으로 정한다.
     public func holdNextRead() {
