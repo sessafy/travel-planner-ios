@@ -177,6 +177,19 @@ struct AppRouterSessionTests {
         #expect(router.authPath.isEmpty)
     }
 
+    @Test("재동의 화면을 보는 동안만 재동의 중이다")
+    func isReagreeingToTerms_untilSignOut_isTrue() {
+        let router = Self.readyRouter(phase: .signedIn)
+        #expect(!router.isReagreeingToTerms)
+
+        router.requireTermsReagreement()
+        #expect(router.isReagreeingToTerms)
+
+        router.signOut()
+        #expect(!router.isReagreeingToTerms)
+        #expect(router.authPath.isEmpty)
+    }
+
     @Test("재동의를 마치면 탭으로 돌아가고 로그인 흐름 스택을 비운다")
     func completeSignIn_afterReagreementRequired_returnsToTabs() {
         let router = Self.readyRouter(phase: .signedIn)

@@ -1,13 +1,13 @@
 //
-//  MyWithdrawViewState+Sample.swift
+//  MyWithdrawViewState+Standard.swift
 //  My
 //
 
 import Foundation
 
-/// 시안(노드 86:2283)의 다섯 줄. 탈퇴 정책이 서버에서 오면 바꿀 자리다.
+/// 앱이 실제로 보여 주는 탈퇴 안내(시안 노드 86:2283). 탈퇴 정책이 서버에서 오면 바꿀 자리다.
 public extension MyWithdrawViewState {
-    static let sample = MyWithdrawViewState(notices: [
+    static let standard = MyWithdrawViewState(notices: [
         String(localized: "탈퇴하면 바로 계정이 비활성화돼요", bundle: .module),
         String(localized: "내가 남긴 반응은 삭제되고, 제안한 후보는 남아요", bundle: .module),
         String(localized: "내가 만든 여행은 가장 먼저 참여한 동행자에게 넘어가요. 동행자가 없으면 여행이 삭제돼요", bundle: .module),

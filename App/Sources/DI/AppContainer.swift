@@ -11,23 +11,19 @@ import FeatureFlags
 import Foundation
 import Networking
 import os
-import Persistence
 import Tracking
 import Trip
 
 /// 앱의 조립 지점(composition root).
 ///
 /// 구현 타입(`APIClientFactory`, `AuthSession`, `KeychainTokenStore`, `RemoteAuthRepository`, `RemoteMemberRepository`,
-/// `RemoteTermsRepository`, `RemoteTripRepository`, `LocalSettingsRepository`,
-/// `UserDefaultsKeyValueStore`, `DiagnosticReporter`, `CrashlyticsDiagnosticSink`,
+/// `RemoteTermsRepository`, `RemoteTripRepository`, `DiagnosticReporter`, `CrashlyticsDiagnosticSink`,
 /// `LoggerDiagnosticSink`, `NetworkBreadcrumbAdapter`, `FirebaseEventTracker`, `LoggerEventTracker`,
 /// `RemoteConfigFeatureFlagProvider`, `DefaultFeatureFlagProvider`)을
 /// 아는 곳은 여기뿐이다.
 /// 피처는 Domain 프로토콜만 받는다. 피처별 화면 생성은 `AppContainer+<Feature>.swift` 에 둔다.
 @MainActor
 final class AppContainer {
-    /// 기기 안 설정(온보딩 완료 여부 등).
-    let settingsRepository: any SettingsRepository
     /// 로그인·로그아웃과 세션 상태. 인증 미들웨어와 같은 `AuthSession` 을 쓴다.
     let authRepository: any AuthRepository
     /// 내 정보 조회, 프로필 변경. 세션은 `authRepository` 가 맡는다.
@@ -112,7 +108,6 @@ final class AppContainer {
         termsRepository = stub?.terms ?? RemoteTermsRepository(client: client, reporter: diagnosticReporter)
         let trips = Self.makeTripRepositories(client, diagnosticReporter, stub: stub)
         (tripRepository, invitationRepository, candidateRepository, scheduleRepository) = (trips, trips, trips, trips)
-        settingsRepository = LocalSettingsRepository(store: UserDefaultsKeyValueStore(), reporter: diagnosticReporter)
         (socialCredentialProvider, socialLoginURLHandlers) = Self.makeSocialLogin(configuration, stub: stub?.social)
         kakaoSharer = Self.makeKakaoSharer(configuration, isStubbed: stub != nil, reporter: diagnosticReporter)
     }
@@ -185,7 +180,9 @@ final class AppContainer {
     ///   `waitForSplash` 는 구독과 함께 시작하므로 스플래시는 최소 시간과 첫 상태 중 늦은 쪽까지 보인다.
     /// - 이후 `.expired`·`.signedOut` 은 탭을 보고 있을 때만 로그인 화면으로 돌려보낸다(토큰 재발급 실패, 로그아웃).
     ///   이어서 `notices` 에 알린다. 사용자가 로그아웃을 시작하지 않았는데 만료됐으면 만료 토스트를 낸다.
-    ///   로그인 화면·스플래시에서 온 것은 무시하고 `notices` 도 건드리지 않는다.
+    ///   약관 재동의 화면에서 온 `.expired` 도 같다. 그대로 두면 끝난 세션으로 동의를 되풀이하게 된다.
+    ///   그 화면의 `.signedOut` 은 화면을 떠나며 스스로 끝낸 것이라 무시한다.
+    ///   그 밖의 로그인 화면·스플래시에서 온 것은 무시하고 `notices` 도 건드리지 않는다.
     /// - 이후 `.signedIn` 으로는 화면을 바꾸지 않는다. 약관 재동의가 남은 로그인도 서버가 세션을 먼저 만들어 `.signedIn` 이
     ///   오므로, 로그인 완료는 로그인·약관 화면의 결과로만 정한다. 새 세션이니 `notices` 의 남은 로그아웃 표시만 지운다.
     ///   분기는 `AppContainerSessionPhaseTests` 가 고정한다.
@@ -207,7 +204,8 @@ final class AppContainer {
             }
             switch status {
             case .expired, .signedOut:
-                guard session.phase == .signedIn else { continue }
+                let expiredDuringReagreement = status == .expired && session.isReagreeingToTerms
+                guard session.phase == .signedIn || expiredDuringReagreement else { continue }
                 session.signOut()
                 notices.handleSessionEnded(expired: status == .expired)
             case .signedIn:

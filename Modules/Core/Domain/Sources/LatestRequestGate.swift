@@ -48,9 +48,12 @@ public final class LatestRequestGate {
         }
     }
 
-    /// 최신 요청이 끝났다. 기다리던 밀린 요청을 놓는다.
+    /// 요청이 끝났다. 최신 요청이면 기다리던 밀린 요청을 놓는다.
+    ///
+    /// 밀린 요청이 늦게 끝나도 기록을 되돌리지 않는다. 되돌리면 이미 끝난 최신 요청을 끝없이 기다리게 된다.
     public func finish(_ request: Int) {
-        finished = request
+        finished = max(finished, request)
+        guard finished == latest else { return }
         let released = waiters
         waiters = []
         for waiter in released {

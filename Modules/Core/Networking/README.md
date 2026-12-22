@@ -14,7 +14,7 @@
 - **세션 만료 알림**: refresh 가 400/401 로 거절되면 토큰을 지우고 `AuthSession.states()` 에 `.expired` 를 한 번 보낸다. 네트워크 문제로 refresh 가 실패하면 토큰은 유지한다.
 - **재시도**: 멱등 요청(GET/HEAD/PUT/DELETE)은 연결 끊김·호스트 연결 실패·502/503 에서 최대 2회(0.5초, 1초 뒤) 다시 보낸다. 타임아웃과 504, 취소는 다시 보내지 않는다.
 - **request ID**: 모든 요청에 `X-Request-ID` 헤더(UUID)가 붙는다. 요청 로그에도 `rid=<id>` 로 같은 값이 찍혀 서버 로그와 이을 수 있다.
-- **안전한 로그**: `os.Logger` 로 method, path(쿼리 제외), status, 소요 시간, request ID 만 남긴다. 그 밖의 헤더·토큰·바디는 남기지 않는다.
+- **안전한 로그**: `os.Logger` 로 method, operation ID, status, 소요 시간, request ID 만 남긴다. 그 밖의 헤더·토큰·바디는 남기지 않는다.
 
 토큰 모델·저장소·갱신·세션 상태는 Auth 모듈에 있다. 이 모듈은 Auth 의 public API(`AuthSession`)만 써서 헤더를 붙이고 401 갱신을 맡긴다.
 자세한 규칙은 [`Modules/Core/Auth/README.md`](../Auth/README.md).
@@ -178,5 +178,5 @@ Scripts/openapi-generate.sh --check
 ## 주의
 
 - `Sources/Generated/*.generated.swift` 는 손으로 고치지 않는다. lint/format 대상에서도 빠져 있다.
-- 로그에 헤더, 토큰, 바디, 쿼리 문자열을 남기지 않는다.
+- 로그에 헤더, 토큰, 바디, URL 을 남기지 않는다. path 에는 초대 코드가 들어가므로 operation ID 로 대신한다.
 - `TokenStore` 에 직접 쓰지 않는다. 로그인·로그아웃은 `AuthSession` 을 거친다([Auth README](../Auth/README.md)).

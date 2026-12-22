@@ -36,7 +36,7 @@ final class SessionNotices {
         isUserSignOutExpected = false
     }
 
-    /// 탭을 보던 중 세션이 끝났다. 사용자 로그아웃 표시를 소비하고, 표시 없이 만료됐을 때만 안내한다.
+    /// 탭이나 약관 재동의 화면을 보던 중 세션이 끝났다. 사용자 로그아웃 표시를 소비하고, 표시 없이 만료됐을 때만 안내한다.
     func handleSessionEnded(expired: Bool) {
         let wasUserSignOut = isUserSignOutExpected
         isUserSignOutExpected = false

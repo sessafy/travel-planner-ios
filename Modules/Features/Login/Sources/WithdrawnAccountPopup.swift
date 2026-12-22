@@ -4,6 +4,7 @@
 //
 
 import DesignSystem
+import Foundation
 import Navigation
 import SwiftUI
 
@@ -11,13 +12,19 @@ import SwiftUI
 ///
 /// 카드와 딤 배경은 띄우는 쪽이 `appPopup` 으로 그린다(`PresentationStyle.popup`). 이 뷰는 카드 내용만 그린다.
 /// "확인"과 딤 누르기는 같은 결과(닫기)라 딤으로 닫는 것을 막지 않는다.
-/// "고객센터 문의"는 목적지가 정해지지 않아 동작이 비어 있다.
+/// "고객센터 문의"는 마이 "고객센터"처럼 메일 앱을 연다. 메일 앱이 없으면 주소를 알려 준다.
 public struct WithdrawnAccountPopup: View {
-    public init(router: any Routing) {
+    /// - Parameter supportMailURL: 고객센터 메일 주소의 `mailto:` URL. App 이 정한다.
+    public init(router: any Routing, supportMailURL: URL) {
         self.router = router
+        self.supportMailURL = supportMailURL
     }
 
     private let router: any Routing
+    private let supportMailURL: URL
+
+    @State private var isShowingMailUnavailable = false
+    @Environment(\.openURL) private var openURL
 
     public var body: some View {
         AppConfirmPopupLayout(
@@ -29,8 +36,26 @@ public struct WithdrawnAccountPopup: View {
         ) {
             Button(String(localized: "확인", bundle: .module)) { router.dismiss() }
                 .buttonStyle(.appMuted)
-            Button(String(localized: "고객센터 문의", bundle: .module)) {}
-                .buttonStyle(.appPrimary(size: .sheet))
+            Button(String(localized: "고객센터 문의", bundle: .module)) {
+                openURL(supportMailURL) { accepted in
+                    isShowingMailUnavailable = !accepted
+                }
+            }
+            .buttonStyle(.appPrimary(size: .sheet))
         }
+        .appAlert(
+            String(localized: "메일 앱을 열 수 없어요", bundle: .module),
+            isPresented: $isShowingMailUnavailable,
+            message: String(localized: "\(supportAddress)로 문의해주세요.", bundle: .module)
+        )
+    }
+
+    /// mailto URL 의 받는 사람 부분.
+    private var supportAddress: String {
+        supportMailURL.absoluteString.replacingOccurrences(of: Mail.scheme, with: "")
+    }
+
+    private enum Mail {
+        static let scheme = "mailto:"
     }
 }

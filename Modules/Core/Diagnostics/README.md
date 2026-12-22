@@ -12,11 +12,11 @@
 - **서버가 볼 수 없는 에러만 보고**: 전송 실패(연결 불가, 타임아웃)와 응답 디코딩 실패만 올린다. 취소, 오프라인류 `URLError`, 인증 만료는 보고하지 않는다. 판정은 Networking의 `NetworkFailure.isReportable`이 한다.
 - **서버 로그와 연결**: 모든 요청에 `X-Request-ID`가 붙고, 보고와 breadcrumb에 같은 값(`requestID`, `rid=`)이 남는다. 서버가 받지 못한 요청(전송 실패)의 보고에는 ID가 없지만 breadcrumb에는 남는다.
 - **같은 에러는 5분에 한 번**: `DiagnosticReporter`가 fingerprint(operation × 에러 타입(case) × 코드)별로 마지막 전송 시각을 기억한다. 반복 에러가 Crashlytics의 비치명 슬롯을 밀어내지 않는다.
-- **breadcrumb**: 끝난 요청마다 `"GET /items 200 123ms rid=…"` 한 줄이 남는다. Crashlytics에서는 비치명 에러와 크래시 리포트 양쪽에 붙는다.
+- **breadcrumb**: 끝난 요청마다 `"GET listItems 200 123ms rid=…"` 한 줄이 남는다. Crashlytics에서는 비치명 에러와 크래시 리포트 양쪽에 붙는다.
 - **전송 수단은 싱크로 교체**: `DiagnosticEventSink & BreadcrumbRecording`을 구현하면 된다. 보고하는 쪽(Data)은 그대로다.
 - **Debug와 설정 파일이 없을 때는 로그로만**: Firebase를 초기화하지 않고 `LoggerDiagnosticSink`가 Console에 남긴다. 무엇이 보고될지 Debug에서 확인할 수 있다.
 - **취소는 info**: 취소로 끝난 요청의 breadcrumb는 에러가 아니라 info 레벨이다.
-- **요약값만**: 에러 설명, URL 쿼리, 헤더, 바디는 담지 않는다. 타입 이름, 코드, operation ID, request ID뿐이다.
+- **요약값만**: 에러 설명, URL, 헤더, 바디는 담지 않는다. 타입 이름, 코드, operation ID, request ID뿐이다.
 
 ---
 
@@ -187,7 +187,7 @@ Debug는 plist가 있어도 수집하지 않는다(시끄럽고 dSYM이 없으�
 | code | `URLError` 코드. 없으면 `0` |
 | userInfo `summary` | `URLError(-1004)`, `DecodingError` 같은 한 단어 요약 |
 | userInfo `requestID` | 서버 로그에서 찾을 ID. 전송 실패면 없다 |
-| 로그 탭 | 그 세션의 breadcrumb(`[network] GET /items 200 123ms rid=…`) |
+| 로그 탭 | 그 세션의 breadcrumb(`[network] GET listItems 200 123ms rid=…`) |
 
 Crashlytics는 domain과 code로 이슈를 묶는다. 같은 operation의 같은 에러가 하나의 이슈로 모인다.
 
@@ -199,5 +199,5 @@ Crashlytics는 domain과 code로 이슈를 묶는다. 같은 operation의 같은
 - **Crashlytics 로그는 세션당 64KB**다. 넘치면 오래된 것부터 지워진다. 그래서 취소는 info로 남기고 breadcrumb는 한 줄로 짧게 둔다.
 - **연관값이 없는 enum case는 타입 이름만** 남는다. `DecodingError.dataCorrupted`처럼 case가 붙는 것은 연관값이 있는 case뿐이다. 연관값에는 URL이 들어갈 수 있어 case 이름만 쓴다.
 - **refresh 실패는 `refresh`로 보고된다**. 토큰 갱신이 전송 단계에서 실패하면 refresh 클라이언트의 에러가 그대로 올라오므로, `getMe`를 불렀어도 operation은 실제로 실패한 `refresh`다.
-- breadcrumb의 path는 쿼리를 뺀 값이다. 경로에 개인정보가 들어가는 API가 생기면 operation ID로 바꾼다.
+- breadcrumb에는 path 대신 operation ID를 남긴다. path에는 초대 코드와 식별자가 들어간다.
 - 보고 지점은 Repository의 `catch`다. 새 Repository에서 빠뜨리지 않도록 위 "새 Repository에서 보고하기"를 따른다.

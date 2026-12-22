@@ -3,12 +3,12 @@
 //  Networking
 //
 
-/// 끝난 요청 하나의 요약. 요청 로그와 같은 규칙으로 헤더·바디·쿼리는 담지 않는다.
+/// 끝난 요청 하나의 요약. 요청 로그와 같은 규칙으로 헤더·바디·URL 은 담지 않는다.
 public struct NetworkRequestRecord: Sendable, Equatable {
     /// HTTP method. 예: `GET`.
     public let method: String
-    /// 쿼리를 뺀 path.
-    public let path: String
+    /// 명세의 operation ID. 예: `getTrip`. path 에는 초대 코드가 들어갈 수 있어 담지 않는다.
+    public let operationID: String
     /// 응답 status. 실패하면 `nil`.
     public let statusCode: Int?
     /// 실패 요약(`NetworkFailure.summary`). 성공하면 `nil`.
@@ -22,7 +22,7 @@ public struct NetworkRequestRecord: Sendable, Equatable {
 
     public init(
         method: String,
-        path: String,
+        operationID: String,
         statusCode: Int?,
         failureSummary: String?,
         isCancellation: Bool,
@@ -30,7 +30,7 @@ public struct NetworkRequestRecord: Sendable, Equatable {
         requestID: String?
     ) {
         self.method = method
-        self.path = path
+        self.operationID = operationID
         self.statusCode = statusCode
         self.failureSummary = failureSummary
         self.isCancellation = isCancellation

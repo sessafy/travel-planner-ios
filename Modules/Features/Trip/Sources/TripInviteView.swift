@@ -47,8 +47,7 @@ public struct TripInviteView: View {
         self.isNewlyCreated = isNewlyCreated
         self.router = router
         _clipboard = State(initialValue: TripClipboard(pasteboard: pasteboard))
-        // 만든 직후 전체 화면에는 링크 복사가 없다(08_2.4). 팝업에는 있다.
-        _kakaoShare = State(initialValue: TripKakaoShare(sharer: sharer, offersLinkCopy: !isNewlyCreated))
+        _kakaoShare = State(initialValue: TripKakaoShare(sharer: sharer))
     }
 
     @State private var viewModel: TripInviteViewModel

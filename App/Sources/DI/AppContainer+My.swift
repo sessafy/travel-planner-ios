@@ -43,9 +43,9 @@ extension AppContainer {
                 router.pop()
             })
         case .withdraw:
-            // 탈퇴 안내 문구는 서버 명세에 없어 샘플을 쓴다.
+            // 탈퇴 안내 문구는 서버 명세에 없어 앱에 둔 문구를 쓴다.
             MyWithdrawView(
-                state: .sample,
+                state: .standard,
                 viewModel: MyWithdrawViewModel(
                     authRepository: authRepository,
                     credentialProvider: socialCredentialProvider

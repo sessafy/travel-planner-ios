@@ -37,9 +37,12 @@ public final class TripCandidateFormViewModel {
     /// 같은 이름 검사에 쓰는 기존 후보. 읽기 전이거나 못 읽었으면 `nil` 이다.
     @ObservationIgnored private var existing: [TripCandidate]?
 
-    /// 기존 후보를 읽었고, 장소명이 있고, 보내는 중이 아니면 제출할 수 있다.
+    /// 기존 후보를 읽었고, 장소명이 있고, 최대 길이 안이고, 보내는 중이 아니면 제출할 수 있다.
     public var canSubmit: Bool {
-        hasLoaded && !TripPlaceFormFields.isNameEmpty(name) && state != .submitting
+        hasLoaded
+            && !TripPlaceFormFields.isNameEmpty(name)
+            && TripPlaceRule.isWithinLimits(name: name, address: address, memo: memo)
+            && state != .submitting
     }
 
     /// 화면이 나타날 때 기존 후보를 읽는다. 실패하면 같은 이름 확인 없이 더하게 된다.

@@ -52,6 +52,50 @@ struct RemoteTripRepositoryChangeTests {
         #expect(await changes.next() == .left(tripID))
     }
 
+    /// 첫 요청의 응답을 놓치고 다시 누르면 서버에는 이미 없다. 실패로 두면 여행이 목록에 계속 남는다.
+    @Test("이미 없는 여행의 삭제·나가기는 성공으로 보고 변경을 보낸다")
+    func deleteAndLeave_tripNotFound_sendChanges() async throws {
+        let client = StubAPI(
+            deleteTrip: .success(.notFound(.init(body: .json(errorBody("TRIP_NOT_FOUND"))))),
+            leaveTrip: .success(.notFound(.init(body: .json(errorBody("TRIP_NOT_FOUND")))))
+        )
+        let repository = makeRepository(client)
+        var changes = await repository.tripChanges().makeAsyncIterator()
+
+        try await repository.deleteTrip(id: tripID)
+        try await repository.leaveTrip(id: tripID)
+
+        #expect(await changes.next() == .deleted(tripID))
+        #expect(await changes.next() == .left(tripID))
+    }
+
+    @Test("이미 멤버가 아닌 여행의 삭제·나가기는 성공으로 보고 변경을 보낸다")
+    func deleteAndLeave_notTripMember_sendChanges() async throws {
+        let client = StubAPI(
+            deleteTrip: .success(.forbidden(.init(body: .json(errorBody("NOT_TRIP_MEMBER"))))),
+            leaveTrip: .success(.forbidden(.init(body: .json(errorBody("NOT_TRIP_MEMBER")))))
+        )
+        let repository = makeRepository(client)
+        var changes = await repository.tripChanges().makeAsyncIterator()
+
+        try await repository.deleteTrip(id: tripID)
+        try await repository.leaveTrip(id: tripID)
+
+        #expect(await changes.next() == .deleted(tripID))
+        #expect(await changes.next() == .left(tripID))
+    }
+
+    /// 여행이 없다는 code 가 아니면 지워졌다고 볼 근거가 없다.
+    @Test("삭제 404 의 code 를 모르면 notFound 다")
+    func deleteTrip_notFoundUnknownCode_throwsNotFound() async {
+        let output = Operations.DeleteTrip.Output.notFound(.init(body: .json(errorBody("SOMETHING_NEW"))))
+        let repository = makeRepository(StubAPI(deleteTrip: .success(output)))
+
+        await #expect(throws: TripError.notFound) {
+            try await repository.deleteTrip(id: tripID)
+        }
+    }
+
     @Test("두 구독자가 같은 변경을 받는다")
     func tripChanges_twoSubscribers_bothReceive() async throws {
         let repository = makeRepository(StubAPI(deleteTrip: .success(.noContent(.init()))))

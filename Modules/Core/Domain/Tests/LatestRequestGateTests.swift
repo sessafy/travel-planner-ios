@@ -72,4 +72,41 @@ struct LatestRequestGateTests {
 
         #expect(released)
     }
+
+    @Test(.timeLimit(.minutes(1)))
+    func waitForLatest_최신이끝난뒤밀린요청이끝남_바로돌아온다() async {
+        let gate = LatestRequestGate()
+        let stale = gate.begin()
+        let latest = gate.begin()
+        gate.finish(latest)
+        gate.finish(stale)
+        var returned = false
+
+        await gate.waitForLatest()
+        returned = true
+
+        #expect(returned)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func waitForLatest_밀린요청만끝남_계속기다린다() async {
+        let gate = LatestRequestGate()
+        let stale = gate.begin()
+        let latest = gate.begin()
+        var released = false
+        let waiting = Task {
+            await gate.waitForLatest()
+            released = true
+        }
+        // 대기 Task 가 먼저 등록되도록 양보하고, 잘못 풀렸다면 이어서 돌도록 한 번 더 양보한다.
+        await Task.yield()
+        gate.finish(stale)
+        await Task.yield()
+        #expect(!released)
+
+        gate.finish(latest)
+        await waiting.value
+
+        #expect(released)
+    }
 }

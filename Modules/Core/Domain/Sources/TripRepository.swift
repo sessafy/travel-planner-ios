@@ -16,9 +16,9 @@ public protocol TripRepository: Sendable {
     func createTrip(_ draft: TripDraft) async throws(TripError) -> TripDetail
     /// 이름과 기간을 바꾼다. 성공하면 `tripChanges()` 에 `.updated` 가 온다.
     func updateTrip(id: TripID, _ revision: TripRevision) async throws(TripError) -> TripDetail
-    /// 여행을 지운다(계획자만). 성공하면 `tripChanges()` 에 `.deleted` 가 온다.
+    /// 여행을 지운다(계획자만). 성공하면 `tripChanges()` 에 `.deleted` 가 온다. 이미 없는 여행이면 성공으로 본다.
     func deleteTrip(id: TripID) async throws(TripError)
-    /// 여행에서 나간다(동행자만). 성공하면 `tripChanges()` 에 `.left` 가 온다.
+    /// 여행에서 나간다(동행자만). 성공하면 `tripChanges()` 에 `.left` 가 온다. 이미 나갔거나 없는 여행이면 성공으로 본다.
     func leaveTrip(id: TripID) async throws(TripError)
     /// 여행 만들기의 지역 선택지.
     func fetchRegions() async throws(TripError) -> [RegionGroup]

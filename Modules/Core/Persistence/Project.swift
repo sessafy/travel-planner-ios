@@ -11,7 +11,7 @@ import ProjectDescriptionHelpers
 /// 비밀값(토큰 등)은 여기 두지 않고 Auth 의 `KeychainTokenStore` 에 둔다.
 ///
 /// PersistenceTesting 에는 `InMemoryKeyValueStore` 를 둔다.
-/// Data 테스트가 재사용한다. `InMemoryKeyValueStore` 의 락 때문에 Testing 타깃은 `os` 도 import 한다.
+/// `InMemoryKeyValueStore` 의 락 때문에 Testing 타깃은 `os` 도 import 한다.
 ///
 /// PersistenceDemo 는 실제 디스크(`UserDefaults`)에 쓴 값이 재실행 뒤에도 남는지 보는 앱이다.
 let project = Project.core(

@@ -12,6 +12,8 @@
 protocol SessionControlling: AnyObject {
     /// 지금 시작 단계. 세션 상태 구독이 로그인 상태일 때만 로그인 화면으로 돌려보내는 데 쓴다.
     var phase: LaunchPhase { get }
+    /// 약관 재동의 화면을 보는 중인지. 세션은 살아 있지만 단계는 `.signedOut` 이라, 만료를 놓치지 않으려고 따로 본다.
+    var isReagreeingToTerms: Bool { get }
     /// 스플래시를 마친다. 저장된 세션이 있으면 탭으로, 없으면 로그인 화면으로 간다.
     /// 스플래시 단계가 아니면 아무 일도 하지 않는다.
     func finishSplash(isSignedIn: Bool)

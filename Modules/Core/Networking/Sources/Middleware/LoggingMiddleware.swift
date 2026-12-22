@@ -8,9 +8,9 @@ import HTTPTypes
 import OpenAPIRuntime
 import os
 
-/// 요청마다 method, path, status, 소요 시간, request ID 를 남기고 옵저버에 알린다.
+/// 요청마다 method, operation ID, status, 소요 시간, request ID 를 남기고 옵저버에 알린다.
 ///
-/// 헤더(토큰)와 바디, 쿼리 문자열은 남기지 않는다. 쿼리에 식별자가 들어갈 수 있어서다.
+/// 헤더(토큰)와 바디, URL 은 남기지 않는다. path 에는 초대 코드와 식별자가 들어가므로 명세의 operation ID 로 대신한다.
 struct LoggingMiddleware: ClientMiddleware {
     /// 요청에 request ID 가 없을 때(RequestIDMiddleware 가 바깥에 없을 때) 남기는 값.
     static let missingRequestID = "-"
@@ -30,11 +30,10 @@ struct LoggingMiddleware: ClientMiddleware {
         _ request: HTTPRequest,
         body: HTTPBody?,
         baseURL: URL,
-        operationID _: String,
+        operationID: String,
         next: @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)
     ) async throws -> (HTTPResponse, HTTPBody?) {
         let method = request.method.rawValue
-        let path = Self.pathWithoutQuery(request.path)
         let requestID = request.headerFields[NetworkDefaults.requestIDField]
         // 무작위 UUID 라 식별 정보가 아니다. 서버 로그와 잇기 위해 공개로 남긴다.
         let loggedRequestID = requestID ?? Self.missingRequestID
@@ -45,11 +44,11 @@ struct LoggingMiddleware: ClientMiddleware {
             let (response, responseBody) = try await next(request, body, baseURL)
             let elapsed = Self.milliseconds(start.duration(to: clock.now))
             logger.debug(
-                "\(method, privacy: .public) \(path, privacy: .public) \(response.status.code, privacy: .public) \(elapsed, privacy: .public)ms rid=\(loggedRequestID, privacy: .public)"
+                "\(method, privacy: .public) \(operationID, privacy: .public) \(response.status.code, privacy: .public) \(elapsed, privacy: .public)ms rid=\(loggedRequestID, privacy: .public)"
             )
             observer.requestFinished(NetworkRequestRecord(
                 method: method,
-                path: path,
+                operationID: operationID,
                 statusCode: response.status.code,
                 failureSummary: nil,
                 isCancellation: false,
@@ -64,16 +63,16 @@ struct LoggingMiddleware: ClientMiddleware {
             if failure.isCancellation {
                 // 취소는 실패가 아니다. error 레벨로 남기면 Console 의 에러 필터를 차지한다.
                 logger.info(
-                    "\(method, privacy: .public) \(path, privacy: .public) cancelled \(elapsed, privacy: .public)ms: \(summary, privacy: .public) rid=\(loggedRequestID, privacy: .public)"
+                    "\(method, privacy: .public) \(operationID, privacy: .public) cancelled \(elapsed, privacy: .public)ms: \(summary, privacy: .public) rid=\(loggedRequestID, privacy: .public)"
                 )
             } else {
                 logger.error(
-                    "\(method, privacy: .public) \(path, privacy: .public) failed \(elapsed, privacy: .public)ms: \(summary, privacy: .public) rid=\(loggedRequestID, privacy: .public)"
+                    "\(method, privacy: .public) \(operationID, privacy: .public) failed \(elapsed, privacy: .public)ms: \(summary, privacy: .public) rid=\(loggedRequestID, privacy: .public)"
                 )
             }
             observer.requestFinished(NetworkRequestRecord(
                 method: method,
-                path: path,
+                operationID: operationID,
                 statusCode: nil,
                 failureSummary: summary,
                 isCancellation: failure.isCancellation,
@@ -82,13 +81,6 @@ struct LoggingMiddleware: ClientMiddleware {
             ))
             throw error
         }
-    }
-
-    private static func pathWithoutQuery(_ path: String?) -> String {
-        guard let path else {
-            return ""
-        }
-        return path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
     }
 
     private static func milliseconds(_ duration: Duration) -> Int64 {

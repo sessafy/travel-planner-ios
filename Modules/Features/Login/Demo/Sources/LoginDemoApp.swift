@@ -88,7 +88,7 @@ struct LoginDemoApp: App {
                 onRestartSignIn: { router.popToRoot() }
             ))
         case .withdrawnAccount:
-            WithdrawnAccountPopup(router: router)
+            WithdrawnAccountPopup(router: router, supportMailURL: DemoValue.supportMailURL)
         case .serviceTerms:
             ServiceTermsView(viewModel: ServiceTermsViewModel(termsRepository: StubTermsRepository()), router: router)
         }
@@ -119,6 +119,8 @@ private struct DemoModal: Identifiable {
 }
 
 private enum DemoValue {
+    /// 데모는 실제 고객센터로 메일을 보내지 않는다. 메일 앱을 열지 못해 "메일 앱을 열 수 없어요"가 뜬다.
+    static let supportMailURL = URL(filePath: "/")
     /// 처음 온 사람으로 로그인되는 스텁. 로그인하면 약관 동의로 간다.
     static let firstVisitAuth = StubAuthRepository(
         signInResult: .success(.signupRequired(SignupToken(signupToken)))
