@@ -575,9 +575,6 @@
     "이 여행이 내 목록에서 사라져요. 다시 참여하려면 초대를 다시 받아야 해요." : {
       "extractionState" : "manual"
     },
-    "이 여행지" : {
-      "extractionState" : "manual"
-    },
     "이 여행지를 수정하거나 삭제할 수 있어요." : {
       "extractionState" : "manual"
     },

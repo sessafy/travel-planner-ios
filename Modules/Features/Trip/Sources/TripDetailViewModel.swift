@@ -81,16 +81,27 @@ public final class TripDetailViewModel {
     @ObservationIgnored private let today: () -> LocalDate
     /// 겹친 다시 읽기 중 최신 요청의 결과만 반영한다(결정 T2).
     @ObservationIgnored private let requests = LatestRequestGate()
+    /// 마지막으로 반영한 서버 값. 일부만 다시 읽을 때 나머지를 채운다.
+    @ObservationIgnored private var latest: LoadedTrip?
+    /// 다시 읽기로 했지만 아직 반영하지 못한 부분. 밀리거나 실패한 읽기의 몫을 다음 읽기가 이어받는다.
+    @ObservationIgnored private var outstandingParts: TripDetailPart = []
+    /// 마지막으로 바꾼 일정 순서. 읽는 동안 바꿨으면 읽은 값에 이 순서를 덮는다.
+    @ObservationIgnored private var lastReorder: (day: Int, itemIDs: [ScheduleItemID])?
+    /// 일정 순서를 바꿀 때마다 1 씩 는다. 읽는 동안 바꿨는지 가린다.
+    @ObservationIgnored private var reorderCount = 0
 
     /// 화면이 나타날 때 부른다. 이미 읽었으면(수정 화면에서 돌아옴) 화면을 둔 채 다시 읽는다.
+    /// 후보 반응이 먼저 보이는 동안(장소 제안에서 돌아옴)에는 상세가 가려져 있어 읽지 않는다. 닫을 때 다시 읽는다.
     public func load() async {
         if case .loaded = state {
+            guard pendingReaction == nil else { return }
             await reload(showsFailure: false)
             return
         }
         state = .loading
         let request = requests.begin()
-        let result = await fetch()
+        outstandingParts = .all
+        let result = await fetch(.all)
         // 더 최근 읽기가 시작됐으면 그쪽이 상태를 정한다.
         guard requests.isLatest(request) else { return }
         defer { requests.finish(request) }
@@ -110,14 +121,22 @@ public final class TripDetailViewModel {
         await reload(showsFailure: true)
     }
 
-    /// 이 여행이 수정·확정됐거나 후보·반응·일정이 바뀌었다는 알림이 오면 다시 읽는다. 화면의 `.task` 가 취소하면 끝난다.
+    /// 이 여행이 수정·확정됐거나 후보·반응·일정이 바뀌었다는 알림이 오면 바뀐 부분만 다시 읽는다.
+    /// 화면의 `.task` 가 취소하면 끝난다.
+    ///
+    /// 읽는 동안 온 알림은 모아서 그 뒤에 한 번만 읽는다. 후보 반응이 먼저 보이는 동안의 알림은 버린다.
+    /// 상세가 가려져 있고, 닫을 때 `finishReactions()` 가 모두 다시 읽는다.
     public func observeChanges() async {
-        let id = id
-        let isMine: (TripChange) -> Bool = {
-            $0 == .updated(id) || $0 == .candidatesChanged(id) || $0 == .scheduleChanged(id)
-        }
-        for await change in await tripRepository.tripChanges() where isMine(change) {
-            await reload(showsFailure: false)
+        let changes = await tripRepository.tripChanges()
+        let queue = TripDetailChangeQueue()
+        await withDiscardingTaskGroup { group in
+            for await change in changes {
+                let stale = TripDetailPart.stale(after: change, in: id)
+                guard !stale.isEmpty, pendingReaction == nil, queue.add(stale) else { continue }
+                group.addTask {
+                    await queue.drain { await self.reload($0, showsFailure: false) }
+                }
+            }
         }
     }
 
@@ -191,14 +210,18 @@ public final class TripDetailViewModel {
     /// 읽기가 겹치면(새로고침과 변경 알림) 최신 요청의 결과만 반영한다. 밀린 읽기는 최신 읽기가 끝날 때까지
     /// 기다렸다 끝나고, 밀린 쪽이 직접 한 새로고침이었으면 최신 읽기가 실패를 대신 알린다. 실패·취소하면 그 시점의 화면을 두고
     /// 진행 표시만 끈다. 시작할 때의 화면으로 되돌리면 먼저 끝난 새 결과를 옛 값으로 덮기 때문이다.
-    private func reload(showsFailure: Bool) async {
+    /// - Parameter parts: 다시 읽을 부분. 앞선 읽기가 반영하지 못한 부분이 있으면 함께 읽는다.
+    private func reload(_ parts: TripDetailPart = .all, showsFailure: Bool) async {
         guard case let .loaded(current, _) = state else {
             await load()
             return
         }
         let request = requests.begin(alertsFailure: showsFailure)
         state = .loaded(current, isRefreshing: true)
-        let result = await fetch()
+        outstandingParts.formUnion(parts)
+        // 이미 저장 중인 순서도 이 읽기와 겹친 것으로 센다.
+        let settledReorderCount = isReorderingSchedule ? reorderCount - 1 : reorderCount
+        let result = await fetch(outstandingParts)
         guard requests.isLatest(request) else {
             // 밀렸으면 최신 읽기가 끝날 때까지 기다린다. 당겨서 새로고침 표시가 결과보다 먼저 사라지지 않게 한다.
             await requests.waitForLatest()
@@ -212,7 +235,12 @@ public final class TripDetailViewModel {
         }
         switch result {
         case let .success(loaded):
-            apply(loaded)
+            // 읽는 동안 순서를 바꿨으면 읽은 일정이 옛 순서일 수 있다. 저장이 실패하면 되돌린 뒤 새 읽기가 이 읽기를 밀어낸다.
+            if reorderCount != settledReorderCount, let lastReorder {
+                apply(loaded.reorderingSchedule(day: lastReorder.day, to: lastReorder.itemIDs))
+            } else {
+                apply(loaded)
+            }
         case let .failure(error):
             stopRefreshing()
             if alertsFailure {
@@ -227,30 +255,35 @@ public final class TripDetailViewModel {
         }
     }
 
-    /// 여행·후보·반응 현황·일정을 함께 읽는다. 넷 다 성공해야 화면을 그린다(결정 C7, S4).
-    /// 실패는 여행, 후보, 현황, 일정 순으로 하나를 고른다.
-    private func fetch() async -> Result<LoadedTrip, TripError> {
+    /// 여행·후보·반응 현황·일정 중 `parts` 를 함께 읽고 나머지는 마지막으로 읽은 값(`latest`)을 쓴다.
+    /// 읽은 것이 모두 성공해야 화면을 그린다(결정 C7, S4). 실패는 여행, 후보, 현황, 일정 순으로 하나를 고른다.
+    private func fetch(_ parts: TripDetailPart) async -> Result<LoadedTrip, TripError> {
+        // 읽을 부분은 `nil` 로 두고, 나머지는 아는 값을 그대로 쓴다. 처음 읽을 때는 아는 값이 없어 모두 읽는다.
+        let knownDetail = parts.contains(.trip) ? nil : latest?.detail
+        let knownCandidates = parts.contains(.candidates) ? nil : latest?.candidates
+        let knownStatus = parts.contains(.reactionStatus) ? nil : latest?.status
+        let knownSchedule = parts.contains(.schedule) ? nil : latest?.schedule
         let id = id
         let tripRepository = tripRepository
         let candidateRepository = candidateRepository
         let scheduleRepository = scheduleRepository
-        async let detail = Self.result { () async throws(TripError) in
+        async let detail = Self.result(reusing: knownDetail) { () async throws(TripError) in
             try await tripRepository.fetchTrip(id: id)
         }
-        async let candidates = Self.result { () async throws(TripError) in
-            try await candidateRepository.fetchCandidates(tripID: id, sort: .added)
+        async let candidates = Self.result(reusing: knownCandidates) { () async throws(TripError) in
+            try await candidateRepository.fetchCandidates(tripID: id, sort: .added).candidates
         }
-        async let status = Self.result { () async throws(TripError) in
+        async let status = Self.result(reusing: knownStatus) { () async throws(TripError) in
             try await candidateRepository.fetchReactionStatus(tripID: id)
         }
-        async let schedule = Self.result { () async throws(TripError) in
+        async let schedule = Self.result(reusing: knownSchedule) { () async throws(TripError) in
             try await scheduleRepository.fetchSchedule(tripID: id)
         }
         let results = await (detail, candidates, status, schedule)
         do {
             return try .success(LoadedTrip(
                 detail: results.0.get(),
-                candidates: results.1.get().candidates,
+                candidates: results.1.get(),
                 status: results.2.get(),
                 schedule: results.3.get()
             ))
@@ -259,9 +292,14 @@ public final class TripDetailViewModel {
         }
     }
 
+    /// `known` 이 있으면 읽지 않고 그 값을 쓴다.
     private nonisolated static func result<Value: Sendable>(
+        reusing known: Value?,
         _ operation: @Sendable () async throws(TripError) -> Value
     ) async -> Result<Value, TripError> {
+        if let known {
+            return .success(known)
+        }
         do {
             return try await .success(operation())
         } catch {
@@ -270,6 +308,8 @@ public final class TripDetailViewModel {
     }
 
     private func apply(_ loaded: LoadedTrip) {
+        latest = loaded
+        outstandingParts = []
         let viewState = TripDetailViewState(
             detail: loaded.detail,
             candidates: loaded.candidates,
@@ -306,7 +346,8 @@ extension TripDetailViewModel {
         guard let reaction = pendingReaction, case let .loaded(current, isRefreshing) = state else { return nil }
         state = .loaded(current.applyingMyReactions(reaction.session.reactions), isRefreshing: isRefreshing)
         pendingReaction = nil
-        return Task { await reload(showsFailure: false) }
+        // 카드가 보이는 동안의 변경은 읽지 않았으므로 이 읽기가 실패하면 상세가 옛 값이다. 그래서 실패를 알린다.
+        return Task { await reload(showsFailure: true) }
     }
 
     /// 계획자와 확정된 여행은 바로 상세다. 확정되면 반응을 바꿀 수 없다.
@@ -343,6 +384,8 @@ public extension TripDetailViewModel {
         else { return nil }
         state = .loaded(reordered, isRefreshing: isRefreshing)
         isReorderingSchedule = true
+        lastReorder = (day, itemIDs)
+        reorderCount += 1
         return Task { await saveOrder(day: day, itemIDs: itemIDs, previousIDs: previousIDs) }
     }
 
@@ -383,12 +426,4 @@ public extension TripDetailViewModel {
         else { return }
         state = .loaded(restored, isRefreshing: isRefreshing)
     }
-}
-
-/// 상세 한 번 읽기의 결과.
-private struct LoadedTrip: Sendable {
-    let detail: TripDetail
-    let candidates: [PlaceCandidate]
-    let status: ReactionStatus
-    let schedule: TripSchedule
 }

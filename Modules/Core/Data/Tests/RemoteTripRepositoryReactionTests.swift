@@ -148,8 +148,8 @@ struct RemoteTripRepositoryReactionTests {
 
     // MARK: 변경 알림
 
-    @Test("추가·삭제·반응이 성공하면 candidatesChanged 를 하나씩 보낸다")
-    func mutations_success_sendCandidatesChanged() async throws {
+    @Test("추가·삭제가 성공하면 candidatesChanged, 반응이 성공하면 reactionChanged 를 보낸다")
+    func mutations_success_sendMatchingChange() async throws {
         let client = StubAPI(
             createCandidate: .success(.created(.init(body: .json(Fixture.candidateResponse())))),
             deleteCandidate: .success(.noContent(.init())),
@@ -164,7 +164,7 @@ struct RemoteTripRepositoryReactionTests {
 
         #expect(await changes.next() == .candidatesChanged(tripID))
         #expect(await changes.next() == .candidatesChanged(tripID))
-        #expect(await changes.next() == .candidatesChanged(tripID))
+        #expect(await changes.next() == .reactionChanged(tripID))
     }
 
     @Test("실패한 변경과 읽기는 알림을 보내지 않는다")

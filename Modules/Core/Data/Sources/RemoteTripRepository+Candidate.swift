@@ -160,7 +160,7 @@ extension RemoteTripRepository: CandidateRepository {
         } else {
             try await cancelReaction(tripID: tripID, candidateID: candidateID)
         }
-        await hub.send(.candidatesChanged(tripID))
+        await hub.send(.reactionChanged(tripID))
         return candidate
     }
 

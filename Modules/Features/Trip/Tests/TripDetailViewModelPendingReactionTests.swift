@@ -111,6 +111,18 @@ struct TripDetailViewModelPendingReactionTests {
         #expect(state.candidates.isEmpty)
     }
 
+    @Test
+    func finishReactions_다시읽기실패_알린다() async {
+        let candidates = stub(Self.partlyReactedList)
+        let viewModel = makeViewModel(candidates: candidates)
+        await viewModel.load()
+        await candidates.setFetchCandidatesResult(.failure(.unavailable))
+
+        await viewModel.finishReactions()?.value
+
+        #expect(viewModel.failure == .unavailable)
+    }
+
     private func stub(_ list: PlaceCandidateList) -> StubCandidateRepository {
         StubCandidateRepository(fetchCandidatesResult: .success(list))
     }

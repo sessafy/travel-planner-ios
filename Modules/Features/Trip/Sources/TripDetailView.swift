@@ -324,7 +324,11 @@ private struct TripDetailContent: View {
                 onReact: onReact,
                 onMore: { candidate in
                     router.present(
-                        TripRoute.candidateMenu(tripID: state.id, candidateID: candidate.id),
+                        TripRoute.candidateMenu(
+                            tripID: state.id,
+                            candidateID: candidate.id,
+                            placeName: candidate.name
+                        ),
                         style: .popup
                     )
                 },
