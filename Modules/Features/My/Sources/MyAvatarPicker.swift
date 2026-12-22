@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// 고른 칸은 강조 테두리로 구분하고(시안 37_8.2), VoiceOver 에는 선택됨으로 알린다.
 struct MyAvatarPicker: View {
-    @Binding var selection: MyAvatar
+    @Binding var selection: AppAvatar
 
     @Environment(\.theme) private var theme
 
@@ -18,18 +18,18 @@ struct MyAvatarPicker: View {
         VStack(alignment: .leading, spacing: Layout.groupSpacing) {
             group(
                 title: String(localized: "단색", bundle: .module),
-                choices: MyAvatar.Palette.allCases.map(MyAvatar.color)
+                choices: AppAvatar.Palette.allCases.map(AppAvatar.color)
             )
             group(
                 title: String(localized: "캐릭터", bundle: .module),
-                choices: MyAvatar.Character.allCases.map(MyAvatar.character)
+                choices: AppAvatar.Character.allCases.map(AppAvatar.character)
             )
         }
         // 칸마다 두면 이전 칸과 새 칸이 함께 울린다. 선택 값 하나에 걸어 한 번만 울린다.
         .sensoryFeedback(.selection, trigger: selection)
     }
 
-    private func group(title: String, choices: [MyAvatar]) -> some View {
+    private func group(title: String, choices: [AppAvatar]) -> some View {
         VStack(alignment: .leading, spacing: Layout.titleSpacing) {
             Text(title)
                 .appText(\.caption, color: \.textSecondary)
@@ -45,12 +45,12 @@ struct MyAvatarPicker: View {
         }
     }
 
-    private func cell(for avatar: MyAvatar) -> some View {
+    private func cell(for avatar: AppAvatar) -> some View {
         let isSelected = selection == avatar
         return Button {
             selection = avatar
         } label: {
-            MyAvatarView(avatar: avatar, diameter: Layout.diameter)
+            AppAvatarView(avatar: avatar, diameter: Layout.diameter)
                 .overlay {
                     if isSelected {
                         // 고른 칸은 단색·캐릭터 모두 강조 테두리로 구분한다. 안쪽에 그려 칸 크기는 그대로다.
@@ -78,7 +78,7 @@ struct MyAvatarPicker: View {
     }
 }
 
-private extension MyAvatar {
+private extension AppAvatar {
     var accessibilityName: String {
         switch self {
         case let .color(palette):

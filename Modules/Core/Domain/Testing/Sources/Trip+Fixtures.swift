@@ -78,12 +78,13 @@ public extension TripParticipant {
     static func fixture(
         memberID: Int64 = TripFixtureValue.planner,
         nickname: String = "여행가는구름",
+        profile: MemberProfile = MemberProfile.colorMint,
         role: TripRole = .planner
     ) -> TripParticipant {
         TripParticipant(
             memberID: memberID,
             nickname: nickname,
-            profile: MemberProfile.colorMint,
+            profile: profile,
             role: role
         )
     }

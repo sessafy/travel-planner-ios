@@ -3,6 +3,7 @@
 //  TripTests
 //
 
+import DesignSystem
 import Domain
 import DomainTesting
 import Testing
@@ -56,14 +57,22 @@ struct TripDetailViewStateDomainTests {
         #expect(state.candidates.last?.memberReactions.isEmpty == true)
     }
 
+    /// 시안 순서(단색 6가지 다음 캐릭터 6가지)가 서버 아이콘 순서와 같다.
     @Test
-    func avatarColor_단색아이콘_같은색으로고른다() {
-        #expect(TripAvatarColor(profile: .colorSky) == .blue)
+    func avatar_모든프로필아이콘_같은순서의아바타() {
+        #expect(MemberProfile.allCases.map(AppAvatar.init(profile:)) == AppAvatar.allChoices)
     }
 
-    @Test(arguments: [MemberProfile.charMomo, .charTiti])
-    func avatarColor_캐릭터아이콘_보라(profile: MemberProfile) {
-        #expect(TripAvatarColor(profile: profile) == .purple)
+    @Test
+    func init_캐릭터프로필멤버_캐릭터아바타() {
+        let state = TripDetailViewState(
+            detail: .fixture(participants: [.fixture(profile: .charTiti)]),
+            candidates: [],
+            status: nil,
+            schedule: nil,
+            calendar: TripCalendar.seoul
+        )
+        #expect(state.members.first?.avatar == .character(.wink))
     }
 
     @Test

@@ -210,6 +210,26 @@ struct FlowComponentSnapshotTests {
         #expect(failure == nil, "\(failure ?? "")")
     }
 
+    /// 단색 6개와 캐릭터 6개가 번들에서 읽히고 원으로 잘리는지.
+    @Test("프로필 아바타", arguments: conditions)
+    func avatars(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
+        let failure = Snapshot.compare(
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(44)), count: 6), spacing: 8) {
+                ForEach(AppAvatar.allChoices, id: \.self) { avatar in
+                    AppAvatarView(avatar: avatar, diameter: 44)
+                }
+            }
+            .padding()
+            .appScreenBackground(),
+            named: "AppAvatarView",
+            size: CGSize(width: 350, height: 130),
+            colorScheme: condition.scheme,
+            dynamicTypeSize: condition.size
+        )
+
+        #expect(failure == nil, "\(failure ?? "")")
+    }
+
     @Test("확인 시트 틀", arguments: conditions)
     func confirmSheetLayout(condition: (name: String, scheme: ColorScheme, size: DynamicTypeSize)) {
         let failure = Snapshot.compare(

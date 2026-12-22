@@ -59,7 +59,7 @@ public struct MyProfileEditView: View {
     private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                MyAvatarView(avatar: viewModel.avatar, diameter: Layout.largeAvatarDiameter)
+                AppAvatarView(avatar: viewModel.avatar, diameter: Layout.largeAvatarDiameter)
                     .frame(maxWidth: .infinity)
                     .animation(.app(theme.metrics.duration.fast), value: viewModel.avatar)
                 AppTextField(

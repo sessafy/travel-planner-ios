@@ -3,6 +3,7 @@
 //  My
 //
 
+import DesignSystem
 import Domain
 
 extension MyViewState {
@@ -10,7 +11,7 @@ extension MyViewState {
     init(member: Member) {
         self.init(
             nickname: member.nickname,
-            avatar: MyAvatar(profile: member.profile)
+            avatar: AppAvatar(profile: member.profile)
         )
     }
 }

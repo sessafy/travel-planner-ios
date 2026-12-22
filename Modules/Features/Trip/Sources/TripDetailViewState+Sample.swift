@@ -190,9 +190,9 @@ public extension TripDetailViewState {
             ),
         ],
         members: [
-            TripMember(id: "cloud", nickname: SampleMember.cloud, hasResponded: true, avatarColor: .purple),
-            TripMember(id: "sunset", nickname: SampleMember.sunset, hasResponded: true, avatarColor: .blue),
-            TripMember(id: "sea", nickname: SampleMember.sea, hasResponded: false, avatarColor: .yellow),
+            TripMember(id: "cloud", nickname: SampleMember.cloud, hasResponded: true, avatar: .color(.purple)),
+            TripMember(id: "sunset", nickname: SampleMember.sunset, hasResponded: true, avatar: .character(.sun)),
+            TripMember(id: "sea", nickname: SampleMember.sea, hasResponded: false, avatar: .color(.yellow)),
         ],
         capacity: SampleValue.capacity,
         isPlanner: true

@@ -3,6 +3,7 @@
 //  MyTests
 //
 
+import DesignSystem
 @testable import My
 import Testing
 
@@ -11,20 +12,20 @@ struct MyViewStateSampleTests {
     /// 샘플 아바타가 선택지 밖이면 프로필 변경 화면에서 아무것도 선택되지 않은 채 열린다.
     @Test
     func sample_avatar_선택지안에있음() {
-        #expect(MyAvatar.allChoices.contains(MyViewState.sample.avatar))
+        #expect(AppAvatar.allChoices.contains(MyViewState.sample.avatar))
     }
 
     @Test
     func allChoices_단색6개캐릭터6개() {
-        #expect(MyAvatar.allChoices.count == MyAvatar.Palette.allCases.count + MyAvatar.Character.allCases.count)
-        #expect(MyAvatar.Palette.allCases.count == ChoiceCount.perGroup)
-        #expect(MyAvatar.Character.allCases.count == ChoiceCount.perGroup)
+        #expect(AppAvatar.allChoices.count == AppAvatar.Palette.allCases.count + AppAvatar.Character.allCases.count)
+        #expect(AppAvatar.Palette.allCases.count == ChoiceCount.perGroup)
+        #expect(AppAvatar.Character.allCases.count == ChoiceCount.perGroup)
     }
 
     /// 선택 행은 아바타 값으로 칸을 구분한다. 겹치면 두 칸이 함께 선택돼 보인다.
     @Test
     func allChoices_중복없음() {
-        #expect(Set(MyAvatar.allChoices).count == MyAvatar.allChoices.count)
+        #expect(Set(AppAvatar.allChoices).count == AppAvatar.allChoices.count)
     }
 }
 

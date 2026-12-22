@@ -21,6 +21,7 @@ let project = Project.feature(
         .module(.navigation),
     ],
     testDependencies: [
+        .module(.designSystem), // 프로필 → `AppAvatar` 대응 테스트
         .module(.domain),
         .testing(.domain), // ViewModel 테스트의 StubTripRepository
     ],

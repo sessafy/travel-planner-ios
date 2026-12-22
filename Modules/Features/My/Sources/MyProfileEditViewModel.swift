@@ -3,6 +3,7 @@
 //  My
 //
 
+import DesignSystem
 import Domain
 import Foundation
 import Observation
@@ -34,7 +35,7 @@ public final class MyProfileEditViewModel {
         }
     }
 
-    var avatar: MyAvatar = .color(.purple)
+    var avatar: AppAvatar = .color(.purple)
     /// 저장 중. 이 동안 "저장"과 뒤로 가기를 잠근다.
     private(set) var isSaving = false
     /// 서버가 닉네임 중복(409)이라고 했다. 닉네임을 고치면 `false` 로 돌아간다.
@@ -69,7 +70,7 @@ public final class MyProfileEditViewModel {
             return
         }
         nickname = member.nickname
-        avatar = MyAvatar(profile: member.profile)
+        avatar = AppAvatar(profile: member.profile)
         phase = .loaded
     }
 

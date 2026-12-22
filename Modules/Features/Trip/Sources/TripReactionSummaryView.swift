@@ -8,7 +8,7 @@ import SwiftUI
 
 /// 반응 현황 탭 내용(디자인 최종 4.1). 응답 진행(멤버 아바타), 여행지별 반응 필터와 목록.
 ///
-/// 두 영역 사이는 화면 끝까지 닿는 회색 띠로 나눈다. 멤버 아바타 색은 프로필 단색이고,
+/// 두 영역 사이는 화면 끝까지 닿는 회색 띠로 나눈다. 멤버 아바타는 프로필(단색·캐릭터)이고,
 /// 여행지별 반응의 아바타 테두리가 멤버별 반응(좋아요·별로·미응답)이다.
 struct TripReactionSummaryView: View {
     let state: TripDetailViewState
@@ -67,7 +67,7 @@ struct TripReactionSummaryView: View {
 
     private func memberCell(_ member: TripMember) -> some View {
         VStack(spacing: theme.metrics.spacing.xs) {
-            TripMemberAvatar(color: member.avatarColor, diameter: Layout.memberAvatar)
+            TripMemberAvatar(avatar: member.avatar, diameter: Layout.memberAvatar)
             Text(member.nickname)
                 .appText(\.micro, color: \.textPrimary)
                 .lineLimit(1)
