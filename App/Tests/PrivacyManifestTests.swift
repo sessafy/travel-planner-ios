@@ -42,6 +42,20 @@ struct PrivacyManifestTests {
         #expect(userDefaults[Manifest.accessedAPIReasonsKey] as? [String] == [Manifest.userDefaultsAppOnlyReason])
     }
 
+    /// 서버로 보내는 데이터가 빠지면 심사에서 개인정보 라벨과 어긋난다.
+    @Test("서버로 보내는 계정과 사용자 콘텐츠를 수집 데이터로 선언한다")
+    func manifest_collectedData_declaresAccountAndContent() throws {
+        let url = try #require(Bundle.main.url(forResource: Manifest.name, withExtension: Manifest.fileExtension))
+        let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
+        let manifest = try #require(plist as? [String: Any])
+        let collected = try #require(manifest[Manifest.collectedDataTypesKey] as? [[String: Any]])
+        let types = collected.compactMap { $0[Manifest.collectedDataTypeKey] as? String }
+
+        #expect(Set(types) == Manifest.collectedDataTypes)
+        #expect(collected.allSatisfy { $0[Manifest.collectedDataLinkedKey] as? Bool == true })
+        #expect(collected.allSatisfy { $0[Manifest.collectedDataTrackingKey] as? Bool == false })
+    }
+
     private enum Manifest {
         static let name = "PrivacyInfo"
         static let fileExtension = "xcprivacy"
@@ -51,10 +65,18 @@ struct PrivacyManifestTests {
         static let accessedAPIReasonsKey = "NSPrivacyAccessedAPITypeReasons"
         static let userDefaultsCategory = "NSPrivacyAccessedAPICategoryUserDefaults"
         static let userDefaultsAppOnlyReason = "CA92.1"
+        static let collectedDataTypesKey = "NSPrivacyCollectedDataTypes"
+        static let collectedDataTypeKey = "NSPrivacyCollectedDataType"
+        static let collectedDataLinkedKey = "NSPrivacyCollectedDataTypeLinked"
+        static let collectedDataTrackingKey = "NSPrivacyCollectedDataTypeTracking"
+        static let collectedDataTypes: Set = [
+            "NSPrivacyCollectedDataTypeUserID",
+            "NSPrivacyCollectedDataTypeOtherUserContent",
+        ]
         static let requiredKeys: Set = [
             trackingKey,
             "NSPrivacyTrackingDomains",
-            "NSPrivacyCollectedDataTypes",
+            collectedDataTypesKey,
             accessedAPITypesKey,
         ]
     }
