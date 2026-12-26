@@ -42,9 +42,6 @@ public struct TripScheduleSharePopup: View {
     @ViewBuilder
     private var content: some View {
         switch viewModel.state {
-        case .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, minHeight: Layout.placeholderHeight)
         case let .failed(error):
             VStack(spacing: Layout.failureSpacing) {
                 Text(error.message)
@@ -58,25 +55,29 @@ public struct TripScheduleSharePopup: View {
                     .buttonStyle(.appPrimary(size: .large))
                 }
             }
-        case .loaded:
-            if let trip = viewModel.trip, let invite = viewModel.invite {
-                VStack(spacing: theme.metrics.spacing.sm) {
-                    TripKakaoButton(
-                        title: String(localized: "카카오톡으로 공유하기", bundle: .module),
-                        size: .sheet,
-                        share: kakaoShare,
-                        message: .confirmedSchedule(trip: trip, invite: invite)
-                    )
-                    TripShareFailureText(share: kakaoShare)
-                }
+        case .loading, .loaded:
+            // 읽는 동안에도 같은 버튼을 둔다. 다 읽어도 팝업 크기가 바뀌지 않는다.
+            VStack(spacing: theme.metrics.spacing.sm) {
+                TripKakaoButton(
+                    title: String(localized: "카카오톡으로 공유하기", bundle: .module),
+                    size: .sheet,
+                    share: kakaoShare,
+                    message: message
+                )
+                TripShareFailureText(share: kakaoShare)
             }
         }
+    }
+
+    /// 여행과 링크를 읽기 전에는 `nil` 이다.
+    private var message: TripShareMessage? {
+        guard viewModel.state == .loaded, let trip = viewModel.trip, let invite = viewModel.invite else { return nil }
+        return .confirmedSchedule(trip: trip, invite: invite)
     }
 
     private enum Layout {
         /// 시안 5.8: 머리·버튼 사이 20.
         static let sectionSpacing: CGFloat = 20
-        static let placeholderHeight: CGFloat = 120
         static let failureSpacing: CGFloat = 12
     }
 }

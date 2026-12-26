@@ -9,7 +9,8 @@ import Navigation
 /// Trip 이 제공하는 화면들.
 ///
 /// 다른 피처(Home 등)는 이 값을 `Routing.push` 해 여행 화면으로 간다. 값을 화면으로 바꾸는 것은 App 이다.
-/// 연관값에는 식별자만 담는다(상세가 띄우는 팝업의 제목용 `placeName` 은 예외). 딥링크로도 만들 수 있고, 이동한 화면이 최신 데이터를 다시 읽게 된다.
+/// 연관값에는 식별자만 담는다. 딥링크로도 만들 수 있고, 이동한 화면이 최신 데이터를 다시 읽게 된다.
+/// 상세가 띄우는 팝업은 예외로 제목(`placeName`)과 자리를 잡을 개수를 함께 싣는다. 다시 읽는 동안 팝업 크기를 고정하는 데 쓴다.
 public enum TripRoute: Route {
     /// 여행 만들기.
     case create
@@ -44,16 +45,17 @@ public enum TripRoute: Route {
     case candidateMenu(tripID: TripID, candidateID: PlaceCandidateID, placeName: String)
     /// 후보 수정 팝업.
     case editCandidate(tripID: TripID, candidateID: PlaceCandidateID)
-    /// 후보 삭제 확인 팝업.
-    case deleteCandidate(tripID: TripID, candidateID: PlaceCandidateID)
+    /// 후보 삭제 확인 팝업. `placeName` 은 제목에 쓴다.
+    case deleteCandidate(tripID: TripID, candidateID: PlaceCandidateID, placeName: String)
     /// 확정 취소 확인 팝업.
     case cancelConfirmation(id: TripID)
     /// 그날 일정에 넣을 후보 선택 팝업. `day` 는 DAY 번호(1부터)다.
-    case pickCandidates(tripID: TripID, day: Int)
+    /// `candidateCount` 는 후보를 읽는 동안 비워 둘 줄 수다.
+    case pickCandidates(tripID: TripID, day: Int, candidateCount: Int)
     /// 일정 항목 빼기 확인 팝업. `placeName` 은 제목에 쓴다(일정 항목 하나를 읽는 API 가 없다).
     case removeScheduleItem(tripID: TripID, itemID: ScheduleItemID, placeName: String)
-    /// 일정 확정 확인 팝업.
-    case confirmSchedule(id: TripID)
+    /// 일정 확정 확인 팝업. `dayCount` 와 `hasUnresponded`(반응하지 않은 멤버가 있는지)는 일정을 읽는 동안 비워 둘 자리다.
+    case confirmSchedule(id: TripID, dayCount: Int, hasUnresponded: Bool)
     /// 동행자가 1명이라 확정할 수 없다는 팝업.
     case confirmUnavailable(id: TripID)
     /// 확정된 일정 공유 팝업.

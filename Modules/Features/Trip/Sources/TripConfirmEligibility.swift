@@ -12,6 +12,10 @@ enum TripConfirmEligibility {
     static func route(for state: TripDetailViewState) -> TripRoute {
         state.members.count < minimumMembers
             ? .confirmUnavailable(id: state.id)
-            : .confirmSchedule(id: state.id)
+            : .confirmSchedule(
+                id: state.id,
+                dayCount: state.scheduleDays.count,
+                hasUnresponded: state.members.contains { !$0.hasResponded }
+            )
     }
 }

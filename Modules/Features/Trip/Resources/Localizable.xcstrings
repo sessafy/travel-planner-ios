@@ -584,9 +584,6 @@
     "이 장소를 일정에서 뺄까요?" : {
 
     },
-    "이 후보를 삭제할까요?" : {
-      "extractionState" : "manual"
-    },
     "메모는 %lld자까지 쓸 수 있어요" : {
       "extractionState" : "manual"
     },

@@ -9,7 +9,7 @@ import TripInterface
 
 @Suite("확정 가능 여부")
 struct TripConfirmEligibilityTests {
-    private static func state(memberCount: Int) -> TripDetailViewState {
+    private static func state(memberCount: Int, hasResponded: Bool = true) -> TripDetailViewState {
         let sample = TripDetailViewState.sample
         return TripDetailViewState(
             id: sample.id,
@@ -21,7 +21,7 @@ struct TripConfirmEligibilityTests {
             periodSummary: sample.periodSummary,
             candidates: sample.candidates,
             scheduleDays: sample.scheduleDays,
-            members: (0 ..< memberCount).map { TripMember(id: "m\($0)", nickname: "m\($0)", hasResponded: true) },
+            members: (0 ..< memberCount).map { TripMember(id: "m\($0)", nickname: "m\($0)", hasResponded: hasResponded) },
             capacity: sample.capacity,
             isPlanner: sample.isPlanner
         )
@@ -34,10 +34,14 @@ struct TripConfirmEligibilityTests {
         #expect(TripConfirmEligibility.route(for: state) == .confirmUnavailable(id: state.id))
     }
 
-    @Test
-    func route_동행자2명_확정확인시트() {
-        let state = Self.state(memberCount: 2)
+    @Test(arguments: [true, false])
+    func route_동행자2명_날수와미응답여부를실은확정확인시트(hasResponded: Bool) {
+        let state = Self.state(memberCount: 2, hasResponded: hasResponded)
 
-        #expect(TripConfirmEligibility.route(for: state) == .confirmSchedule(id: state.id))
+        #expect(TripConfirmEligibility.route(for: state) == .confirmSchedule(
+            id: state.id,
+            dayCount: state.scheduleDays.count,
+            hasUnresponded: !hasResponded
+        ))
     }
 }

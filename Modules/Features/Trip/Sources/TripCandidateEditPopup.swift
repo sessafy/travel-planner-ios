@@ -10,7 +10,8 @@ import SwiftUI
 
 /// 여행지 수정 팝업(디자인 최종 3.5). 계획자가 후보의 장소명·주소·메모를 고친다.
 ///
-/// 열 때 후보를 읽어 채운다. "저장"은 고친 뒤에 팝업을 닫는다(`onSaved`). 실패하면 알림을 띄운다.
+/// 열 때 후보를 읽어 채운다. 읽는 동안에도 입력칸 자리를 비워 두어 팝업 크기가 바뀌지 않는다.
+/// "저장"은 고친 뒤에 팝업을 닫는다(`onSaved`). 실패하면 알림을 띄운다.
 public struct TripCandidateEditPopup: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다.
     public init(viewModel: TripCandidateEditViewModel, router: any Routing) {
@@ -45,22 +46,35 @@ public struct TripCandidateEditPopup: View {
     private var content: some View {
         switch viewModel.state {
         case .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, minHeight: Layout.placeholderHeight)
+            form
+                .hidden()
+                .overlay { ProgressView() }
         case let .failed(error):
-            VStack(spacing: Layout.failureSpacing) {
-                Text(error.message)
-                    .appText(\.bodyMedium, color: \.textPrimary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                if error != .candidateNotFound {
-                    Button(String(localized: "다시 시도", bundle: .module)) {
-                        Task { await viewModel.load() }
-                    }
-                    .buttonStyle(.appPrimary(size: .large))
-                }
-            }
+            form
+                .hidden()
+                .overlay { failure(error) }
         case .loaded:
+            form
+        }
+    }
+
+    private func failure(_ error: TripError) -> some View {
+        VStack(spacing: Layout.failureSpacing) {
+            Text(error.message)
+                .appText(\.bodyMedium, color: \.textPrimary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            if error != .candidateNotFound {
+                Button(String(localized: "다시 시도", bundle: .module)) {
+                    Task { await viewModel.load() }
+                }
+                .buttonStyle(.appPrimary(size: .large))
+            }
+        }
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
             TripPlaceFormFields(
                 name: $viewModel.name,
                 address: $viewModel.address,
@@ -89,7 +103,6 @@ public struct TripCandidateEditPopup: View {
     private enum Layout {
         /// 시안 3.5: 머리·입력·버튼 사이 24. 추가 팝업(3.2)과 같다.
         static let sectionSpacing: CGFloat = 24
-        static let placeholderHeight: CGFloat = 120
         static let failureSpacing: CGFloat = 12
     }
 }

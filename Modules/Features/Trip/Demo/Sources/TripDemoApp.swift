@@ -154,11 +154,12 @@ struct TripDemoApp: App {
                 ),
                 router: router
             )
-        case let .deleteCandidate(tripID, candidateID):
+        case let .deleteCandidate(tripID, candidateID, placeName):
             TripCandidateDeletePopup(
                 viewModel: candidateDeleteViewModel(tripID: tripID, candidateID: candidateID, onDeleted: {
                     router.dismiss()
                 }),
+                placeName: placeName,
                 router: router
             )
         case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions, .suggestPlace,
@@ -182,7 +183,7 @@ struct TripDemoApp: App {
                 ),
                 router: router
             )
-        case let .pickCandidates(tripID, day):
+        case let .pickCandidates(tripID, day, candidateCount):
             TripCandidatePickerPopup(
                 viewModel: TripCandidatePickerViewModel(
                     tripID: tripID,
@@ -191,6 +192,7 @@ struct TripDemoApp: App {
                     scheduleRepository: scheduleRepository,
                     onAdded: { router.dismiss() }
                 ),
+                expectedCount: candidateCount,
                 router: router
             )
         case let .removeScheduleItem(tripID, itemID, placeName):
@@ -204,8 +206,8 @@ struct TripDemoApp: App {
                 placeName: placeName,
                 router: router
             )
-        case let .confirmSchedule(id):
-            TripConfirmPopup(viewModel: confirmViewModel(id: id, router: router), router: router)
+        case let .confirmSchedule(id, dayCount, hasUnresponded):
+            confirmPopup(id: id, dayCount: dayCount, hasUnresponded: hasUnresponded, router: router)
         case let .confirmUnavailable(id):
             TripConfirmUnavailablePopup(tripID: id, router: router)
         case let .confirmed(id):
@@ -221,6 +223,15 @@ struct TripDemoApp: App {
             // `screen(for:router:)` 가 직접 그린다. 여기로 오지 않는다.
             EmptyView()
         }
+    }
+
+    private func confirmPopup(id: TripID, dayCount: Int, hasUnresponded: Bool, router: any Routing) -> some View {
+        TripConfirmPopup(
+            viewModel: confirmViewModel(id: id, router: router),
+            expectedDayCount: dayCount,
+            expectsUnresponded: hasUnresponded,
+            router: router
+        )
     }
 
     private func detailViewModel(id: TripID, onClosed: @escaping () -> Void) -> TripDetailViewModel {
