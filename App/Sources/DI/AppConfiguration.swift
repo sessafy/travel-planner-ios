@@ -49,6 +49,24 @@ struct AppConfiguration: Sendable {
         return url
     }()
 
+    /// 앱스토어의 앱 페이지. 강제 업데이트 화면이 연다. 기기에서는 앱스토어 앱이 받는다.
+    ///
+    /// 매니페스트(`App/Project.swift`)가 항상 넣으므로 없으면 서버 주소처럼 설정이 깨진 것이다.
+    static let appStoreURL: URL = {
+        guard let url = nonEmptyValue(for: InfoKey.appStoreURL).flatMap({ URL(string: $0) }) else {
+            preconditionFailure("Info.plist 의 \(InfoKey.appStoreURL) 이 비어 있거나 URL 이 아닙니다. App/Project.swift 를 확인하세요.")
+        }
+        return url
+    }()
+
+    /// 이 앱의 빌드 번호(`CFBundleVersion`).
+    static let buildNumber: Int? = buildNumber(from: nonEmptyValue(for: InfoKey.buildNumber))
+
+    /// 정수가 아니면(`1.2` 등) `nil` 이다. 서버와 비교할 수 없으므로 업데이트를 강제하지 않는다.
+    static func buildNumber(from value: String?) -> Int? {
+        value.flatMap { Int($0) }
+    }
+
     private static let supportEmail = "official.wedy@gmail.com"
 
     private static func naverLoginConfiguration() -> NaverLoginConfiguration? {
@@ -82,5 +100,7 @@ struct AppConfiguration: Sendable {
         static let naverURLScheme = "NAVER_LOGIN_URL_SCHEME"
         static let displayName = "CFBundleDisplayName"
         static let appURLScheme = "APP_URL_SCHEME"
+        static let appStoreURL = "APP_STORE_URL"
+        static let buildNumber = "CFBundleVersion"
     }
 }

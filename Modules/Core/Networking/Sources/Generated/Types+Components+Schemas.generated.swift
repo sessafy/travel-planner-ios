@@ -1480,6 +1480,60 @@ extension Components {
                 case naverAccessToken
             }
         }
+        /// - Remark: Generated from `#/components/schemas/AppConfigResponse`.
+        public struct AppConfigResponse: Codable, Hashable, Sendable {
+            /// true 면 로그인 화면에 심사용 로그인 버튼을 보여 준다
+            ///
+            /// - Remark: Generated from `#/components/schemas/AppConfigResponse/reviewLoginEnabled`.
+            public var reviewLoginEnabled: Swift.Bool
+            /// 내 빌드가 이보다 낮으면 강제 업데이트 화면을 보여 준다
+            ///
+            /// - Remark: Generated from `#/components/schemas/AppConfigResponse/minimumBuild`.
+            public var minimumBuild: Swift.Int32
+            /// Creates a new `AppConfigResponse`.
+            ///
+            /// - Parameters:
+            ///   - reviewLoginEnabled: true 면 로그인 화면에 심사용 로그인 버튼을 보여 준다
+            ///   - minimumBuild: 내 빌드가 이보다 낮으면 강제 업데이트 화면을 보여 준다
+            public init(
+                reviewLoginEnabled: Swift.Bool,
+                minimumBuild: Swift.Int32
+            ) {
+                self.reviewLoginEnabled = reviewLoginEnabled
+                self.minimumBuild = minimumBuild
+            }
+            public enum CodingKeys: String, CodingKey {
+                case reviewLoginEnabled
+                case minimumBuild
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ReviewLoginRequest`.
+        public struct ReviewLoginRequest: Codable, Hashable, Sendable {
+            /// 심사용 아이디
+            ///
+            /// - Remark: Generated from `#/components/schemas/ReviewLoginRequest/loginId`.
+            public var loginId: Swift.String
+            /// 심사용 비밀번호
+            ///
+            /// - Remark: Generated from `#/components/schemas/ReviewLoginRequest/password`.
+            public var password: Swift.String
+            /// Creates a new `ReviewLoginRequest`.
+            ///
+            /// - Parameters:
+            ///   - loginId: 심사용 아이디
+            ///   - password: 심사용 비밀번호
+            public init(
+                loginId: Swift.String,
+                password: Swift.String
+            ) {
+                self.loginId = loginId
+                self.password = password
+            }
+            public enum CodingKeys: String, CodingKey {
+                case loginId
+                case password
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/ErrorResponse`.
         public struct ErrorResponse: Codable, Hashable, Sendable {
             /// 실패 원인 코드(예: TOKEN_EXPIRED)

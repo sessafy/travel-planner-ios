@@ -14,7 +14,9 @@ enum PublicOperation {
     static let ids: Set<String> = [
         "login",
         "signup",
+        "reviewLogin",
         "refresh",
+        "getAppConfig",
         "getTerms",
         "getRegions",
         "previewInvitation",

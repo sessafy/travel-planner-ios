@@ -7,7 +7,7 @@ import DesignSystem
 import SwiftUI
 import UIKit
 
-/// 앱의 최상위 화면. 시작 단계(`AppRouter.phase`)에 따라 스플래시, 로그인 흐름, 탭을 바꿔 끼운다.
+/// 업데이트가 필요하지 않을 때 앱 전체를 그리는 화면(`AppRootView` 가 띄운다). 시작 단계(`AppRouter.phase`)에 따라 스플래시, 로그인 흐름, 탭을 바꿔 끼운다.
 ///
 /// 탭마다 독립된 내비게이션 스택을 두고, 라우터가 띄운 모달 한 단계를 표시한다.
 /// 탭 막대는 시스템 탭 막대를 숨기고 `AppTabBar` 를 탭 루트 화면 아래에 붙인다(`TabRootView`).
@@ -40,15 +40,18 @@ struct RootView: View {
             }
         }
         .animation(Motion.phase, value: router.phase)
-        // 앱 수명 동안 세션 상태를 따른다. 스플래시는 최소 표시 시간과 첫 상태(저장된 세션 여부)를 모두 기다린다.
+        // 앱 수명 동안 세션 상태를 따른다. 스플래시는 최소 표시 시간, 앱 설정, 첫 상태(저장된 세션 여부)를 모두 기다린다.
         .task {
             await AppContainer.followSessionStatuses(
                 container.authRepository.sessionStatuses(),
                 session: router,
                 notices: container.sessionNotices,
-                waitForSplash: {
-                    // 취소는 앱이 끝난다는 뜻이라 기다릴 이유가 없다.
-                    try? await Task.sleep(for: Timing.splashDuration)
+                waitForSplash: { [appConfigStore = container.appConfigStore] in
+                    // 취소는 앱이 끝나거나 업데이트 화면으로 바뀌었다는 뜻이라 기다릴 이유가 없다.
+                    async let minimum: Void? = try? Task.sleep(for: Timing.splashDuration)
+                    // 업데이트가 필요하면 로그인·탭을 보이기 전에 막는다. 늦으면 먼저 넘어가고, 결과가 온 뒤 바뀐다.
+                    await appConfigStore.waitUntilFinished { try? await Task.sleep(for: Timing.appConfigTimeout) }
+                    _ = await minimum
                 }
             )
         }
@@ -148,6 +151,9 @@ struct RootView: View {
     private enum Timing {
         /// 스플래시 최소 표시 시간.
         static let splashDuration: Duration = .seconds(1)
+        /// 스플래시에서 앱 설정을 기다리는 최대 시간.
+        static let appConfigTimeout: Duration = .seconds(appConfigTimeoutSeconds)
+        private static let appConfigTimeoutSeconds: TimeInterval = 3
     }
 
     private enum Motion {

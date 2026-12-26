@@ -41,6 +41,7 @@ struct LoginDemoApp: App {
                         router.push(LoginRoute.termsAgreement(.signUp(signupToken: DemoValue.signupToken)))
                     }
                     Button("약관 동의(재동의)") { router.push(LoginRoute.termsAgreement(.reagreement)) }
+                    Button("심사용 로그인(실패)") { router.push(LoginRoute.reviewLogin) }
                     Button("탈퇴 계정 차단 팝업") { router.present(LoginRoute.withdrawnAccount, style: .popup) }
                     Button("서비스 이용약관 시트") { router.present(LoginRoute.serviceTerms, style: .sheet) }
                 }
@@ -55,8 +56,8 @@ struct LoginDemoApp: App {
                         onSignedIn: { didAgree = true },
                         onTermsRequired: { router.push(LoginRoute.termsAgreement($0)) },
                         onWithdrawnMember: { router.present(LoginRoute.withdrawnAccount, style: .popup) }
-                    ))
-                    .toolbar(.hidden, for: .navigationBar)
+                    ), onReviewLogin: { router.push(LoginRoute.reviewLogin) })
+                        .toolbar(.hidden, for: .navigationBar)
                 }
             }
             .fullScreenCover(isPresented: $isShowingSplash) {
@@ -86,6 +87,11 @@ struct LoginDemoApp: App {
                 termsRepository: StubTermsRepository(),
                 onCompleted: { didAgree = true },
                 onRestartSignIn: { router.popToRoot() }
+            ))
+        case .reviewLogin:
+            ReviewLoginView(viewModel: ReviewLoginViewModel(
+                repository: StubReviewAuthRepository(result: .failure(.rejected)),
+                onSignedIn: {}
             ))
         case .withdrawnAccount:
             WithdrawnAccountPopup(router: router, supportMailURL: DemoValue.supportMailURL)

@@ -202,6 +202,14 @@ private struct StubRefreshAPI: APIProtocol {
         try unexpected("removeScheduleItem")
     }
 
+    func getAppConfig(_: Operations.GetAppConfig.Input) async throws -> Operations.GetAppConfig.Output {
+        try unexpected("getAppConfig")
+    }
+
+    func reviewLogin(_: Operations.ReviewLogin.Input) async throws -> Operations.ReviewLogin.Output {
+        try unexpected("reviewLogin")
+    }
+
     private func unexpected<Output>(_ operationID: String) throws -> Output {
         Issue.record("이 테스트는 \(operationID) 를 호출하지 않아야 한다")
         throw UnexpectedCall()

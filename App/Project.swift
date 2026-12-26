@@ -104,6 +104,8 @@ let project = Project.app(
         // 공유할 초대 링크의 스킴. 앱 코드는 `AppConstants` 를 볼 수 없어 Info.plist 로 넘긴다(URL Types 와 같은 값).
         // `AppConfiguration.appURLScheme` 이 읽는다.
         "APP_URL_SCHEME": .string(AppConstants.urlScheme),
+        // 강제 업데이트 화면이 여는 앱스토어 페이지. `AppConfiguration.appStoreURL` 이 읽는다.
+        "APP_STORE_URL": .string(AppConstants.appStoreURL),
     ],
     entitlements: .dictionary([
         // 원격 푸시. 값은 xcconfig 의 APS_ENVIRONMENT(Debug: development, Release: production)다.

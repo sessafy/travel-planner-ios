@@ -31,6 +31,9 @@ public enum AppConstants {
     /// 앱 코드는 스킴을 비교하지 않는다. 테스트·문서의 URL 리터럴은 일관성을 위해 스크립트가 함께 바꾼다.
     public static let urlScheme = "travelplanner"
 
+    /// 앱스토어의 앱 페이지. 앱 타깃의 Info.plist 에만 넣는다.
+    public static let appStoreURL = "https://apps.apple.com/app/id6848683770"
+
     /// 앱과 데모 앱 Info.plist 에 `$(KEY)` 로 넣는 클라이언트 키 이름(`InfoPlist.runnable`).
     ///
     /// 값은 `Configurations/ClientKeys.xcconfig` 에서 온다. 키를 더하거나 뺄 때는

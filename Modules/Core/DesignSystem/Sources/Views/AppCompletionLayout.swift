@@ -23,13 +23,14 @@ public struct AppCompletionLayout<Illustration: View, Content: View, Actions: Vi
     ///   - eyebrow: 제목 바로 위에 보라 작은 글씨로 놓는 한 줄(예: 초대자). `nil`이면 그리지 않는다.
     ///   - titleSize: 제목 크기. 완료·초대 화면은 `.large`(22), 오류 화면(39_9.1)은 `.medium`(20).
     ///   - isClosing: 닫기 전에 할 일이 남아 기다리는 중이면 `true`. 닫기 버튼 자리에 진행 표시를 그린다.
+    ///   - onClose: 닫기 버튼을 눌렀을 때. `nil`이면 닫기 버튼을 그리지 않는다(강제 업데이트처럼 닫을 수 없는 화면).
     public init(
         eyebrow: String? = nil,
         title: String,
         titleSize: AppCompletionTitleSize = .large,
         subtitle: String? = nil,
         isClosing: Bool = false,
-        onClose: @escaping () -> Void,
+        onClose: (() -> Void)?,
         @ViewBuilder illustration: () -> Illustration,
         @ViewBuilder content: () -> Content,
         @ViewBuilder actions: () -> Actions
@@ -50,7 +51,7 @@ public struct AppCompletionLayout<Illustration: View, Content: View, Actions: Vi
     public var titleSize: AppCompletionTitleSize
     public var subtitle: String?
     public var isClosing: Bool
-    public let onClose: () -> Void
+    public let onClose: (() -> Void)?
     private let illustration: Illustration
     private let content: Content
     private let actions: Actions
@@ -84,7 +85,7 @@ public struct AppCompletionLayout<Illustration: View, Content: View, Actions: Vi
                 if isClosing {
                     ProgressView()
                         .appMinimumHitTarget()
-                } else {
+                } else if let onClose {
                     AppIconButton(
                         icon: .close,
                         accessibilityLabel: DesignSystemStrings.close,
@@ -155,7 +156,7 @@ public extension AppCompletionLayout where Content == EmptyView {
         title: String,
         titleSize: AppCompletionTitleSize = .large,
         subtitle: String? = nil,
-        onClose: @escaping () -> Void,
+        onClose: (() -> Void)?,
         @ViewBuilder illustration: () -> Illustration,
         @ViewBuilder actions: () -> Actions
     ) {

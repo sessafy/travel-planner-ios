@@ -24,10 +24,10 @@ import Networking
 /// 보고의 operation ID 는 실제로 실패한 요청이다. 토큰 갱신이 전송 단계에서 실패하면 refresh 클라이언트의
 /// `ClientError` 가 다시 감싸지지 않고 올라오므로, 다른 operation 을 불렀어도 refresh operation 으로 찍힌다.
 public struct RemoteAuthRepository: AuthRepository {
-    private let client: any APIProtocol
+    let client: any APIProtocol
     private let session: any SessionManaging
     private let providerStore: any SignInProviderStore
-    private let reporter: any DiagnosticReporting
+    let reporter: any DiagnosticReporting
 
     public init(
         client: any APIProtocol,
@@ -127,7 +127,7 @@ public struct RemoteAuthRepository: AuthRepository {
     }
 
     /// 받은 토큰을 보관해 세션을 시작한다.
-    private func startSession(with tokens: AuthTokens) async throws(AuthError) {
+    func startSession(with tokens: AuthTokens) async throws(AuthError) {
         do {
             try await session.signIn(with: tokens)
         } catch {
@@ -231,7 +231,7 @@ public struct RemoteAuthRepository: AuthRepository {
     }
 
     /// 세션이 끝날 때, 또는 새 값을 저장하지 못했을 때 보관한 제공자를 지운다. 최선을 다하는 삭제다.
-    private func clearProvider() async {
+    func clearProvider() async {
         do {
             try await providerStore.clear()
         } catch {

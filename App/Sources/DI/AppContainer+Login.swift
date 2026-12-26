@@ -16,6 +16,7 @@ extension AppContainer {
     }
 
     /// 로그인 화면. 소셜 로그인 결과에 따라 탭·약관·탈퇴 계정 팝업으로 보낸다.
+    /// 심사용 로그인 버튼은 앱 설정이 켰을 때만 보인다. 설정을 받지 못하면 숨긴다.
     func makeLoginView(router: any Routing, session: any SessionControlling) -> some View {
         LoginView(viewModel: LoginViewModel(
             authRepository: authRepository,
@@ -23,8 +24,8 @@ extension AppContainer {
             onSignedIn: { session.completeSignIn() },
             onTermsRequired: { router.push(LoginRoute.termsAgreement($0)) },
             onWithdrawnMember: { router.present(LoginRoute.withdrawnAccount, style: .popup) }
-        ))
-        .toolbar(.hidden, for: .navigationBar)
+        ), onReviewLogin: appConfigStore.isReviewLoginEnabled ? { router.push(LoginRoute.reviewLogin) } : nil)
+            .toolbar(.hidden, for: .navigationBar)
     }
 
     /// 소셜 로그인 SDK 의 콜백 URL 이면 처리하고 `true`. 아니면 딥링크로 넘긴다.
@@ -48,6 +49,11 @@ extension AppContainer {
                 onCompleted: { session.completeSignIn() },
                 // 가입 토큰 만료·이미 가입됨. 로그인 화면에서 소셜 로그인부터 다시 한다.
                 onRestartSignIn: { router.popToRoot() }
+            ))
+        case .reviewLogin:
+            ReviewLoginView(viewModel: ReviewLoginViewModel(
+                repository: reviewAuthRepository,
+                onSignedIn: { session.completeSignIn() }
             ))
         case .withdrawnAccount:
             WithdrawnAccountPopup(router: router, supportMailURL: AppConfiguration.supportMailURL)

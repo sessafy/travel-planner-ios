@@ -137,6 +137,7 @@ Scripts/openapi-generate.sh --check
 
 | 보정 | 이유 |
 |---|---|
+| `GET /app/config`, `POST /auth/review-login` 추가 | 받아 둔 원본에 아직 없는 operation 이다. 원본을 다시 받아 들어 있으면 원본 것을 쓰고, 이 보정은 지운다 |
 | `servers` 를 비운다 | 원본에 임시 IP 가 박혀 있다. base URL 은 `API_BASE_URL` 로 런타임에 주입한다 |
 | 응답 content type `*/*` → `application/json` | 생성기는 `application/json` 만 Codable 로 만든다. `*/*` 는 원시 `HTTPBody` 가 된다 |
 | `ErrorResponse{code, message}` 스키마 추가 | 공통 규칙상 실패 응답 모양인데 원본에 스키마가 없다 |

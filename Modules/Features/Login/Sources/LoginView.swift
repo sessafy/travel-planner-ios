@@ -14,11 +14,15 @@ import SwiftUI
 /// 화면이 작아 다 들어가지 않으면 스크롤된다.
 public struct LoginView: View {
     /// 화면이 처음 나타날 때의 `viewModel` 을 화면 수명 동안 쓴다. 다시 그려지며 새로 받은 값은 버린다.
-    public init(viewModel: LoginViewModel) {
+    /// - Parameter onReviewLogin: 심사용 로그인 버튼을 눌렀을 때. `nil` 이면 버튼을 그리지 않는다.
+    ///   앱 설정이 늦게 와도 반영되도록 `viewModel` 이 아니라 뷰의 값으로 받는다.
+    public init(viewModel: LoginViewModel, onReviewLogin: (() -> Void)? = nil) {
         _viewModel = State(initialValue: viewModel)
+        self.onReviewLogin = onReviewLogin
     }
 
     @State private var viewModel: LoginViewModel
+    private let onReviewLogin: (() -> Void)?
 
     @Environment(\.theme) private var theme
 
@@ -85,6 +89,10 @@ public struct LoginView: View {
                             .accessibilityLabel(String(localized: "로그인 중", bundle: .module))
                     }
                 }
+            }
+            if let onReviewLogin {
+                Button(String(localized: "심사용 로그인", bundle: .module), action: onReviewLogin)
+                    .buttonStyle(.appTextButton)
             }
         }
         .disabled(viewModel.signingInOption != nil)
