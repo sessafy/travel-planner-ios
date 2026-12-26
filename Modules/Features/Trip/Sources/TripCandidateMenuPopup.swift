@@ -46,7 +46,11 @@ public struct TripCandidateMenuPopup: View {
                 .buttonStyle(.appMuted)
                 Button(String(localized: "삭제", bundle: .module)) {
                     router.present(
-                        TripRoute.deleteCandidate(tripID: tripID, candidateID: candidateID),
+                        TripRoute.deleteCandidate(
+                            tripID: tripID,
+                            candidateID: candidateID,
+                            placeName: placeName
+                        ),
                         style: .popup
                     )
                 }

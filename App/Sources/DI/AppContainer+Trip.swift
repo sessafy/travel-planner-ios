@@ -107,11 +107,12 @@ extension AppContainer {
                 ),
                 router: router
             )
-        case let .deleteCandidate(tripID, candidateID):
+        case let .deleteCandidate(tripID, candidateID, placeName):
             TripCandidateDeletePopup(
                 viewModel: candidateDeleteViewModel(tripID: tripID, candidateID: candidateID, onDeleted: {
                     router.dismiss()
                 }),
+                placeName: placeName,
                 router: router
             )
         case .create, .detail, .edit, .invite, .invitation, .deletedTripNotice, .candidateReactions, .suggestPlace,
@@ -135,9 +136,10 @@ extension AppContainer {
                 ),
                 router: router
             )
-        case let .pickCandidates(tripID, day):
+        case let .pickCandidates(tripID, day, candidateCount):
             TripCandidatePickerPopup(
                 viewModel: candidatePickerViewModel(tripID: tripID, day: day, onAdded: { router.dismiss() }),
+                expectedCount: candidateCount,
                 router: router
             )
         case let .removeScheduleItem(tripID, itemID, placeName):
@@ -151,8 +153,13 @@ extension AppContainer {
                 placeName: placeName,
                 router: router
             )
-        case let .confirmSchedule(id):
-            TripConfirmPopup(viewModel: confirmViewModel(id: id, router: router), router: router)
+        case let .confirmSchedule(id, dayCount, hasUnresponded):
+            TripConfirmPopup(
+                viewModel: confirmViewModel(id: id, router: router),
+                expectedDayCount: dayCount,
+                expectsUnresponded: hasUnresponded,
+                router: router
+            )
         case let .confirmUnavailable(id):
             TripConfirmUnavailablePopup(tripID: id, router: router)
         case let .confirmed(id):

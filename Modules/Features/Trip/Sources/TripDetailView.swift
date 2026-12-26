@@ -350,7 +350,9 @@ private struct TripDetailContent: View {
                     selectedDayID: $selectedDayID,
                     isEditable: !isConfirmed && state.isPlanner,
                     onAddPlace: { day in
-                        router.present(TripRoute.pickCandidates(tripID: state.id, day: day.id), style: .popup)
+                        let count = state.candidates.count
+                        let route = TripRoute.pickCandidates(tripID: state.id, day: day.id, candidateCount: count)
+                        router.present(route, style: .popup)
                     },
                     reorder: scheduleReorder
                 )
