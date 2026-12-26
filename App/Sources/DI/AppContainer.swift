@@ -17,7 +17,7 @@ import Trip
 /// 앱의 조립 지점(composition root).
 ///
 /// 구현 타입(`APIClientFactory`, `AuthSession`, `KeychainTokenStore`, `RemoteAuthRepository`, `RemoteMemberRepository`,
-/// `RemoteTermsRepository`, `RemoteTripRepository`, `DiagnosticReporter`, `CrashlyticsDiagnosticSink`,
+/// `RemoteTermsRepository`, `RemoteTripRepository`, `RemoteAppConfigRepository`, `DiagnosticReporter`, `CrashlyticsDiagnosticSink`,
 /// `LoggerDiagnosticSink`, `NetworkBreadcrumbAdapter`, `FirebaseEventTracker`, `LoggerEventTracker`,
 /// `RemoteConfigFeatureFlagProvider`, `DefaultFeatureFlagProvider`)을
 /// 아는 곳은 여기뿐이다.
@@ -26,6 +26,8 @@ import Trip
 final class AppContainer {
     /// 로그인·로그아웃과 세션 상태. 인증 미들웨어와 같은 `AuthSession` 을 쓴다.
     let authRepository: any AuthRepository
+    /// 심사용 로그인. `authRepository` 와 같은 인스턴스라 세션 상태가 `sessionStatuses()` 로 간다.
+    let reviewAuthRepository: any ReviewAuthRepository
     /// 내 정보 조회, 프로필 변경. 세션은 `authRepository` 가 맡는다.
     /// 화면용(재동의 신호)과 탈퇴용(신호 없음) 저장소, 재동의 신호 스트림을 함께 든다(`MemberRepositories`).
     let memberRepositories: MemberRepositories
@@ -49,6 +51,8 @@ final class AppContainer {
     let eventTracker: any EventTracking
     /// 피처에 넘길 플래그 제공자. 앱 전체에서 하나를 쓴다.
     let featureFlags: any FeatureFlagProviding
+    /// 앱을 켤 때 로그인 전에 한 번 받는 앱 설정. `AppRootView` 가 받기 시작하고 강제 업데이트를 판단한다.
+    let appConfigStore: AppConfigStore
     /// 세션 상태에서 나오는 안내(만료 토스트). 세션 상태 구독이 채우고 `RootView` 가 보여 준다.
     let sessionNotices = SessionNotices()
 
@@ -95,21 +99,34 @@ final class AppContainer {
             activityObserver: activityObserver
         )
         let stub = Self.makeUITestAuth(arguments: ProcessInfo.processInfo.arguments)
-        authRepository = stub?.auth
-            ?? RemoteAuthRepository(
-                client: client,
-                session: authSession,
-                providerStore: KeychainSignInProviderStore(service: bundleIdentifier),
-                reporter: diagnosticReporter
-            )
+        let auth: any AuthRepository & ReviewAuthRepository = stub?.auth ?? RemoteAuthRepository(
+            client: client,
+            session: authSession,
+            providerStore: KeychainSignInProviderStore(service: bundleIdentifier),
+            reporter: diagnosticReporter
+        )
+        (authRepository, reviewAuthRepository) = (auth, auth)
         memberRepositories = MemberRepositories(
             base: stub?.member ?? RemoteMemberRepository(client: client, reporter: diagnosticReporter)
         )
         termsRepository = stub?.terms ?? RemoteTermsRepository(client: client, reporter: diagnosticReporter)
+        appConfigStore = Self.makeAppConfigStore(client, diagnosticReporter, stub: stub?.appConfig)
         let trips = Self.makeTripRepositories(client, diagnosticReporter, stub: stub)
         (tripRepository, invitationRepository, candidateRepository, scheduleRepository) = (trips, trips, trips, trips)
         (socialCredentialProvider, socialLoginURLHandlers) = Self.makeSocialLogin(configuration, stub: stub?.social)
         kakaoSharer = Self.makeKakaoSharer(configuration, isStubbed: stub != nil, reporter: diagnosticReporter)
+    }
+
+    /// 앱 설정을 받아 이 앱의 빌드 번호와 비교하는 저장소. UI 테스트면 서버 대신 스텁에서 받는다.
+    private static func makeAppConfigStore(
+        _ client: any APIProtocol,
+        _ reporter: any DiagnosticReporting,
+        stub: (any AppConfigRepository)?
+    ) -> AppConfigStore {
+        AppConfigStore(
+            repository: stub ?? RemoteAppConfigRepository(client: client, reporter: reporter),
+            build: AppConfiguration.buildNumber
+        )
     }
 
     /// 토큰을 Keychain 에 두고, 401 갱신은 인증 미들웨어를 타지 않는 별도 클라이언트로 하는 세션을 만든다.
@@ -259,7 +276,11 @@ final class AppContainer {
                 terms: UITestTermsRepository(agreementMember: member),
                 social: UITestSocialCredentialProvider(),
                 trip: trip,
-                member: member
+                member: member,
+                appConfig: UITestAppConfigRepository(
+                    requiresUpdate: arguments.contains(UITestLaunchArgument.updateRequired),
+                    isReviewLoginEnabled: arguments.contains(UITestLaunchArgument.reviewLoginEnabled)
+                )
             )
         #else
             return nil
@@ -270,12 +291,13 @@ final class AppContainer {
     ///
     /// 묶음 자체는 Release 에도 컴파일되지만, 만드는 곳은 DEBUG 에서만 값을 돌려준다.
     struct UITestStubs {
-        let auth: any AuthRepository
+        let auth: any AuthRepository & ReviewAuthRepository
         let terms: any TermsRepository
         let social: any SocialCredentialProviding
         /// 여행·초대·후보·일정을 한 인스턴스가 맡는다.
         let trip: any TripRepositories
         let member: any MemberRepository
+        let appConfig: any AppConfigRepository
     }
 
     /// Firebase 를 초기화했으면 Crashlytics 로, 아니면 로그로만 남긴다. 건너뛴 이유를 로그로 남긴다.

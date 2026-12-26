@@ -45,6 +45,8 @@ struct StubAPI: APIProtocol {
     private let removeScheduleItem: Result<Operations.RemoveScheduleItem.Output, any Error>?
     private let confirmTrip: Result<Operations.ConfirmTrip.Output, any Error>?
     private let cancelConfirmation: Result<Operations.CancelConfirmation.Output, any Error>?
+    private let getAppConfig: Result<Operations.GetAppConfig.Output, any Error>?
+    private let reviewLogin: Result<Operations.ReviewLogin.Output, any Error>?
 
     init(
         login: Result<Operations.Login.Output, any Error>? = nil,
@@ -76,7 +78,9 @@ struct StubAPI: APIProtocol {
         reorderScheduleItems: Result<Operations.ReorderScheduleItems.Output, any Error>? = nil,
         removeScheduleItem: Result<Operations.RemoveScheduleItem.Output, any Error>? = nil,
         confirmTrip: Result<Operations.ConfirmTrip.Output, any Error>? = nil,
-        cancelConfirmation: Result<Operations.CancelConfirmation.Output, any Error>? = nil
+        cancelConfirmation: Result<Operations.CancelConfirmation.Output, any Error>? = nil,
+        getAppConfig: Result<Operations.GetAppConfig.Output, any Error>? = nil,
+        reviewLogin: Result<Operations.ReviewLogin.Output, any Error>? = nil
     ) {
         self.login = login
         self.signup = signup
@@ -108,6 +112,8 @@ struct StubAPI: APIProtocol {
         self.removeScheduleItem = removeScheduleItem
         self.confirmTrip = confirmTrip
         self.cancelConfirmation = cancelConfirmation
+        self.getAppConfig = getAppConfig
+        self.reviewLogin = reviewLogin
     }
 
     func login(_ input: Operations.Login.Input) async throws -> Operations.Login.Output {
@@ -253,6 +259,16 @@ struct StubAPI: APIProtocol {
         return try result(cancelConfirmation, "cancelConfirmation")
     }
 
+    func getAppConfig(_ input: Operations.GetAppConfig.Input) async throws -> Operations.GetAppConfig.Output {
+        await recorder.record(getAppConfig: input)
+        return try result(getAppConfig, "getAppConfig")
+    }
+
+    func reviewLogin(_ input: Operations.ReviewLogin.Input) async throws -> Operations.ReviewLogin.Output {
+        await recorder.record(reviewLogin: input)
+        return try result(reviewLogin, "reviewLogin")
+    }
+
     // MARK: - 결과를 정할 수 없는 operation
 
     func refresh(_: Operations.Refresh.Input) async throws -> Operations.Refresh.Output {
@@ -302,6 +318,8 @@ extension StubAPI {
         private(set) var removeScheduleItemInputs: [Operations.RemoveScheduleItem.Input] = []
         private(set) var confirmTripInputs: [Operations.ConfirmTrip.Input] = []
         private(set) var cancelConfirmationInputs: [Operations.CancelConfirmation.Input] = []
+        private(set) var getAppConfigInputs: [Operations.GetAppConfig.Input] = []
+        private(set) var reviewLoginInputs: [Operations.ReviewLogin.Input] = []
 
         func record(login input: Operations.Login.Input) {
             loginInputs.append(input)
@@ -405,6 +423,14 @@ extension StubAPI {
 
         func record(cancelConfirmation input: Operations.CancelConfirmation.Input) {
             cancelConfirmationInputs.append(input)
+        }
+
+        func record(getAppConfig input: Operations.GetAppConfig.Input) {
+            getAppConfigInputs.append(input)
+        }
+
+        func record(reviewLogin input: Operations.ReviewLogin.Input) {
+            reviewLoginInputs.append(input)
         }
     }
 }

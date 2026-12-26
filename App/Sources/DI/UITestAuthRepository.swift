@@ -12,7 +12,7 @@
     /// 세션 상태는 메모리에만 두고 첫 값은 항상 `.signedOut` 이다. 이전 실행의 Keychain 에 영향받지 않는다.
     /// 로그인·가입하면 `.signedIn`, 로그아웃하면 `.signedOut` 을 모든 구독자에게 보낸다.
     /// `signOutEmitsExpiredFirst` 면 로그아웃이 `.expired` 를 먼저 보낸다(만료된 채 로그아웃한 서버 호출 재현).
-    actor UITestAuthRepository: AuthRepository {
+    actor UITestAuthRepository: AuthRepository, ReviewAuthRepository {
         /// `.signupRequired` 로 답할 때 넘기는 가입 토큰.
         static let signupToken = "ui-test-signup-token"
 
@@ -36,6 +36,11 @@
                 break
             }
             return result
+        }
+
+        /// 어떤 값이든 받아들인다.
+        func signInForReview(loginID _: String, password _: String) async throws(ReviewSignInError) {
+            publish(.signedIn)
         }
 
         func signUp(with _: SignupToken, agreements _: [TermsAgreement]) async throws(AuthError) {

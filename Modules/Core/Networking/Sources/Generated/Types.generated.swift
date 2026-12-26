@@ -461,6 +461,27 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /trips/{tripId}/schedule/items/{scheduleItemId}`.
     /// - Remark: Generated from `#/paths//trips/{tripId}/schedule/items/{scheduleItemId}/delete(removeScheduleItem)`.
     func removeScheduleItem(_ input: Operations.RemoveScheduleItem.Input) async throws -> Operations.RemoveScheduleItem.Output
+    /// 앱 설정 확인
+    ///
+    /// 앱을 켤 때 로그인 전에 한 번 부른다. 토큰 없이 보낸다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: build 가 숫자가 아님
+    ///
+    /// - Remark: HTTP `GET /app/config`.
+    /// - Remark: Generated from `#/paths//app/config/get(getAppConfig)`.
+    func getAppConfig(_ input: Operations.GetAppConfig.Input) async throws -> Operations.GetAppConfig.Output
+    /// 심사용 로그인
+    ///
+    /// App Store 심사자만 쓴다. GET /app/config 의 reviewLoginEnabled 가 true 일 때만 버튼을 보여 준다. 응답은 소셜 로그인과 같은 모양이고 signupRequired 와 termsAgreementRequired 는 항상 false 다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 필수 값 누락
+    /// - 401 REVIEW_LOGIN_FAILED: 아이디나 비밀번호가 틀렸거나, 심사 기간이 아님
+    ///
+    /// - Remark: HTTP `POST /auth/review-login`.
+    /// - Remark: Generated from `#/paths//auth/review-login/post(reviewLogin)`.
+    func reviewLogin(_ input: Operations.ReviewLogin.Input) async throws -> Operations.ReviewLogin.Output
 }
 
 /// Convenience overloads for operation inputs.
@@ -1151,6 +1172,43 @@ extension APIProtocol {
         try await removeScheduleItem(Operations.RemoveScheduleItem.Input(
             path: path,
             headers: headers
+        ))
+    }
+    /// 앱 설정 확인
+    ///
+    /// 앱을 켤 때 로그인 전에 한 번 부른다. 토큰 없이 보낸다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: build 가 숫자가 아님
+    ///
+    /// - Remark: HTTP `GET /app/config`.
+    /// - Remark: Generated from `#/paths//app/config/get(getAppConfig)`.
+    public func getAppConfig(
+        query: Operations.GetAppConfig.Input.Query = .init(),
+        headers: Operations.GetAppConfig.Input.Headers = .init()
+    ) async throws -> Operations.GetAppConfig.Output {
+        try await getAppConfig(Operations.GetAppConfig.Input(
+            query: query,
+            headers: headers
+        ))
+    }
+    /// 심사용 로그인
+    ///
+    /// App Store 심사자만 쓴다. GET /app/config 의 reviewLoginEnabled 가 true 일 때만 버튼을 보여 준다. 응답은 소셜 로그인과 같은 모양이고 signupRequired 와 termsAgreementRequired 는 항상 false 다.
+    ///
+    /// 실패 code
+    /// - 400 BAD_REQUEST: 필수 값 누락
+    /// - 401 REVIEW_LOGIN_FAILED: 아이디나 비밀번호가 틀렸거나, 심사 기간이 아님
+    ///
+    /// - Remark: HTTP `POST /auth/review-login`.
+    /// - Remark: Generated from `#/paths//auth/review-login/post(reviewLogin)`.
+    public func reviewLogin(
+        headers: Operations.ReviewLogin.Input.Headers = .init(),
+        body: Operations.ReviewLogin.Input.Body
+    ) async throws -> Operations.ReviewLogin.Output {
+        try await reviewLogin(Operations.ReviewLogin.Input(
+            headers: headers,
+            body: body
         ))
     }
 }

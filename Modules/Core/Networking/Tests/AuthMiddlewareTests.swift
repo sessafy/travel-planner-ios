@@ -65,7 +65,7 @@ struct AuthMiddlewareTests {
         #expect(await refreshCount.value == 0)
     }
 
-    @Test("공개 operation 에는 헤더를 붙이지 않는다", arguments: ["login", "refresh", "getTerms"])
+    @Test("공개 operation 에는 헤더를 붙이지 않는다", arguments: ["login", "reviewLogin", "refresh", "getTerms"])
     func intercept_publicOperation_doesNotAttachHeader(operationID: String) async throws {
         let next = RecordingNext(statuses: [.ok])
         let middleware = makeMiddleware(store: InMemoryTokenStore(tokens: oldTokens))

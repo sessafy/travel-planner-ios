@@ -26,9 +26,68 @@ def nullable:
   (.type | type) as $kind
   | ($kind == "array" and (.type | index("null")) != null) or .type == "null";
 
+# 0. 원본에 아직 없는 operation 을 더한다.
+#    GET /app/config(앱 설정 확인), POST /auth/review-login(심사용 로그인)은 서버가 문서로 알려 준 내용이다.
+#    받아 둔 원본에 없어 여기에 적는다. 원본을 다시 받아 경로가 들어 있으면 원본 것을 그대로 쓴다. 그때 이 블록을 지운다.
+#    아래 보정(content type, 실패 응답, required)이 함께 적용되도록 맨 앞에 둔다.
+.components.schemas.AppConfigResponse //= {
+    type: "object",
+    properties: {
+      reviewLoginEnabled: {type: "boolean", description: "true 면 로그인 화면에 심사용 로그인 버튼을 보여 준다"},
+      minimumBuild: {type: "integer", format: "int32", description: "내 빌드가 이보다 낮으면 강제 업데이트 화면을 보여 준다"}
+    }
+  }
+| .paths["/app/config"] //= {
+    get: {
+      tags: ["앱"],
+      summary: "앱 설정 확인",
+      description: "앱을 켤 때 로그인 전에 한 번 부른다. 토큰 없이 보낸다.\n\n실패 code\n- 400 BAD_REQUEST: build 가 숫자가 아님",
+      operationId: "getAppConfig",
+      parameters: [{
+        name: "build",
+        in: "query",
+        required: false,
+        description: "앱 빌드 번호(CFBundleVersion). 빠뜨리면 reviewLoginEnabled 가 항상 false 다",
+        schema: {type: "integer", format: "int32", default: 0}
+      }],
+      responses: {
+        "200": {
+          description: "OK",
+          content: {"application/json": {schema: {"$ref": "#/components/schemas/AppConfigResponse"}}}
+        }
+      }
+    }
+  }
+| .components.schemas.ReviewLoginRequest //= {
+    type: "object",
+    required: ["loginId", "password"],
+    properties: {
+      loginId: {type: "string", description: "심사용 아이디"},
+      password: {type: "string", description: "심사용 비밀번호"}
+    }
+  }
+| .paths["/auth/review-login"] //= {
+    post: {
+      tags: ["인증"],
+      summary: "심사용 로그인",
+      description: "App Store 심사자만 쓴다. GET /app/config 의 reviewLoginEnabled 가 true 일 때만 버튼을 보여 준다. 응답은 소셜 로그인과 같은 모양이고 signupRequired 와 termsAgreementRequired 는 항상 false 다.\n\n실패 code\n- 400 BAD_REQUEST: 필수 값 누락\n- 401 REVIEW_LOGIN_FAILED: 아이디나 비밀번호가 틀렸거나, 심사 기간이 아님",
+      operationId: "reviewLogin",
+      requestBody: {
+        required: true,
+        content: {"application/json": {schema: {"$ref": "#/components/schemas/ReviewLoginRequest"}}}
+      },
+      responses: {
+        "200": {
+          description: "OK",
+          content: {"application/json": {schema: {"$ref": "#/components/schemas/LoginResponse"}}}
+        }
+      }
+    }
+  }
+
 # 1. servers 를 비운다.
 #    원본에는 임시 IP 가 박혀 있다. base URL 은 App 이 xcconfig 에서 읽어 런타임에 주입한다.
-.servers = []
+| .servers = []
 
 # 2. 응답 content type "*/*" 를 "application/json" 으로 바꾼다.
 #    생성기는 application/json 만 Codable 로 만들고 "*/*" 는 원시 HTTPBody 로 넘긴다.
@@ -102,6 +161,8 @@ def nullable:
 #    `delete`, `cancel` 같은 이름은 무엇을 지우는지 알 수 없다. 메서드·경로로 찾아 이름을 정한다.
 #    런타임 operationID(로그, PublicOperation)도 이 이름이 된다.
 | reduce ([
+    ["get", "/app/config", "getAppConfig"],
+    ["post", "/auth/review-login", "reviewLogin"],
     ["post", "/trips", "createTrip"],
     ["put", "/trips/{tripId}", "updateTrip"],
     ["delete", "/trips/{tripId}", "deleteTrip"],

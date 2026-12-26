@@ -50,6 +50,9 @@
     "동의하고 시작": {
       "extractionState": "manual"
     },
+    "로그인": {
+      "extractionState": "manual"
+    },
     "로그인 중": {
       "extractionState": "manual"
     },
@@ -65,10 +68,22 @@
     "복구는 고객센터로 문의해주세요. 탈퇴 후 30일까지 복구할 수 있고, 닉네임과 프로필이 돌아와요.": {
       "extractionState": "manual"
     },
+    "비밀번호": {
+      "extractionState": "manual"
+    },
     "서비스 이용약관": {
       "extractionState": "manual"
     },
     "서비스 이용을 위해\n약관에 동의해주세요": {
+      "extractionState": "manual"
+    },
+    "심사용 로그인": {
+      "extractionState": "manual"
+    },
+    "아이디": {
+      "extractionState": "manual"
+    },
+    "아이디나 비밀번호를 확인해주세요.": {
       "extractionState": "manual"
     },
     "약관을 불러오지 못했어요": {
@@ -78,6 +93,12 @@
       "extractionState": "manual"
     },
     "어디 갈지는 같이, 정리는 한 번에": {
+      "extractionState": "manual"
+    },
+    "업데이트가 필요해요": {
+      "extractionState": "manual"
+    },
+    "업데이트하기": {
       "extractionState": "manual"
     },
     "연결을 확인하고 다시 시도해주세요.": {
@@ -97,6 +118,9 @@
       "extractionState": "manual"
     },
     "전체 동의": {
+      "extractionState": "manual"
+    },
+    "지금 버전은 더 이상 쓸 수 없어요.\n새 버전으로 업데이트해 주세요.": {
       "extractionState": "manual"
     },
     "카카오로 시작하기": {
