@@ -9,7 +9,10 @@
   NSPrivacyAccessedAPITypes: Required Reason API(UserDefaults, 파일 타임스탬프, systemUptime,
     디스크 용량, 활성 키보드)를 앱이나 모듈 코드에서 쓰기 시작하면 사유 코드와 함께 추가한다.
     UserDefaults(CA92.1, 앱 전용): Persistence 의 UserDefaultsKeyValueStore 가 설정값을 두는 용도다. 지금 저장하는 값은 없다.
-  NSPrivacyCollectedDataTypes: 앱이 직접 서버로 보내는 사용자 데이터를 선언한다.
+  NSPrivacyCollectedDataTypes: 앱이 직접 서버로 보내는 사용자 데이터를 선언한다. 모두 계정에 연결되고 앱 기능에만 쓴다.
+    UserID: 소셜 로그인 계정(서버가 토큰으로 확인), 회원 ID, 닉네임.
+    OtherUserContent: 여행 이름·기간·지역, 장소 후보(이름·주소·메모)와 반응, 일정.
+    보내는 데이터가 늘면(푸시 토큰, 사진, 위치 등) 여기와 App Store Connect 의 개인정보 라벨을 함께 고친다.
 -->
 <plist version="1.0">
 <dict>
@@ -18,7 +21,32 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<dict>
