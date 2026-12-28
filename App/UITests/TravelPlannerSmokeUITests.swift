@@ -106,7 +106,7 @@ final class TravelPlannerSmokeUITests: XCTestCase {
 
 /// UI 테스트 파일들이 함께 쓴다.
 enum Label {
-    static let appleSignIn = "Apple로 시작하기"
+    static let appleSignIn = "Apple로 로그인"
     static let homeTab = "홈"
     static let myTab = "마이"
     static let newTrip = "새 여행 만들기"

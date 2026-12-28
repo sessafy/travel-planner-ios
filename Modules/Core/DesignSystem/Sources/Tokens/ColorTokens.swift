@@ -16,7 +16,7 @@ import SwiftUI
 enum ColorPalette {
     // 값의 출처: Figma「1차 디자인 가이드」(node 73-2) 02 컬러. 비슷한 색은 가이드가 하나로 통일했다.
 
-    // Gray · 텍스트 · 선 / Background
+    /// Gray · 텍스트 · 선 / Background
     /// White. 화면·카드 배경.
     static let neutral0 = Color(rgb: 0xFFFFFF)
     /// Surface. 정보 박스·메모.
@@ -36,7 +36,7 @@ enum ColorPalette {
     /// Gray 900. 제목·본문·아이콘.
     static let neutral900 = Color(rgb: 0x1A1A1A)
 
-    // Primary · 라일락
+    /// Primary · 라일락
     /// Lilac 50. 선택 칩·안내 배경.
     static let brand50 = Color(rgb: 0xF8F1FE)
     /// Lilac 100. 확정 배지·진행 트랙.
@@ -50,11 +50,15 @@ enum ColorPalette {
     /// Lilac 900. 기본 버튼 글자.
     static let brand900 = Color(rgb: 0x3B1A5E)
 
-    // Brand (소셜 로그인 버튼, 고정)
+    /// Brand (소셜 로그인 버튼, 고정)
     static let kakaoYellow = Color(rgb: 0xFEE500)
+    /// 카카오 공식 로그인 버튼 리소스의 심볼·글자 색.
+    static let kakaoLabel = Color(rgb: 0x191919)
     static let naverGreen = Color(rgb: 0x03C75A)
+    /// Apple 로그인 버튼의 글자·테두리. 가이드가 순수한 검정이나 흰색만 허용한다.
+    static let appleBlack = Color(rgb: 0x000000)
 
-    // Danger
+    /// Danger
     /// Danger BG. 삭제 버튼.
     static let dangerBackground = Color(rgb: 0xFBD9DC)
     /// Danger Text. 삭제 버튼 글자.
@@ -117,7 +121,9 @@ public struct ColorTokens {
         accentBadge: Color,
         accentSelected: Color,
         socialKakao: Color,
+        onSocialKakao: Color,
         socialNaver: Color,
+        onSocialApple: Color,
         success: Color,
         successSubtle: Color,
         warning: Color,
@@ -159,7 +165,9 @@ public struct ColorTokens {
         self.accentBadge = accentBadge
         self.accentSelected = accentSelected
         self.socialKakao = socialKakao
+        self.onSocialKakao = onSocialKakao
         self.socialNaver = socialNaver
+        self.onSocialApple = onSocialApple
         self.success = success
         self.successSubtle = successSubtle
         self.warning = warning
@@ -233,9 +241,13 @@ public struct ColorTokens {
     /// 선택된 칩 배경.
     public var accentSelected: Color
 
-    // Social
+    /// Social
     public var socialKakao: Color
+    /// 카카오 로그인 버튼 글자.
+    public var onSocialKakao: Color
     public var socialNaver: Color
+    /// Apple 로그인 버튼 글자·테두리.
+    public var onSocialApple: Color
 
     // Status
     public var success: Color
@@ -300,7 +312,9 @@ public extension ColorTokens {
         accentSelected: fixed(ColorPalette.brand50),
 
         socialKakao: fixed(ColorPalette.kakaoYellow),
+        onSocialKakao: fixed(ColorPalette.kakaoLabel),
         socialNaver: fixed(ColorPalette.naverGreen),
+        onSocialApple: fixed(ColorPalette.appleBlack),
 
         success: fixed(ColorPalette.green),
         successSubtle: fixed(ColorPalette.greenSubtle),
