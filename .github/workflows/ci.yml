@@ -10,15 +10,10 @@
 #   올릴 때는 새 태그의 SHA 와 뒤의 버전 주석을 함께 바꾼다.
 name: CI
 
-# [초기 세팅] CI 일시 중지: 자동 트리거를 주석 처리하고 수동 실행(workflow_dispatch)만 남겼다.
-# 다시 켜려면 아래 주석 블록을 되살리고 바로 밑의 임시 on: 블록을 지운다.
-#on:
-#  pull_request:
-#  push:
-#    branches: [main, develop]
-#  workflow_dispatch:
-
 on:
+  pull_request:
+  push:
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:

@@ -111,6 +111,9 @@ BUILD_NUMBER=1 Scripts/release.sh archive Release --unsigned
 
 ## CI
 
+`ci.yml` 과 `templates.yml` 은 자동으로 돈다. `deploy.yml`(TestFlight 배포)과 `back-merge.yml`(역머지 PR)은 자동 트리거를 꺼 두어
+수동으로만 돈다. 켜려면 각 파일 위쪽의 `[초기 세팅]` 주석을 따른다.
+
 `.github/workflows/ci.yml` 이 PR 과 `main`·`develop` 푸시마다 세 잡을 병렬로 돌린다. `main` 대상 PR 에서는 `release-archive` 가 더 돈다.
 두 빌드 잡의 공통 셋업(mise → SPM 캐시 → `tuist install` → `tuist generate`)은 `.github/actions/setup` 한 곳에 있다.
 Tuist 계정·시크릿·저장소 변수가 없어도 그대로 동작한다.
@@ -169,7 +172,7 @@ tuist inspect dependencies
   이미 `lint`, `build-test` 만 걸어 두었다면 나머지를 추가한다. 빠져 있으면 Release 에서만 깨지는 PR 이 머지된다.
   `release-archive` 는 `main` 대상이 아닌 PR 에서 건너뛰는데, 건너뛴 잡은 required check 를 만족한다.
   워크플로를 지우거나 잡 이름을 바꾸기 전에는 이 설정을 먼저 풀어야 PR 이 막히지 않는다.
-- macOS 러너는 분당 과금 배수가 크다(비공개 저장소). 같은 PR 에 새 커밋이 오면 이전 실행은 취소된다.
+- 공개 저장소라 GitHub 호스티드 표준 러너(macOS 포함)는 무료다. 비공개로 돌리면 macOS 러너 비용이 커진다. 같은 PR 에 새 커밋이 오면 이전 실행은 취소된다.
   `main`·`develop` 푸시는 커밋마다 따로 돌아 연달아 머지해도 모든 커밋에 결과가 남는다.
 - 외부 액션은 커밋 SHA 로 고정돼 있다(뒤에 버전 주석). Dependabot(`.github/dependabot.yml`)이 월 1회
   모든 액션을 PR 하나로 묶어 SHA 와 주석을 함께 올린다. 손으로 올릴 때도 둘을 함께 바꾼다.

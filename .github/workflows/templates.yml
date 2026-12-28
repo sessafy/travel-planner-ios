@@ -7,41 +7,36 @@
 # 러너·액션 고정 방식은 ci.yml 과 같다.
 name: Templates
 
-# [초기 세팅] CI 일시 중지: 자동 트리거를 주석 처리하고 수동 실행(workflow_dispatch)만 남겼다.
-# 다시 켜려면 아래 주석 블록을 되살리고 바로 밑의 임시 on: 블록을 지운다.
-#on:
-#  pull_request:
-#    paths:
-#      - "Tuist/**"
-#      - "Scripts/new-module.sh"
-#      - "Scripts/verify-templates.sh"
-#      - "mise.toml"
-#      - ".swiftlint.yml"
-#      - ".swiftformat"
-#      - ".github/workflows/templates.yml"
-#      # 스캐폴드가 쓰는 모듈 API(AppStatusView·AppStatusAction·theme, Routing·Router, SpyRouter)와 스크립트가 부르는 것.
-#      - "Modules/Core/DesignSystem/Sources/**"
-#      - "Modules/Core/Navigation/**"
-#      - ".claude/scripts/xcbuild.sh"
-#      - ".github/actions/setup/**"
-#  push:
-#    branches: [main, develop]
-#    paths:
-#      - "Tuist/**"
-#      - "Scripts/new-module.sh"
-#      - "Scripts/verify-templates.sh"
-#      - "mise.toml"
-#      - ".swiftlint.yml"
-#      - ".swiftformat"
-#      - ".github/workflows/templates.yml"
-#      # 스캐폴드가 쓰는 모듈 API(AppStatusView·AppStatusAction·theme, Routing·Router, SpyRouter)와 스크립트가 부르는 것.
-#      - "Modules/Core/DesignSystem/Sources/**"
-#      - "Modules/Core/Navigation/**"
-#      - ".claude/scripts/xcbuild.sh"
-#      - ".github/actions/setup/**"
-#  workflow_dispatch:
-
 on:
+  pull_request:
+    paths:
+      - "Tuist/**"
+      - "Scripts/new-module.sh"
+      - "Scripts/verify-templates.sh"
+      - "mise.toml"
+      - ".swiftlint.yml"
+      - ".swiftformat"
+      - ".github/workflows/templates.yml"
+      # 스캐폴드가 쓰는 모듈 API(AppStatusView·AppStatusAction·theme, Routing·Router, SpyRouter)와 스크립트가 부르는 것.
+      - "Modules/Core/DesignSystem/Sources/**"
+      - "Modules/Core/Navigation/**"
+      - ".claude/scripts/xcbuild.sh"
+      - ".github/actions/setup/**"
+  push:
+    branches: [main, develop]
+    paths:
+      - "Tuist/**"
+      - "Scripts/new-module.sh"
+      - "Scripts/verify-templates.sh"
+      - "mise.toml"
+      - ".swiftlint.yml"
+      - ".swiftformat"
+      - ".github/workflows/templates.yml"
+      # 스캐폴드가 쓰는 모듈 API(AppStatusView·AppStatusAction·theme, Routing·Router, SpyRouter)와 스크립트가 부르는 것.
+      - "Modules/Core/DesignSystem/Sources/**"
+      - "Modules/Core/Navigation/**"
+      - ".claude/scripts/xcbuild.sh"
+      - ".github/actions/setup/**"
   workflow_dispatch:
 
 permissions:
