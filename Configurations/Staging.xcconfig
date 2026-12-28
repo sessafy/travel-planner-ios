@@ -8,7 +8,7 @@
 // 환경 차이는 아래 값(Info.plist 경유)으로만 낸다. 그래야 QA 가 본 바이너리와 배포 바이너리의 코드 경로가 같다.
 
 // MARK: - App identity
-// [임시: 출시 후 되돌림] 출시 전까지 Release 와 같은 번들 ID 를 쓴다(README '번들 ID 접미사'). App ID·App Store Connect 앱·Firebase 앱을 Release 와 함께 쓰고,
+// [임시: 출시 후 되돌림] 출시 전까지 Release 와 같은 번들 ID 를 쓴다(docs/development.md '번들 ID 접미사'). App ID·App Store Connect 앱·Firebase 앱을 Release 와 함께 쓰고,
 // Staging 빌드는 같은 앱의 내부 TestFlight 빌드로 올라간다. 기기에는 Release 와 나란히 설치되지 않는다.
 // 나누려면 BUNDLE_ID_SUFFIX = .stg 로 바꾸고 Configurations/Firebase/Staging/ 을 만든다(Firebase README).
 // APP_NAME(AppConstants.appName)은 타깃·번들 ID 용 영문 이름이다. 홈 화면 이름은 서비스명 "위디"를 따로 쓴다.

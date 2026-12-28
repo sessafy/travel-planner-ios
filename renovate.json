@@ -2,7 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
     "SPM(Tuist/Package.swift)과 mise.toml 도구의 업데이트 PR 을 만든다. GitHub Actions 는 Dependabot(.github/dependabot.yml)이 맡으므로 여기서 다루지 않는다.",
-    "PR 소음과 macOS 러너 비용을 줄이려고 월 1회, 모든 업데이트를 PR 하나로 묶는다. 메이저도 따로 나누지 않는다(separateMajorMinor: false). 설치·운영은 README 의 CI 절 참고.",
+    "PR 소음과 macOS 러너 비용을 줄이려고 월 1회, 모든 업데이트를 PR 하나로 묶는다. 메이저도 따로 나누지 않는다(separateMajorMinor: false). 설치·운영은 docs/release.md 의 CI 절 참고.",
     "[초기 세팅] 업데이트 PR 일시 중지. 다시 켜려면 아래 \"enabled\": false 를 지운다."
   ],
   "enabled": false,

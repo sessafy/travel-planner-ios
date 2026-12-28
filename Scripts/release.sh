@@ -121,7 +121,7 @@ cmd_preflight() {
         # Signing.local.xcconfig 는 CI 에 없으므로 보지 않는다.
         local team
         team="$(xcconfig_value "$signing" DEVELOPMENT_TEAM)"
-        [[ -n "$team" ]] || die "$signing 의 DEVELOPMENT_TEAM 이 비어 있습니다. Team ID 를 커밋하세요(README '배포를 켜기 전')."
+        [[ -n "$team" ]] || die "$signing 의 DEVELOPMENT_TEAM 이 비어 있습니다. Team ID 를 커밋하세요(docs/release.md '배포를 켜기 전')."
         outputs="configured=true"$'\n'"team_id=$team"
     fi
 
