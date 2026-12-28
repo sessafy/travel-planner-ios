@@ -125,7 +125,7 @@ private struct PrimaryButtonContent: View {
 
 /// 흰 배경에 테두리만 있는 보조 액션 버튼.
 ///
-/// 기본 테두리는 시안의 컨트롤 테두리(`borderStrong`)다. "Apple로 시작하기"처럼
+/// 기본 테두리는 시안의 컨트롤 테두리(`borderStrong`)다.
 /// 진한 테두리가 필요하면 `border: \.textPrimary`를 넘긴다.
 public struct SecondaryButtonStyle: ButtonStyle {
     public init(

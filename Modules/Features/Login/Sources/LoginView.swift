@@ -82,6 +82,8 @@ public struct LoginView: View {
                 SocialLoginButton(option: option) {
                     Task { await viewModel.signIn(with: option) }
                 }
+                // 버튼이 글자와 함께 커지므로, 문구가 폭을 넘지 않는 크기까지만 키운다.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .overlay(alignment: .trailing) {
                     if viewModel.signingInOption == option {
                         ProgressView()

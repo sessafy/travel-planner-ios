@@ -7,11 +7,7 @@
     "%@로 문의해주세요.": {
       "extractionState": "manual"
     },
-    "Apple로 시작하기": {
-      "extractionState": "manual"
-    },
-    "N": {
-      "comment": "네이버 로고 대신 쓰는 글자",
+    "Apple로 로그인": {
       "extractionState": "manual"
     },
     "[선택] %@": {
@@ -29,7 +25,7 @@
     "고객센터 문의": {
       "extractionState": "manual"
     },
-    "네이버로 시작하기": {
+    "네이버 로그인": {
       "extractionState": "manual"
     },
     "닉네임은 가입하면 자동으로 만들어져요": {
@@ -123,7 +119,7 @@
     "지금 버전은 더 이상 쓸 수 없어요.\n새 버전으로 업데이트해 주세요.": {
       "extractionState": "manual"
     },
-    "카카오로 시작하기": {
+    "카카오 로그인": {
       "extractionState": "manual"
     },
     "메일 앱을 열 수 없어요": {

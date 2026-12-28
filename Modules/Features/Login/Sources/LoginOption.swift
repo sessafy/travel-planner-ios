@@ -12,12 +12,13 @@ public enum LoginOption: CaseIterable, Sendable {
     case naver
     case apple
 
-    /// 버튼 문구.
+    /// 버튼 문구. 각 사 가이드가 허용하는 문구만 쓴다. "~로 시작하기"는 카카오싱크 도입 서비스용이라 쓰지 않는다.
+    /// Apple 문구는 "Sign in with Apple" 의 한국어 표현이다.
     var title: String {
         switch self {
-        case .kakao: String(localized: "카카오로 시작하기", bundle: .module)
-        case .naver: String(localized: "네이버로 시작하기", bundle: .module)
-        case .apple: String(localized: "Apple로 시작하기", bundle: .module)
+        case .kakao: String(localized: "카카오 로그인", bundle: .module)
+        case .naver: String(localized: "네이버 로그인", bundle: .module)
+        case .apple: String(localized: "Apple로 로그인", bundle: .module)
         }
     }
 
