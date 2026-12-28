@@ -30,11 +30,8 @@ final class TravelPlannerReviewLoginUITests: XCTestCase {
 
         let loginID = app.textFields[ReviewLoginLabel.loginID]
         XCTAssertTrue(loginID.waitForExistence(timeout: Timeout.element))
-        loginID.tap()
-        loginID.typeText(ReviewLoginInput.loginID)
-        let password = app.secureTextFields[ReviewLoginLabel.password]
-        password.tap()
-        password.typeText(ReviewLoginInput.password)
+        type(ReviewLoginInput.loginID, into: loginID)
+        type(ReviewLoginInput.password, into: app.secureTextFields[ReviewLoginLabel.password])
         app.buttons[ReviewLoginLabel.submit].tap()
 
         XCTAssertTrue(app.buttons[Label.newTrip].waitForExistence(timeout: Timeout.element))
@@ -46,6 +43,25 @@ final class TravelPlannerReviewLoginUITests: XCTestCase {
         XCTAssertTrue(app.buttons[Label.appleSignIn].waitForExistence(timeout: Timeout.element))
         XCTAssertFalse(app.buttons[ReviewLoginLabel.open].exists)
     }
+
+    /// 필드에 포커스가 잡힌 것을 확인하고 입력한다.
+    ///
+    /// 느린 CI 러너에서는 키보드가 처음 뜨는 데 오래 걸려, 탭으로 잡힌 포커스가 풀리는 일이 있다. 그러면 다시 누른다.
+    private func type(_ text: String, into field: XCUIElement) {
+        for _ in 0 ..< KeyboardFocus.maxTaps {
+            field.tap()
+            let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: KeyboardFocus.predicate), object: field)
+            if XCTWaiter().wait(for: [focused], timeout: Timeout.element) == .completed {
+                break
+            }
+        }
+        field.typeText(text)
+    }
+}
+
+private enum KeyboardFocus {
+    static let maxTaps = 3
+    static let predicate = "hasKeyboardFocus == true"
 }
 
 private enum ReviewLoginLabel {
