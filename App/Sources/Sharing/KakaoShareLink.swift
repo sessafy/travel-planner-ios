@@ -24,9 +24,9 @@ enum KakaoShareLink {
             let scheme = url.scheme?.lowercased(), scheme.hasPrefix(Scheme.prefix),
             url.host()?.lowercased() == Scheme.host,
             let value = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                .queryItems?
-                .first(where: { $0.name == Key.link })?
-                .value,
+            .queryItems?
+            .first(where: { $0.name == Key.link })?
+            .value,
             !value.isEmpty
         else { return nil }
         return URL(string: value)

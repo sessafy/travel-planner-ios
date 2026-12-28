@@ -13,7 +13,7 @@
 #
 # 작업 트리가 깨끗할 때만 실행한다. 결과는 git diff 로 검토하고, 되돌리려면 git reset --hard 한다.
 # Firebase 설정, ClientKeys.xcconfig, 번들 ID 등록, Team ID, Privacy Manifest, 저장소 폴더 이름은 바꾸지 않는다.
-# 그 목록은 README.md 의 "복제한 뒤 직접 할 일" 한 곳에서 관리한다.
+# 그 목록은 docs/release.md 의 체크리스트를 본다.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -157,4 +157,4 @@ echo "다음 할 일:"
 echo "  - mise exec -- tuist install && mise exec -- tuist generate"
 echo "  - 옛 워크스페이스 삭제: rm -rf $old_name.xcworkspace"
 echo "  - 스크립트가 하지 않는 일(Team ID, App ID·푸시 기능, Firebase, Privacy Manifest 등)은"
-echo "    README.md 의 \"복제한 뒤 직접 할 일\" 체크리스트를 따른다."
+echo "    docs/release.md 의 체크리스트를 따른다."

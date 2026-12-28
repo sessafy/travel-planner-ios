@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 모듈 의존 그래프를 SVG 로 만들어 docs/images/module-graph.svg 에 덮어쓴다. README 의 "구조" 절이 이 이미지를 쓴다.
+# 모듈 의존 그래프를 SVG 로 만들어 docs/images/module-graph.svg 에 덮어쓴다. README 와 docs/development.md 가 이 이미지를 쓴다.
 #
 #   Scripts/module-graph.sh
 #
