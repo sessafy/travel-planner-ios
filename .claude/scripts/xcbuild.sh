@@ -38,14 +38,17 @@ die() { printf '%s\n' "$*" >&2; exit 1; }
 
 [ "$SCHEME" != "<Scheme>" ] || die "xcbuild.sh 상단의 SCHEME을 먼저 채우세요."
 
+# 인자를 주면 이름이 그 정규식에 맞는 기기는 뺀다.
 pick_simulator() {
+  local exclude="${1:-}"
   command -v jq >/dev/null 2>&1 || die "jq가 필요합니다: brew install jq"
-  xcrun simctl list -j devices available | jq -r '
+  xcrun simctl list -j devices available | jq -r --arg exclude "$exclude" '
     [ .devices | to_entries[]
       | select(.key | test("SimRuntime\\.iOS-[0-9]+-[0-9]+"))
       | (.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)")) as $v
       | .value[]
       | select(.name | test("^iPhone"))
+      | select($exclude == "" or (.name | test($exclude) | not))
       | { rank: (($v.a | tonumber) * 1000 + ($v.b | tonumber)), name, udid }
     ]
     | sort_by(.rank) | last | "\(.udid)\t\(.name)"
@@ -87,6 +90,9 @@ run_xcodebuild() {
     # UI 테스트는 CI 에서 10분 넘게 걸린다. --quiet 면 그동안 로그가 멈춘 것처럼 보여 CI 의 UI 테스트에서만 뺀다.
     if [ "${GITHUB_ACTIONS:-}" != "true" ] || [ "$SCHEME" != "$APP_SCHEME" ]; then
       beautify_flags+=(--quiet)
+    else
+      # 파이프로 넘기면 xcodebuild 가 테스트 출력을 모았다가 끝날 때 한꺼번에 낸다. 바로 내보내게 한다.
+      export NSUnbufferedIO=YES
     fi
     # GitHub Actions 에서는 빌드 에러·경고를 PR 파일 뷰의 인라인 주석(::error/::warning)으로 바꾼다.
     # (테스트 실패는 Swift Testing 이 파일 이름만 내보내 실행 요약의 Annotations 에만 뜬다.)
@@ -108,7 +114,19 @@ case "${1:-}" in
   test)  shift; run_xcodebuild test  "$@" ;;
   test-unit) shift; run_xcodebuild test -skip-testing:"$UI_TEST_TARGET" "$@" ;;
   # 앱 스킴으로 돌려 데모 앱과 다른 모듈의 테스트 타깃은 빌드하지 않는다.
-  test-ui) shift; SCHEME="$APP_SCHEME"; run_xcodebuild test -only-testing:"$UI_TEST_TARGET" "$@" ;;
+  test-ui)
+    shift
+    SCHEME="$APP_SCHEME"
+    # iPhone Duo 시뮬레이터는 CI 에서 앱 실행이 시간 초과되는 일이 있어 UI 테스트에는 다른 iPhone 을 쓴다.
+    # 고정된 기기(sim.local)는 바꾸지 않는다. IOS_SIM_UDID 를 주면 그 기기를 그대로 쓴다.
+    if [ -z "${IOS_SIM_UDID:-}" ]; then
+      picked=$(pick_simulator "Duo")
+      [ -n "$picked" ] && [ "${picked%%$'\t'*}" != "null" ] || die "UI 테스트에 쓸 iPhone 시뮬레이터(Duo 제외)가 없습니다."
+      IFS=$'\t' read -r IOS_SIM_UDID ui_device <<< "$picked"
+      echo "UI 테스트 기기: $ui_device"
+    fi
+    run_xcodebuild test -only-testing:"$UI_TEST_TARGET" "$@"
+    ;;
   destination) IFS=$'\t' read -r udid name <<< "$(resolve)"; printf '%s  (%s)\n' "$name" "$udid" ;;
   udid) IFS=$'\t' read -r udid name <<< "$(resolve)"; printf '%s\n' "$udid" ;;
   reset) rm -f "$cache"; echo "시뮬레이터 캐시를 지웠습니다. 다음 실행에서 다시 선택합니다." ;;

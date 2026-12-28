@@ -122,7 +122,7 @@ Tuist 계정·시크릿·저장소 변수가 없어도 그대로 동작한다.
 | --- | --- |
 | `lint` | swiftformat 포맷, SwiftLint(error 만 실패), OpenAPI 생성물이 명세와 일치하는지 |
 | `build-test` | 셋업 → UI 테스트를 뺀 앱·모듈 테스트(`xcbuild.sh test-unit`, Debug, 커버리지 수집) → 잡 요약에 커버리지 표 |
-| `ui-test` | 셋업 → 앱 UI 테스트(`xcbuild.sh test-ui`). 느려서 따로 돌린다 |
+| `ui-test` | 셋업 → 앱 UI 테스트(`xcbuild.sh test-ui`). 느려서 따로 돌리고, 기기는 iPhone Duo 가 아닌 iPhone 을 쓴다 |
 | `release-build` | 셋업 → 의존성 검사(`tuist inspect dependencies`: 암묵적·중복 의존) → Release 빌드. Release 에서만 나는 컴파일 에러(`#if DEBUG` 분기 등)를 잡는다. Staging 은 컴파일 조건이 같아 따로 빌드하지 않는다 |
 | `release-archive` | `main` 대상 PR 에서만. 셋업 → 서명 없는 Release 아카이브(`Scripts/release.sh archive Release --unsigned`). 아카이브·스킴 문제를 머지 전에 잡는다. 다른 PR 에서는 건너뛴다(skipped) |
 
