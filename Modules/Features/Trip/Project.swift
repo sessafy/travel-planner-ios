@@ -23,6 +23,7 @@ let project = Project.feature(
     testDependencies: [
         .module(.designSystem), // 프로필 → `AppAvatar` 대응 테스트
         .module(.domain),
+        .module(.navigation), // 팝업 높이 테스트의 라우터
         .testing(.domain), // ViewModel 테스트의 StubTripRepository
     ],
     hasResources: true,

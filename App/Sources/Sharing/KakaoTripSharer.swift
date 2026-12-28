@@ -39,7 +39,9 @@ struct KakaoTripSharer: TripKakaoSharing {
             reporter.report(Self.failure(for: error))
             throw .failed
         }
-        if await UIApplication.shared.open(talkURL) { return }
+        if await UIApplication.shared.open(talkURL) {
+            return
+        }
         // 카카오톡이 없어 열지 못했다.
         guard
             let webURL = ShareApi.shared.makeDefaultUrl(templatable: template),
