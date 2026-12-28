@@ -38,7 +38,7 @@ hotfix 는 `main` 에서 딴 브랜치를 `main` 으로 PR 해 머지하면 4·5
 
 | 이벤트 | 도는 워크플로 |
 | --- | --- |
-| PR(모든 대상) | `ci.yml`(`lint`, `build-test`, `release-build`), 경로가 맞으면 `templates.yml` |
+| PR(모든 대상) | `ci.yml`(`lint`, `build-test`, `ui-test`, `release-build`), 경로가 맞으면 `templates.yml` |
 | `main` 대상 PR(출시·hotfix) | 위에 더해 `ci.yml` 의 `release-archive`(서명 없는 Release 아카이브) |
 | `develop` 푸시 | `ci.yml`, 경로가 맞으면 `templates.yml` |
 | `main` 푸시 | `ci.yml`, `templates.yml`(경로), `deploy.yml`(Release → TestFlight, 태그), `back-merge.yml`(필요하면 역머지 PR) |
@@ -82,7 +82,7 @@ BUILD_NUMBER=1 Scripts/release.sh archive Release --unsigned
 - [ ] Settings > Actions > General 에서 "Allow GitHub Actions to create and approve pull requests" 를 켠다.
       꺼져 있으면 `main` 푸시 뒤 역머지 PR 생성(`back-merge.yml`)이 실패한다.
 - [ ] Settings > Rules 에서 rulesets 를 만든다.
-  - `main`·`develop`: PR 필수, required checks(`lint`, `build-test`, `release-build`, `release-archive`)
+  - `main`·`develop`: PR 필수, required checks(`lint`, `build-test`, `ui-test`, `release-build`, `release-archive`)
   - `main`·`develop`: merge commit 허용(출시 PR 은 `main`, 역머지 PR 은 `develop` 대상이고 둘 다 merge commit 이어야 한다).
     Settings > General 의 "Allow merge commits" 도 켜져 있어야 한다. 기능 PR 의 squash 는 함께 허용해도 된다.
   - 태그 `v*`: 삭제·갱신 금지
@@ -111,14 +111,18 @@ BUILD_NUMBER=1 Scripts/release.sh archive Release --unsigned
 
 ## CI
 
-`.github/workflows/ci.yml` 이 PR 과 `main`·`develop` 푸시마다 세 잡을 병렬로 돌린다. `main` 대상 PR 에서는 `release-archive` 가 더 돈다.
-두 빌드 잡의 공통 셋업(mise → SPM 캐시 → `tuist install` → `tuist generate`)은 `.github/actions/setup` 한 곳에 있다.
+`ci.yml` 과 `templates.yml` 은 자동으로 돈다. `deploy.yml`(TestFlight 배포)과 `back-merge.yml`(역머지 PR)은 자동 트리거를 꺼 두어
+수동으로만 돈다. 켜려면 각 파일 위쪽의 `[초기 세팅]` 주석을 따른다.
+
+`.github/workflows/ci.yml` 이 PR 과 `main`·`develop` 푸시마다 네 잡을 병렬로 돌린다. `main` 대상 PR 에서는 `release-archive` 가 더 돈다.
+빌드하는 잡들의 공통 셋업(mise → SPM 캐시 → `tuist install` → `tuist generate`)은 `.github/actions/setup` 한 곳에 있다.
 Tuist 계정·시크릿·저장소 변수가 없어도 그대로 동작한다.
 
 | 잡 | 검사 |
 | --- | --- |
 | `lint` | swiftformat 포맷, SwiftLint(error 만 실패), OpenAPI 생성물이 명세와 일치하는지 |
-| `build-test` | 셋업 → 모든 모듈 테스트(Debug, 커버리지 수집) → 잡 요약에 커버리지 표 |
+| `build-test` | 셋업 → UI 테스트를 뺀 앱·모듈 테스트(`xcbuild.sh test-unit`, Debug, 커버리지 수집) → 잡 요약에 커버리지 표 |
+| `ui-test` | 셋업 → 앱 UI 테스트(`xcbuild.sh test-ui`). 느려서 따로 돌리고, 기기는 iPhone Duo 가 아닌 iPhone 을 쓴다 |
 | `release-build` | 셋업 → 의존성 검사(`tuist inspect dependencies`: 암묵적·중복 의존) → Release 빌드. Release 에서만 나는 컴파일 에러(`#if DEBUG` 분기 등)를 잡는다. Staging 은 컴파일 조건이 같아 따로 빌드하지 않는다 |
 | `release-archive` | `main` 대상 PR 에서만. 셋업 → 서명 없는 Release 아카이브(`Scripts/release.sh archive Release --unsigned`). 아카이브·스킴 문제를 머지 전에 잡는다. 다른 PR 에서는 건너뛴다(skipped) |
 
@@ -137,7 +141,7 @@ tuist inspect dependencies
   `tuist inspect dependencies` 는 CI 에서 import 하지만 명시하지 않은 의존(implicit)과 명시했지만 import 하지 않는
   의존(redundant)을 함께 잡는다. 계정이 필요 없다. 실패하면 출력에 나온 타깃의 `dependencies`/`testDependencies` 를 고친다.
 
-- **테스트가 실패하면** 실행 요약 페이지의 Artifacts 에 `TestResults.xcresult` 가 올라간다(7일 보관).
+- **테스트가 실패하면** 실행 요약 페이지의 Artifacts 에 `TestResults.xcresult`(UI 테스트는 `UITestResults.xcresult`)가 올라간다(7일 보관).
   내려받아 Xcode 로 열면 실패 원인과 첨부를 볼 수 있다. 실패 시 상세 진단(sysdiagnose 비슷한 것)은 모으지 않는다.
   러너에서 10분씩 걸리기 때문이다. 테스트별 타임아웃(xcodebuild, 기본 10분)으로 끊긴 실패에도 멈춘 지점의
   스택(Spindump)은 번들에 남는다(로컬 실측). 스텝 타임아웃(45분)으로 끊기면 번들이 불완전할 수 있다.
@@ -165,11 +169,11 @@ tuist inspect dependencies
   저장소 변수 `MACOS_RUNNER` 를 만들면 코드 수정 없이 다른 라벨(GA 라벨, 자체 호스팅 등)로 바꿀 수 있다.
 - **Xcode 메이저를 올릴 때**는 `Tuist.swift` 의 `compatibleXcodeVersions` 와 `ci.yml` 의 기본 러너 라벨
   (또는 `MACOS_RUNNER`)을 함께 바꾼다. 둘이 어긋나면 `tuist generate` 가 멈춘다.
-- **브랜치 보호**에서 `lint`, `build-test`, `release-build`, `release-archive` 를 required status check 로 거는 것을 권장한다.
+- **브랜치 보호**에서 `lint`, `build-test`, `ui-test`, `release-build`, `release-archive` 를 required status check 로 거는 것을 권장한다.
   이미 `lint`, `build-test` 만 걸어 두었다면 나머지를 추가한다. 빠져 있으면 Release 에서만 깨지는 PR 이 머지된다.
   `release-archive` 는 `main` 대상이 아닌 PR 에서 건너뛰는데, 건너뛴 잡은 required check 를 만족한다.
   워크플로를 지우거나 잡 이름을 바꾸기 전에는 이 설정을 먼저 풀어야 PR 이 막히지 않는다.
-- macOS 러너는 분당 과금 배수가 크다(비공개 저장소). 같은 PR 에 새 커밋이 오면 이전 실행은 취소된다.
+- 공개 저장소라 GitHub 호스티드 표준 러너(macOS 포함)는 무료다. 비공개로 돌리면 macOS 러너 비용이 커진다. 같은 PR 에 새 커밋이 오면 이전 실행은 취소된다.
   `main`·`develop` 푸시는 커밋마다 따로 돌아 연달아 머지해도 모든 커밋에 결과가 남는다.
 - 외부 액션은 커밋 SHA 로 고정돼 있다(뒤에 버전 주석). Dependabot(`.github/dependabot.yml`)이 월 1회
   모든 액션을 PR 하나로 묶어 SHA 와 주석을 함께 올린다. 손으로 올릴 때도 둘을 함께 바꾼다.
